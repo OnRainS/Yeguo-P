@@ -1,0 +1,23 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013 by David Capello -->
+<gui>
+<window text="复制精灵" id="duplicate_sprite">
+  <box vertical="true">
+    <box horizontal="true" expansive="true">
+      <box vertical="true" homogeneous="true">
+        <label text="复制：" />
+        <label text="复制为：" />
+      </box>
+      <box vertical="true" homogeneous="true" expansive="true">
+        <label text="" id="src_name" />
+        <entry maxsize="256" id="dst_name" magnet="true" />
+      </box>
+    </box>
+    <check text="仅复制合并后的图层" id="flatten" />
+    <box horizontal="true" homogeneous="true">
+      <button text="确定" closewindow="true" id="ok" magnet="true" />
+      <button text="取消" closewindow="true" />
+    </box>
+  </box>
+</window>
+</gui>

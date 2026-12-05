@@ -1,0 +1,12 @@
+# Local outputs and private app data
+**/bin/
+**/obj/
+**/artifacts/
+**/UserData/
+**/UserData.location.json
+**/native-clean/
+**/.ctx/
+**/.vs/
+**/__pycache__/
+*.pdb
+*.log

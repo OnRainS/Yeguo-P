@@ -1,0 +1,27 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2014, 2015 by David Capello -->
+<gui>
+<vbox id="timeline_conf">
+  <separator cell_hspan="2" text="洋葱皮：" left="true" horizontal="true" />
+  <grid columns="2">
+    <hbox cell_hspan="2">
+      <radio group="1" text="合并帧显示" id="merge" />
+      <radio group="1" text="红/蓝着色" id="tint" />
+      <button id="reset_onionskin" text="重置" width="60" />
+    </hbox>
+
+    <label text="不透明度：" />
+    <slider min="0" max="255" id="opacity" cell_align="horizontal" width="128" />
+
+    <label text="不透明度步进：" />
+    <slider min="0" max="255" id="opacity_step" cell_align="horizontal" width="128" />
+
+    <check id="loop_tag" text="在标签帧范围内循环" cell_hspan="2" />
+    <check id="current_layer" text="仅当前图层" cell_hspan="2" />
+    <hbox cell_hspan="2">
+      <radio group="2" text="显示在精灵图后方" id="behind" tooltip="仅适用于透明图层；背景图层不参与此洋葱皮模式。" tooltip_dir="top" />
+      <radio group="2" text="显示在精灵图前方" id="infront" tooltip="适用于背景图层和透明图层。" />
+    </hbox>
+  </grid>
+</vbox>
+</gui>

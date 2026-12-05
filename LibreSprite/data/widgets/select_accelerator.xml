@@ -1,0 +1,38 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2015 by David Capello -->
+<gui>
+  <window id="select_accelerator" text="快捷键">
+    <vbox expansive="true">
+      <grid columns="3">
+        <label text="按键：" />
+        <hbox id="key_placeholder" cell_align="horizontal" />
+        <button text="清除" id="clear_button" width="60" />
+
+        <label text="修饰键：" />
+        <hbox cell_hspan="2" cell_align="horizontal">
+          <check text="Ctrl" id="ctrl" />
+          <check text="Cmd" id="cmd" />
+          <check text="Alt" id="alt" />
+          <check text="Shift" id="shift" />
+          <check text="空格" id="space" />
+          <check text="Win" id="win" />
+        </hbox>
+
+        <label text="已分配给：" />
+        <label text="" id="assigned_to" cell_hspan="2" />
+      </grid>
+
+      <boxfiller />
+      <separator horizontal="true" />
+
+      <box horizontal="true">
+        <boxfiller />
+        <box horizontal="true" homogeneous="true">
+          <button text="确定" id="ok_button" magnet="true" width="60" />
+          <button text="取消" id="cancel_button" />
+        </box>
+      </box>
+
+    </vbox>
+  </window>
+</gui>

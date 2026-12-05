@@ -1,0 +1,47 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by Gabriel Rauter -->
+<gui>
+<window text="WebP 选项" id="webp_options">
+  <vbox>
+    <label text="保存方式：" />
+    <radio group="1" text="WebP 无损" id="lossless" tooltip="以 WebP 无损格式保存。" />
+    <hbox>
+      <label width="55" text="压缩级别：" />
+      <slider min="0" max="9" id="compression" cell_align="horizontal" width="128" />
+    </hbox>
+    <hbox>
+      <label width="55" text="图像类型提示：" />
+      <combobox width="128" id="image_hint">
+        <listitem text="默认" value="0" />
+        <listitem text="图片" value="1" />
+        <listitem text="照片" value="2" />
+        <listitem text="图形" value="3" />
+      </combobox>
+    </hbox>
+    <separator horizontal="true" />
+    <radio group="1" text="WebP 有损" id="lossy" tooltip="以 WebP 有损格式保存。" />
+    <hbox>
+      <label width="55" text="质量：" />
+      <slider min="0" max="100" id="quality" cell_align="horizontal" width="128" />
+    </hbox>
+    <hbox>
+      <label width="55" text="图像预设：" />
+      <combobox width="128" id="image_preset">
+        <listitem text="默认" value="0" />
+        <listitem text="图片" value="1" />
+        <listitem text="照片" value="2" />
+        <listitem text="绘图" value="3" />
+        <listitem text="图标" value="4" />
+        <listitem text="文字" value="5" />
+      </combobox>
+    </hbox>
+    <hbox>
+      <boxfiller />
+      <hbox homogeneous="true">
+        <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+        <button text="取消" closewindow="true" />
+      </hbox>
+    </hbox>
+  </vbox>
+</window>
+</gui>

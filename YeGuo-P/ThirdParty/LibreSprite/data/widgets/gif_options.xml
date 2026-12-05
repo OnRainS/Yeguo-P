@@ -1,0 +1,21 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2014, 2015 by David Capello -->
+<gui>
+<window text="GIF 选项" id="gif_options">
+  <vbox>
+    <separator text="常规选项：" left="true" horizontal="true" />
+    <check text="交错显示" id="interlaced" />
+    <check text="动画循环" id="loop" />
+
+    <separator horizontal="true" />
+
+    <hbox>
+      <boxfiller />
+      <hbox homogeneous="true">
+        <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+        <button text="取消" closewindow="true" />
+      </hbox>
+    </hbox>
+  </vbox>
+</window>
+</gui>

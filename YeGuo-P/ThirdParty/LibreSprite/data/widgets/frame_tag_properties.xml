@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by David Capello -->
+<gui>
+<window text="帧标签属性" id="frame_tag_properties">
+  <grid columns="2">
+    <label text="名称：" />
+    <entry maxsize="256" id="name" magnet="true" />
+
+    <label text="起始帧：" />
+    <entry maxsize="10" id="from" />
+
+    <label text="结束帧：" />
+    <entry maxsize="10" id="to" />
+
+    <label text="颜色：" />
+    <colorpicker id="color" />
+
+    <label text="动画方向：" />
+    <combobox id="anidir" />
+
+    <separator horizontal="true" cell_hspan="2" />
+
+    <box horizontal="true" homogeneous="true" cell_hspan="2" cell_align="right">
+      <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+      <button text="取消" closewindow="true" />
+    </box>
+  </grid>
+</window>
+</gui>

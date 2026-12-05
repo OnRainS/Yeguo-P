@@ -1,0 +1,30 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013, 2015 by David Capello -->
+<gui>
+<window text="精灵属性" id="sprite_properties">
+  <vbox>
+    <grid columns="2">
+      <label text="文件名：" />
+      <entry text="" id="name" maxsize="256" minwidth="64" readonly="true" cell_align="horizontal" />
+
+      <label text="类型：" />
+      <label text="" id="type" />
+
+      <label text="尺寸：" />
+      <label text="" id="size" />
+
+      <label text="帧：" />
+      <label text="" id="frames" />
+
+      <label text="透明色：" />
+      <hbox id="transparent_color_placeholder" tooltip="作为各图层透明色使用的调色板项，仅适用于索引图像。" />
+    </grid>
+    <separator horizontal="true" />
+    <hbox>
+      <boxfiller />
+      <button text="确定" closewindow="true" id="ok" magnet="true" width="60" />
+      <button text="取消" closewindow="true" id="cancel" width="60" />
+    </hbox>
+  </vbox>
+</window>
+</gui>

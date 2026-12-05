@@ -1,0 +1,52 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013 by David Capello -->
+<gui>
+<window text="精灵图尺寸" id="sprite_size">
+  <box vertical="true">
+    <box vertical="true">
+      <separator text="像素：" left="true" horizontal="true" />
+      <box vertical="true" expansive="true">
+        <box horizontal="true">
+          <box vertical="true" homogeneous="true">
+            <label text="宽度：" />
+            <label text="高度：" />
+          </box>
+          <box vertical="true" homogeneous="true" expansive="true">
+            <entry expansive="true" id="width_px" suffix="px" maxsize="8" magnet="true" tooltip="新的精灵图宽度（像素）。" />
+            <entry expansive="true" id="height_px" suffix="px" maxsize="8" tooltip="新的精灵图高度（像素）。" />
+          </box>
+          <check text="锁定比例" id="lock_ratio" selected="true" />
+        </box>
+      </box>
+      <separator text="百分比：" left="true" horizontal="true" />
+      <box vertical="true" expansive="true">
+        <box horizontal="true">
+          <box vertical="true" homogeneous="true">
+            <label text="宽度：" />
+            <label text="高度：" />
+          </box>
+          <box vertical="true" homogeneous="true" expansive="true">
+            <entry expansive="true" text="100" suffix="%" id="width_perc" maxsize="8" magnet="true" tooltip="新宽度，相对于当前宽度的百分比。" />
+            <entry expansive="true" text="100" suffix="%" id="height_perc" maxsize="8" tooltip="新高度，相对于当前高度的百分比。" />
+          </box>
+          <box horizontal="true" width="64" />
+        </box>
+      </box>
+    </box>
+    <separator text="插值：" left="true" horizontal="true" />
+    <box vertical="true" expansive="true">
+      <box horizontal="true">
+        <label text="方法：" />
+        <combobox id="method" expansive="true" />
+      </box>
+    </box>
+    <box horizontal="true">
+      <box horizontal="true" expansive="true" />
+      <box horizontal="true" homogeneous="true">
+        <button text="确定" closewindow="true" id="ok" magnet="true" width="60" />
+        <button text="取消" closewindow="true" />
+      </box>
+    </box>
+  </box>
+</window>
+</gui>

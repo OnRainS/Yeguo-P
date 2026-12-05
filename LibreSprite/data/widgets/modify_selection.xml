@@ -1,0 +1,25 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by David Capello -->
+<gui>
+<window id="modify_selection" text="修改选区">
+  <vbox>
+    <grid columns="2">
+
+      <label id="by_label" text="数量：" />
+      <entry id="quantity" expansive="true" maxsize="4" magnet="true" suffix="px" />
+
+      <hbox />
+      <vbox>
+        <radio id="circle" text="圆形笔刷" group="1" />
+        <radio id="square" text="方形笔刷" group="1" />
+      </vbox>
+
+    </grid>
+    <separator horizontal="true" cell_hspan="3" />
+    <hbox homogeneous="true" cell_hspan="3" cell_align="right">
+      <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+      <button text="取消" closewindow="true" />
+    </hbox>
+  </vbox>
+</window>
+</gui>

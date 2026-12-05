@@ -1,0 +1,18 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by David Capello -->
+<gui>
+<window text="调色板大小" id="palette_size">
+  <grid columns="3">
+    <label text="颜色数量：" />
+    <entry expansive="true" maxsize="4" id="colors" magnet="true" />
+    <box cell_align="horizontal" />
+
+    <separator horizontal="true" cell_hspan="3" />
+
+    <box horizontal="true" homogeneous="true" cell_hspan="3" cell_align="right">
+      <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+      <button text="取消" closewindow="true" />
+    </box>
+  </grid>
+</window>
+</gui>

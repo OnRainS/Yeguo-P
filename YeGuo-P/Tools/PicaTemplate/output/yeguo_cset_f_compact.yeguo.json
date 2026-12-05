@@ -1,0 +1,146 @@
+{
+  "schema": 3,
+  "part": "cset",
+  "sex": "f",
+  "canvas": {
+    "width": 240,
+    "height": 250
+  },
+  "layout": "compact-parts",
+  "layers": [
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_大人物_套装",
+      "export": true
+    },
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_小人正面_套装",
+      "export": true
+    },
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_小人背面_套装",
+      "export": true
+    },
+    {
+      "name": "绘制_小人正面_套装手臂",
+      "export": true
+    },
+    {
+      "name": "绘制_小人正面_套装腿部",
+      "export": true
+    },
+    {
+      "name": "绘制_小人背面_套装手臂",
+      "export": true
+    },
+    {
+      "name": "绘制_小人背面_套装腿部",
+      "export": true
+    }
+  ],
+  "regions": [
+    {
+      "name": "绘制_大人物_套装",
+      "source": [
+        19,
+        48,
+        100,
+        150
+      ],
+      "target": [
+        600,
+        300
+      ]
+    },
+    {
+      "name": "绘制_小人正面_套装",
+      "source": [
+        181,
+        86,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        60
+      ]
+    },
+    {
+      "name": "绘制_小人背面_套装",
+      "source": [
+        181,
+        172,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        480
+      ]
+    },
+    {
+      "name": "绘制_小人正面_套装手臂",
+      "source": [
+        181,
+        86,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        120
+      ]
+    },
+    {
+      "name": "绘制_小人正面_套装腿部",
+      "source": [
+        181,
+        86,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        300
+      ]
+    },
+    {
+      "name": "绘制_小人背面_套装手臂",
+      "source": [
+        181,
+        172,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        540
+      ]
+    },
+    {
+      "name": "绘制_小人背面_套装腿部",
+      "source": [
+        181,
+        172,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        720
+      ]
+    }
+  ],
+  "motionExpansion": "auto-reference-poses-v1"
+}

@@ -1,0 +1,14 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2015 by David Capello -->
+<gui>
+  <tipwindow text="用户数据" id="user_data">
+    <vbox>
+      <label text="用户数据：" />
+      <entry id="text" magnet="true" maxsize="65535" minwidth="128" expansive="true" />
+      <hbox>
+	<label text="颜色：" />
+	<colorpicker id="color" expansive="true" />
+      </hbox>
+    </vbox>
+  </tipwindow>
+</gui>

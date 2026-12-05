@@ -1,0 +1,19 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2015 by David Capello -->
+<gui>
+<window text="图层属性" id="layer_properties">
+  <vbox>
+    <grid columns="3">
+      <label text="名称：" />
+      <entry text="" id="name" magnet="true" maxsize="256" minwidth="64" cell_align="horizontal" />
+      <button id="user_data" icon="icon_user_data" tooltip="用户数据" />
+
+      <label text="混合模式：" />
+      <combobox id="mode" cell_hspan="2" />
+
+      <label text="不透明度：" />
+      <slider id="opacity" min="0" max="255" width="128" cell_align="horizontal" cell_hspan="2" />
+    </grid>
+  </vbox>
+</window>
+</gui>

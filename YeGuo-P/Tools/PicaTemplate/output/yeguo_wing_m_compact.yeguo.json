@@ -1,0 +1,95 @@
+{
+  "schema": 3,
+  "part": "wing",
+  "sex": "m",
+  "canvas": {
+    "width": 240,
+    "height": 250
+  },
+  "layout": "compact-parts",
+  "layers": [
+    {
+      "name": "绘制_大人物_翅膀背景",
+      "export": true
+    },
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_大人物_翅膀前景",
+      "export": true
+    },
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_小人正面_翅膀",
+      "export": true
+    },
+    {
+      "name": "参考_底模",
+      "export": false
+    },
+    {
+      "name": "绘制_小人背面_翅膀",
+      "export": true
+    }
+  ],
+  "regions": [
+    {
+      "name": "绘制_大人物_翅膀背景",
+      "source": [
+        19,
+        48,
+        100,
+        150
+      ],
+      "target": [
+        600,
+        450
+      ]
+    },
+    {
+      "name": "绘制_大人物_翅膀前景",
+      "source": [
+        19,
+        48,
+        100,
+        150
+      ],
+      "target": [
+        600,
+        450
+      ]
+    },
+    {
+      "name": "绘制_小人正面_翅膀",
+      "source": [
+        181,
+        86,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        60
+      ]
+    },
+    {
+      "name": "绘制_小人背面_翅膀",
+      "source": [
+        181,
+        172,
+        40,
+        60
+      ],
+      "target": [
+        0,
+        480
+      ]
+    }
+  ],
+  "motionExpansion": "none"
+}

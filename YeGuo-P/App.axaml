@@ -1,0 +1,94 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:suki="https://github.com/kikipoulet/SukiUI"
+             x:Class="YeGuo.UI.Prototype.App" RequestedThemeVariant="Light">
+  <Application.Styles>
+    <suki:SukiTheme />
+    <!-- Explicit, high-contrast checkbox. The label and indicator share a single
+         hit target; decorative children never take pointer input. -->
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="#303642"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <Border x:Name="YeGuoCheckIndicator" Width="18" Height="18" CornerRadius="4"
+                      Background="#FFFFFF" BorderBrush="#8993A3" BorderThickness="1"
+                      VerticalAlignment="Center" IsHitTestVisible="False">
+                <Grid IsHitTestVisible="False">
+                  <Path x:Name="YeGuoCheckMark" Data="M 2,6 L 5,9 L 11,2" Stroke="#FFFFFF" StrokeThickness="2"
+                        StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="False"/>
+                  <Border x:Name="YeGuoCheckMixed" Background="#FFFFFF" Width="8" Height="2"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"/>
+                </Grid>
+              </Border>
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                Foreground="{TemplateBinding Foreground}" IsHitTestVisible="False"/>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#YeGuoCheckIndicator">
+      <Setter Property="BorderBrush" Value="#252A34"/>
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#YeGuoCheckIndicator">
+      <Setter Property="Background" Value="#252A34"/>
+      <Setter Property="BorderBrush" Value="#252A34"/>
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#YeGuoCheckMark">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="CheckBox:indeterminate /template/ Border#YeGuoCheckIndicator">
+      <Setter Property="Background" Value="#252A34"/>
+      <Setter Property="BorderBrush" Value="#252A34"/>
+    </Style>
+    <Style Selector="CheckBox:indeterminate /template/ Border#YeGuoCheckMixed">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="CheckBox:disabled /template/ Border#YeGuoCheckIndicator">
+      <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+    <Style Selector="CheckBox:disabled">
+      <Setter Property="Foreground" Value="#8993A3"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="SelectionBrush" Value="#B7D0FF"/>
+      <Setter Property="SelectionForegroundBrush" Value="#182B49"/>
+      <Setter Property="CaretBrush" Value="#252A34"/>
+    </Style>
+    <Style Selector="NumericUpDown /template/ TextBox">
+      <Setter Property="SelectionBrush" Value="#B7D0FF"/>
+      <Setter Property="SelectionForegroundBrush" Value="#182B49"/>
+      <Setter Property="CaretBrush" Value="#252A34"/>
+    </Style>
+    <!-- Preview controls are reparented between the inspector and a separate
+         window. Their content must not depend on the theme's button insets. -->
+    <Style Selector="Button.preview-control">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PreviewControlChrome" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style Selector="Button.preview-control:pointerover /template/ Border#PreviewControlChrome">
+      <Setter Property="Background" Value="#E7EBF2"/>
+    </Style>
+    <Style Selector="Button.preview-control:pressed /template/ Border#PreviewControlChrome">
+      <Setter Property="Background" Value="#D4DBE6"/>
+    </Style>
+    <Style Selector="Button.preview-control:disabled /template/ Border#PreviewControlChrome">
+      <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+  </Application.Styles>
+</Application>

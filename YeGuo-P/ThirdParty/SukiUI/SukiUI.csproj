@@ -1,0 +1,90 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <IsTrimmable>false</IsTrimmable>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RootNamespace>SukiUI</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>13</LangVersion>
+    <PathMap>$(MSBuildProjectDirectory)=/_/SukiUI</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+  </PropertyGroup>
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageDescription />
+    <PackageTags>avalonia;avaloniaui;ui;theme;sukiui</PackageTags>
+    <PackageProjectUrl>https://github.com/kikipoulet/SukiUI</PackageProjectUrl>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AvaloniaUseCompiledBindingsByDefault>True</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.0.3" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="**\*.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="CustomFont\Quicksand-Bold.ttf" />
+    <AvaloniaResource Include="CustomFont\Quicksand-Light.ttf" />
+    <AvaloniaResource Include="CustomFont\Quicksand-Medium.ttf" />
+    <AvaloniaResource Include="CustomFont\Quicksand-Regular.ttf" />
+    <AvaloniaResource Include="CustomFont\Quicksand-SemiBold.ttf" />
+  </ItemGroup>
+  <ItemGroup>
+    </ItemGroup>
+  <ItemGroup>
+    <UpToDateCheckInput Remove="Controls\TouchInput\TouchKeyboard\TouchKeyboard.axaml" />
+    <UpToDateCheckInput Remove="Controls\TouchInput\TouchKeyboard\TouchKeyboardPopUp.axaml" />
+    <UpToDateCheckInput Remove="Controls\TouchInput\TouchNumericPad\NumericPadPopUp.axaml" />
+    <UpToDateCheckInput Remove="Controls\TouchInput\TouchNumericPad\TouchNumericPad.axaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Controls\WaveProgress.axaml.cs">
+      <DependentUpon>WaveProgress.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Controls\Hosts\SukiToastHost.cs">
+      <DependentUpon>SukiToastHost.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Controls\Hosts\SukiDialogHost.cs">
+      <DependentUpon>SukiDialogHost.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Controls\SukiDialog.cs">
+      <DependentUpon>SukiDialog.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Controls\Experimental\ChatUI\ChatUI.axaml.cs">
+      <DependentUpon>ChatUI.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Content\Shaders\Background\bubblestrong.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\cells.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\flat.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\bubble.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\waves.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Loading\glow.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Loading\pellets.sksl" />
+    <None Remove="Content\Shaders\Background\gradient.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\gradient.sksl" />
+    <None Remove="Content\Shaders\Loading\simple.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Loading\simple.sksl" />
+    <None Remove="Content\Shaders\Background\gradientsoft.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\gradientsoft.sksl" />
+    <None Remove="Content\Shaders\Background\gradientdarker.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\gradientdarker.sksl" />
+    <None Remove="Content\Shaders\Background\backgroundshadcn.sksl" />
+    <EmbeddedResource Include="Content\Shaders\Background\backgroundshadcn.sksl" />
+  </ItemGroup>
+</Project>

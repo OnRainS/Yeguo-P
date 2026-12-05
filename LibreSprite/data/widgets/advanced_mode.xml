@@ -1,0 +1,13 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013, 2015 by David Capello -->
+<gui>
+<window text="重要提示" id="advanced_mode">
+  <grid columns="1">
+    <label text="即将进入高级模式。" />
+    <label text="" id="warning_label" />
+    <check text="不再显示此提示" id="donot_show" />
+    <separator horizontal="true" />
+    <button text="确定" closewindow="true" magnet="true" minwidth="60" cell_align="center" />
+  </grid>
+</window>
+</gui>

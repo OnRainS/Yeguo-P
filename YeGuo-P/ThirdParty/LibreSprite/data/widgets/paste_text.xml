@@ -1,0 +1,31 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by David Capello -->
+<!-- Copyright (C) 2021 LibreSprite contributors -->
+<gui>
+<window text="插入文字" id="paste_text">
+  <grid columns="2">
+    <label text="文字：" />
+    <entry expansive="true" maxsize="256" id="user_text" magnet="true" cell_align="horizontal" height="20" width="200" />
+
+    <label text="字体大小：" />
+    <entry id="font_size" maxsize="3" text="32" cell_align="horizontal" />
+
+    <label text="字体：" />
+    <dropdownbutton minwidth="60" id="font_face" text="选择字体" cell_align="horizontal" />
+
+    <label text="颜色：" />
+    <colorpicker id="font_color" cell_align="horizontal" />
+
+    <hbox />
+    <check id="antialias" text="抗锯齿滤镜" cell_align="horizontal"
+           tooltip="平滑字体边缘" />
+
+    <separator horizontal="true" cell_hspan="2" />
+
+    <box horizontal="true" homogeneous="true" cell_hspan="2" cell_align="right">
+      <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+      <button text="取消" closewindow="true" />
+    </box>
+  </grid>
+</window>
+</gui>

@@ -1,0 +1,27 @@
+<!-- Aseprite    | Copyright (C) 2014-2016  David Capello -->
+<!-- LibreSprite | Copyright (C) 2018       LibreSprite contributors -->
+<gui>
+<window text="崩溃报告" id="send_crash">
+  <vbox>
+
+    <vbox id="official">
+      <label text="请附上以下文件：" />
+      <link id="filename" text="" url="" />
+      <label text="提交问题报告到：" />
+      <entry readonly="true" text="https://github.com/LibreSprite/LibreSprite/issues" maxsize="256" />
+      <label text="并描述程序崩溃前的操作。" />
+    </vbox>
+
+    <vbox id="dev">
+      <label text="您正在使用开发版本。" />
+      <label text="打开以下文件以排查编译问题：" />
+      <link id="dev_filename" text="" url="" />
+    </vbox>
+
+    <separator horizontal="true" />
+
+    <button text="稍后处理" closewindow="true" />
+    <button id="delete_file" text="我已提交报告，删除此文件" closewindow="true" />
+  </vbox>
+</window>
+</gui>

@@ -1,0 +1,11 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013, 2015 by David Capello -->
+<gui>
+<window text="画格属性" id="cel_properties">
+  <grid columns="3">
+    <label text="不透明度：" />
+    <slider min="0" max="255" id="opacity" cell_align="horizontal" width="128" />
+    <button id="user_data" icon="icon_user_data" tooltip="用户数据" />
+  </grid>
+</window>
+</gui>

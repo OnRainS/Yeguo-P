@@ -1,0 +1,17 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013 by David Capello -->
+<gui>
+<window text="JPEG 选项" id="jpeg_options">
+  <grid columns="2">
+    <label text="质量：" />
+    <slider min="0" max="10" id="quality" cell_align="horizontal" width="128" />
+
+    <separator horizontal="true" cell_hspan="2" />
+
+    <box horizontal="true" homogeneous="true" cell_hspan="2" cell_align="right">
+      <button text="确定" closewindow="true" id="ok" magnet="true" minwidth="60" />
+      <button text="取消" closewindow="true" />
+    </box>
+  </grid>
+</window>
+</gui>

@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>YeGuo.P</AssemblyName>
+    <RootNamespace>YeGuo.UI.Prototype</RootNamespace>
+    <Product>YeGuo P</Product>
+    <Version>0.1.0-preview</Version>
+    <SoftwareUpdateRepository Condition="'$(SoftwareUpdateRepository)' == ''">OnRainS/Yeguo-P</SoftwareUpdateRepository>
+    <AssemblyTitle>YeGuo P</AssemblyTitle>
+    <Description>YeGuo P</Description>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputPath Condition="'$(Configuration)' == 'Release'">bin\Compile\Release\</OutputPath>
+    <PathMap Condition="'$(Configuration)' == 'Release' And '$(PathMap)' == ''">$(MSBuildProjectDirectory)=/_/</PathMap>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Branding\YeGuo.ico</ApplicationIcon>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;UserData\**;ThirdParty\SukiUI\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="SoftwareUpdateRepository" Value="$(SoftwareUpdateRepository)" />
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.4" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Fluid.Avalonia.Acrylic" Version="1.4.0" />
+    <ProjectReference Include="ThirdParty\SukiUI\SukiUI.csproj" />
+    <Content Include="ThirdParty\SukiUI\LICENSE;ThirdParty\SukiUI\QUICKSAND-OFL.txt;ThirdParty\SukiUI\YEGuo-MODIFICATIONS.md" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Tools\PyxelLab\ai_client.py" Link="PyxelLab\ai_client.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PyxelLab\AI_INTERFACE.md" Link="PyxelLab\AI_INTERFACE.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PyxelLab\worker.py" Link="PyxelLab\worker.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PyxelLab\scene.py" Link="PyxelLab\scene.py" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\**\*" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets\LibreSpriteUI\*.png" />
+    <AvaloniaResource Include="Assets\Branding\YeGuo.ico" />
+    <AvaloniaResource Include="Assets\Branding\YeGuo.png" />
+    <Content Include="data\**\*" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\LibreSprite\**\*" Exclude="ThirdParty\LibreSprite\files\**;ThirdParty\LibreSprite\palettes\**;ThirdParty\LibreSprite\sessions\**;ThirdParty\LibreSprite\user.*;ThirdParty\LibreSprite\*.ini;ThirdParty\LibreSprite\crash*" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\output\*.ase" Link="PicaTemplate\%(Filename)%(Extension)" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\output\*.yeguo.json" Link="PicaTemplate\%(Filename)%(Extension)" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\tutorials\**\*" Link="PicaTemplate\tutorials\%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(PublicCandidate)' != 'true'" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Local validation only. The public publishing gate stays closed. -->
+  <ItemGroup Condition="'$(PublicCandidate)' == 'true'">
+    <Content Include="Assets\Branding\YeGuo.ico;Assets\Branding\YeGuo.png;Assets\UiIcons\male.png;Assets\UiIcons\female.png;Assets\UiIcons\SOURCES.md;Assets\ActorBase\**\*;Assets\ActorDirections\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\output\yeguo_*_compact.ase" Exclude="Tools\PicaTemplate\output\yeguo_面饰_*_compact.ase" Link="PicaTemplate\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\output\yeguo_*_compact.yeguo.json" Exclude="Tools\PicaTemplate\output\yeguo_面饰_*_compact.yeguo.json" Link="PicaTemplate\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\output\SOURCES.md" Link="PicaTemplate\SOURCES.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\PicaTemplate\tutorials\BEGINNER_CHARACTER.md" Link="PicaTemplate\tutorials\BEGINNER_CHARACTER.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\LibreSprite\data\**\*" Exclude="ThirdParty\LibreSprite\data\**\*.bak" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\LibreSprite\LICENSE-GPL-2.0.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PublicNativeRuntime)\libresprite.exe;$(PublicNativeRuntime)\*.dll" Exclude="$(PublicNativeRuntime)\yeguo-editor-host.dll"
+             Link="ThirdParty\LibreSprite\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PublicNativeRuntime)\*.dll"
+             Link="ThirdParty\LibreSprite\InProcessDeps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ValidatePublicCandidate" BeforeTargets="PrepareForBuild" Condition="'$(PublicCandidate)' == 'true'">
+    <Error Condition="'$(PublicNativeRuntime)' == '' Or !Exists('$(PublicNativeRuntime)\yeguo-editor-host.dll') Or !Exists('$(PublicNativeRuntime)\libresprite.exe')"
+           Text="A freshly built and audited native runtime directory is required." />
+  </Target>
+  <ItemGroup><Compile Remove="Tests\**\*.cs" /></ItemGroup>
+</Project>

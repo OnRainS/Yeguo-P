@@ -1,0 +1,12 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2015 by David Capello -->
+<gui>
+  <vbox id="font_popup">
+    <label text="可用字体：" />
+    <view id="view" expansive="true" />
+    <hbox>
+      <boxfiller />
+      <button id="load_font" text="加载" magnet="true" width="80" />
+    </hbox>
+  </vbox>
+</gui>

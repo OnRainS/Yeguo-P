@@ -1,0 +1,213 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2016 by David Capello -->
+<gui>
+  <window id="options" text="首选项">
+  <vbox>
+    <hbox expansive="true">
+      <view maxsize="true">
+        <listbox id="section_listbox">
+          <listitem text="常规" value="section_general" />
+          <listitem text="编辑器" value="section_editor" />
+          <listitem text="时间轴" value="section_timeline" />
+          <listitem text="光标" value="section_cursors" />
+          <listitem text="网格与背景" value="section_grid" />
+          <listitem text="撤销" value="section_undo" />
+          <listitem text="主题" value="section_theme" />
+          <listitem text="实验功能" value="section_experimental" />
+        </listbox>
+      </view>
+
+      <panel id="panel" expansive="true">
+        <vbox id="section_general">
+          <separator text="常规" horizontal="true" />
+          <hbox>
+            <grid columns="2">
+              <label text="语言：" />
+              <combobox id="language">
+                <listitem text="英语" value="en" />
+                <listitem text="中文" value="zh" />
+                <listitem text="法语" value="fr" />
+                <listitem text="德语" value="de" />
+                <listitem text="印地语" value="hi" />
+                <listitem text="印尼语" value="id" />
+                <listitem text="意大利语" value="it" />
+                <listitem text="日语" value="jp" />
+                <listitem text="韩语" value="kr" />
+                <listitem text="波兰语" value="pl" />
+                <listitem text="葡萄牙语" value="pt" />
+                <listitem text="俄语" value="ru" />
+                <listitem text="西班牙语" value="es" />
+              </combobox>
+              <label text="屏幕缩放：" />
+              <combobox id="screen_scale">
+                <listitem text="100%" value="1" />
+                <listitem text="200%" value="2" />
+                <listitem text="300%" value="3" />
+                <listitem text="400%" value="4" />
+              </combobox>
+              <label text="界面元素缩放：" />
+              <combobox id="ui_scale">
+                <listitem text="100%" value="1" />
+                <listitem text="200%" value="2" />
+                <listitem text="300%" value="3" />
+                <listitem text="400%" value="4" />
+              </combobox>
+            </grid>
+          </hbox>
+          <check text="GPU 加速" id="gpu_acceleration" tooltip="勾选此项以启用硬件加速" />
+          <check text="鼠标悬停时展开菜单栏项目" id="expand_menubar_on_mouseover" tooltip="启用后，鼠标悬停即可展开菜单项。" />
+          <hbox>
+            <check text="自动保存恢复数据间隔" id="enable_data_recovery" tooltip="启用后，程序异常退出时可尝试恢复文档。" />
+            <combobox id="data_recovery_period">
+              <listitem text="2 分钟" value="2" />
+              <listitem text="5 分钟" value="5" />
+              <listitem text="10 分钟" value="10" />
+              <listitem text="15 分钟" value="15" />
+              <listitem text="30 分钟" value="30" />
+            </combobox>
+          </hbox>
+          <check text="显示完整文件路径" id="show_full_path" tooltip="取消勾选可隐藏界面中的完整路径，例如直播时使用。" />
+          <separator horizontal="true" />
+          <link id="locate_file" text="定位配置文件" />
+          <link id="locate_crash_folder" text="定位崩溃文件夹" />
+        </vbox>
+
+        <!-- Editor -->
+        <vbox id="section_editor">
+          <separator text="编辑器" horizontal="true" />
+          <check text="使用滚轮缩放" id="wheel_zoom" />
+          <check text="双指上下滑动缩放" id="slide_zoom" />
+          <check text="滚轮缩放时以中心为基准" id="zoom_from_center_with_wheel" />
+          <check text="按键缩放时以中心为基准" id="zoom_from_center_with_keys" />
+          <check text="反转水平滚动" id="invert_horizontal_scroll" />
+          <check text="反转垂直滚动" id="invert_vertical_scroll" />
+          <check text="在精灵编辑器中显示滚动条" id="show_scrollbars" tooltip="在所有精灵编辑器中显示滚动条。" />
+          <hbox>
+            <label text="右键：" />
+            <combobox id="right_click_behavior" expansive="true" />
+          </hbox>
+
+          <separator text="选区" horizontal="true" />
+          <check text="自动调整不透明/透明模式" id="auto_opaque" tooltip="根据图层类型（背景/透明），粘贴的选区会自动调整为对应的不透明/透明模式。" />
+          <check text="执行“编辑 > 清除”后保留选区" id="keep_selection_after_clear" tooltip="勾选后，删除内容时仍保留选区。" />
+        </vbox>
+
+        <!-- Timeline -->
+        <vbox id="section_timeline">
+          <separator text="时间轴" horizontal="true" />
+          <check text="自动显示时间轴" id="autotimeline" tooltip="新增帧或图层时自动显示时间轴。" />
+          <check text="停止时回到起点" id="rewind_on_stop" tooltip="点击“停止”后，动画回到开始播放的位置。" />
+	</vbox>
+
+        <!-- 光标s -->
+        <vbox id="section_cursors">
+        <separator text="光标" horizontal="true" />
+        <check id="native_cursor" text="使用系统鼠标光标" />
+          <separator text="绘画光标" horizontal="true" />
+          <label text="精确光标颜色：" />
+	  <hbox>
+	    <combobox group="1" id="cursor_color_type">
+	      <listitem text="黑白反色" value="0" />
+	      <listitem text="指定颜色" value="1" />
+	    </combobox>
+	    <box id="cursor_color_placeholder" /><!-- custom widget -->
+	  </hbox>
+
+	  <label text="笔刷预览：" />
+          <combobox id="brush_preview">
+            <listitem text="无" value="0" />
+            <listitem text="笔刷边缘" value="1" />
+            <listitem text="完整实时笔刷预览" value="2" />
+          </combobox>
+        </vbox>
+
+        <!-- 网格 & background -->
+        <vbox id="section_grid">
+          <combobox id="grid_scope" />
+          <separator text="网格" horizontal="true" />
+          <grid columns="3">
+            <label text="网格颜色：" />
+            <box id="grid_color_placeholder" /><!-- custom widget -->
+	    <hbox />
+
+	    <label text="网格不透明度：" />
+            <slider grid_hspan="1" id="grid_opacity" min="1" max="255" width="128" />
+            <check id="grid_auto_opacity" text="自动" />
+
+            <label text="像素网格颜色：" />
+            <box id="pixel_grid_color_placeholder" /><!-- custom widget -->
+	    <hbox />
+
+	    <label text="像素网格不透明度：" />
+            <slider id="pixel_grid_opacity" min="1" max="255" width="128" />
+            <check id="pixel_grid_auto_opacity" text="自动" />
+          </grid>
+
+          <separator text="棋盘格背景" horizontal="true" />
+          <hbox>
+            <label text="尺寸：" />
+            <combobox id="checked_bg_size" expansive="true" />
+          </hbox>
+          <check text="应用缩放" id="checked_bg_zoom" />
+          <hbox>
+            <label text="颜色：" />
+            <box horizontal="true" id="checked_bg_color1_box" />
+            <box horizontal="true" id="checked_bg_color2_box" />
+          </hbox>
+
+	  <hbox>
+	    <hbox expansive="true" />
+            <button id="reset" text="重置" width="60" />
+	  </hbox>
+        </vbox>
+
+        <!-- Undo -->
+        <vbox id="section_undo">
+          <separator text="撤销" horizontal="true" />
+          <hbox>
+            <label text="撤销内存限制：" />
+            <entry id="undo_size_limit" maxsize="4" tooltip="限制每个精灵用于撤销信息的内存，单位为 MB。" />
+            <label text="MB" />
+          </hbox>
+
+          <vbox>
+            <check id="undo_goto_modified" text="跳转到发生修改的帧/图层" tooltip="启用后，每次撤销或重做都会切换到发生变化的帧和图层。" />
+            <check id="undo_allow_nonlinear_history" text="允许非线性历史" />
+          </vbox>
+        </vbox>
+
+        <!-- Theme -->
+        <vbox id="section_theme">
+          <separator text="可用主题" horizontal="true" />
+          <view expansive="true" maxsize="true">
+            <listbox id="theme_list" />
+	  </view>
+          <hbox>
+	    <button id="select_theme" text="选择" width="60" />
+	    <boxfiller />
+	    <button id="open_theme_folder" text="打开文件夹" width="100" />
+          </hbox>
+        </vbox>
+
+        <!-- Experimental -->
+        <vbox id="section_experimental">
+          <separator text="用户界面" horizontal="true" />
+          
+          <check id="native_file_dialog" text="使用系统文件选择器" />
+          <check id="flash_layer" text="选中图层时闪烁提示" />
+        </vbox>
+
+      </panel>
+    </hbox>
+    <separator horizontal="true" />
+    <hbox>
+      <boxfiller />
+      <hbox homogeneous="true">
+        <button text="确定" closewindow="true" id="button_ok" magnet="true" width="60" />
+        <button text="应用" id="button_apply" />
+        <button text="取消" closewindow="true" />
+      </hbox>
+    </hbox>
+  </vbox>
+  </window>
+</gui>

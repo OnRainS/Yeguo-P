@@ -1,0 +1,39 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2001-2013, 2015 by David Capello -->
+<gui>
+  <window text="新建精灵图" id="new_sprite">
+    <box vertical="true">
+
+      <separator text="尺寸：" left="true" horizontal="true" />
+      <grid columns="2">
+        <label text="宽度：" />
+        <entry id="width" maxsize="8" cell_align="horizontal" suffix="px" />
+        <label text="高度：" />
+        <entry id="height" maxsize="8" cell_align="horizontal" suffix="px" />
+      </grid>
+
+      <separator text="颜色模式：" left="true" horizontal="true" />
+      <buttonset columns="3" id="color_mode">
+        <item text="RGBA" icon="icon_rgb" tooltip="每个像素包含红、绿、蓝和透明度分量（每像素 32 位）。" tooltip_dir="bottom" />
+        <item text="灰度" icon="icon_grayscale" tooltip="每个像素包含灰度值和透明度（每像素 16 位）。" tooltip_dir="bottom" />
+        <item text="索引色" icon="icon_indexed" tooltip="每个像素引用调色板中的颜色（每像素 8 位）。" tooltip_dir="bottom" />
+      </buttonset>
+
+      <separator text="背景：" left="true" horizontal="true" />
+      <buttonset columns="3" id="bg_color">
+        <item text="透明" icon="icon_transparent" />
+        <item text="白色" icon="icon_white" />
+        <item text="黑色" icon="icon_black" />
+      </buttonset>
+
+      <box horizontal="true">
+        <box horizontal="true" expansive="true" />
+        <box horizontal="true" homogeneous="true">
+          <button text="确定" closewindow="true" id="ok_button" magnet="true" width="60" />
+          <button text="取消" closewindow="true" />
+        </box>
+      </box>
+
+    </box>
+  </window>
+</gui>

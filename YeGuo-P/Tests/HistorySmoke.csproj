@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>Exe</OutputType>
+  <TargetFramework>net10.0</TargetFramework>
+  <Nullable>enable</Nullable>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="HistorySmoke.cs"/>
+  <Compile Include="CatalogPngRoundtripVerification.cs"/>
+  <Compile Include="LegacyPicaLayerExporter.cs"/>
+  <Compile Include="SnapshotExportSmoke.cs"/>
+  <Compile Include="AnimationImportSmoke.cs"/>
+  <Compile Include="PoseImportSmoke.cs"/>
+  <Compile Include="RigGenerationSmoke.cs"/>
+  <Compile Include="../Features/Studio/ClothingRigGenerator.cs" Link="ClothingRigGenerator.cs"/>
+  <Compile Include="../Features/Studio/StudioActorPose.cs" Link="StudioActorPose.cs"/>
+  <Compile Include="../Features/ImportExport/StudioPoseImporter.cs" Link="StudioPoseImporter.cs"/>
+  <Compile Include="../Features/Studio/LibreSpriteBridge.cs" Link="LibreSpriteBridge.cs"/>
+  <Compile Include="../Features/Resources/ResourcePaths.cs" Link="ResourcePaths.cs"/>
+  <Compile Include="../Features/Resources/PortableData.cs" Link="PortableData.cs"/>
+  <Compile Include="../Features/Resources/UserDataLocation.cs" Link="UserDataLocation.cs"/>
+  <Compile Include="../Features/Resources/StoragePreferences.cs" Link="StoragePreferences.cs"/>
+  <Compile Include="../Features/ImportExport/StudioAnimationImporter.cs" Link="StudioAnimationImporter.cs"/>
+  <Compile Include="../Features/ImportExport/StudioTemplateImporter.cs" Link="StudioTemplateImporter.cs"/>
+  <Compile Include="../Features/ImportExport/StudioAssetImporter.cs" Link="StudioAssetImporter.cs"/>
+  <Compile Include="../Features/Studio/StudioPalettePresets.cs" Link="StudioPalettePresets.cs"/>
+  <Compile Include="../Features/Studio/LibreSpriteSkinAtlas.cs" Link="LibreSpriteSkinAtlas.cs"/>
+  <Compile Include="../Features/Studio/StudioLayerManifest.cs" Link="StudioLayerManifest.cs"/>
+  <Compile Include="../Features/Wardrobe/OutfitHistory.cs" Link="OutfitHistory.cs"/>
+  <Compile Include="../Features/Wardrobe/WardrobeStore.cs" Link="WardrobeStore.cs"/>
+  <Compile Include="../Features/Wardrobe/WardrobeBatch.cs" Link="WardrobeBatch.cs"/>
+  <Compile Include="../Features/ImportExport/BlueprintCodec.cs" Link="BlueprintCodec.cs"/>
+  <Compile Include="../Features/Studio/MotionFrameSelector.cs" Link="MotionFrameSelector.cs"/>
+  <Compile Include="../Features/Studio/ActionPoseExpander.cs" Link="ActionPoseExpander.cs"/>
+  <Compile Include="../Features/Guides/BeginnerStudyGuide.cs" Link="BeginnerStudyGuide.cs"/>
+  <Compile Include="../Features/ImportExport/PicaLayerExporter.cs" Link="PicaLayerExporter.cs"/>
+  <Compile Include="../Features/Resources/ResourceLocator.cs" Link="ResourceLocator.cs"/>
+  <Compile Include="../Features/Catalog/CatalogFilterLogic.cs" Link="CatalogFilterLogic.cs"/>
+  <Compile Include="../Features/Catalog/RelatedOutfitCatalog.cs" Link="RelatedOutfitCatalog.cs"/>
+  <Compile Include="../Features/ImportExport/CostumePackageProcessor.cs" Link="CostumePackageProcessor.cs"/>
+  <Compile Include="../Features/ImportExport/CatalogPngExporter.cs" Link="CatalogPngExporter.cs"/>
+  <Compile Include="../Features/Wardrobe/DiyGarmentLibrary.cs" Link="DiyGarmentLibrary.cs"/>
+  <Compile Include="../Features/Wardrobe/DiyBatchImport.cs" Link="DiyBatchImport.cs"/>
+  <Compile Include="../Features/Wardrobe/DiyAtlasDraft.cs" Link="DiyAtlasDraft.cs"/>
+  <Compile Include="../Features/Resources/WorkshopResourceIndex.cs" Link="WorkshopResourceIndex.cs"/>
+  <Compile Include="../Features/ImportExport/H5CostumePackageCodec.cs" Link="H5CostumePackageCodec.cs"/>
+  <Compile Include="../Features/Catalog/OfficialCostumeNameResolver.cs" Link="OfficialCostumeNameResolver.cs"/>
+  <Compile Include="../Features/Resources/ResourceStartupChecker.cs" Link="ResourceStartupChecker.cs"/>
+  <Compile Include="../Features/Resources/OfficialResourceSnapshot.cs" Link="OfficialResourceSnapshot.cs"/>
+  <Compile Include="../Features/Catalog/CatalogThumbnailRenderer.cs" Link="CatalogThumbnailRenderer.cs"/>
+ </ItemGroup>
+<ItemGroup>
+  <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>
+  <PackageReference Include="SkiaSharp" Version="3.119.4"/>
+  <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4"/>
+</ItemGroup>
+</Project>

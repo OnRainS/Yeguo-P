@@ -1,0 +1,13 @@
+<!-- LibreSprite -->
+<!-- Copyright (C) 2014 by David Capello -->
+<gui>
+  <vbox id="palette_popup">
+    <label text="可用调色板：" />
+    <view id="view" expansive="true" />
+    <hbox>
+      <button id="load_pal" text="加载" width="80" />
+      <hbox expansive="true" />
+      <button id="open_folder" text="打开文件夹" width="60" />
+    </hbox>
+  </vbox>
+</gui>
