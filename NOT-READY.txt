@@ -1,1 +1,1 @@
-Local source review only. Do not upload or distribute. See review-manifest.json.
+Private source review only. Authorized private repository review is permitted; do not publish or publicly distribute. See review-manifest.json.

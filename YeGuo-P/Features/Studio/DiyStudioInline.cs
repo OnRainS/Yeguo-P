@@ -18,7 +18,7 @@ public partial class MainWindow
         UpdateNavState();
         RefreshStudioPreview();
         if (_studioBridge != null) _ = PollStudioAsync();
-        else if (_studioNativeDocument == null) UpdateStudioResumeButton();
+        else if (_studioNativeDocument == null) { UpdateStudioResumeButton(); BuildStudioMenu(default); }
         if (!wasStudio)
         {
             // LibreSprite opens on the canvas. Preview remains available on demand via
@@ -32,10 +32,8 @@ public partial class MainWindow
         AppShell.RowDefinitions[0].Height = new Avalonia.Controls.GridLength(56);
         AppHeaderRows.RowDefinitions[0].Height = new Avalonia.Controls.GridLength(56);
         AppHeaderRows.RowDefinitions[1].Height = new Avalonia.Controls.GridLength(0);
-        AppHeaderRows.ColumnDefinitions[0].Width = new Avalonia.Controls.GridLength(studio ? (_studioUiState.CompactWidth ? 136 : 160) : 240);
+        AppHeaderRows.ColumnDefinitions[0].Width = new Avalonia.Controls.GridLength(studio ? 48 : 240);
         StudioBrandLabel.IsVisible = !studio;
-        StudioWindowCaption.IsVisible = false;
-        StudioProjectTitle.IsVisible = studio;
         StudioToolName.MinWidth = _studioUiState.CompactWidth ? 64 : 72;
         StudioBrushSize.Width = _studioUiState.CompactWidth ? 72 : 88;
         StudioInkOpacity.Width = _studioUiState.CompactWidth ? 72 : 88;

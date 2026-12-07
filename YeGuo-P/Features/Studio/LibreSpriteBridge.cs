@@ -11,6 +11,7 @@ internal sealed class LibreSpriteBridge
 {
     public string DirectoryPath { get; }
     private readonly SemaphoreSlim _commands = new(1);
+    private static string? _lastUntranslatedError;
     internal sealed record State(long Revision, bool Dirty, string Reply, string Error, string Layer);
     public LibreSpriteBridge(string runtime, string project, bool templateBindings = true)
     {
@@ -90,7 +91,8 @@ internal sealed class LibreSpriteBridge
             localized = localized.Replace(english, chinese, StringComparison.Ordinal);
         if (localized.Any(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z'))
         {
-            System.Diagnostics.Debug.WriteLine("[YeGuo 原生绘图错误] " + error);
+            if (!string.Equals(Interlocked.Exchange(ref _lastUntranslatedError, error), error, StringComparison.Ordinal))
+                CrashLog.Write("Native drawing", error);
             return "绘图操作未能完成，请检查当前画布、图层和参数后重试。";
         }
         return localized;
@@ -123,13 +125,12 @@ internal sealed class LibreSpriteBridge
         try {
             string id = Guid.NewGuid().ToString("N");
             string target = Path.Combine(DirectoryPath, "request.txt");
-            File.WriteAllText(target + ".tmp", id + "\n" + command + "\n" + argument + "\n", new UTF8Encoding(false));
-            File.Move(target + ".tmp", target, true);
+            await AtomicTextFile.WriteProtocolAsync(target, id + "\n" + command + "\n" + argument + "\n").ConfigureAwait(false);
             // Tool selection should not wait up to 100ms after native acknowledgement.
-            int pollDelayMs = command == "tool" ? 25 : 100;
+            int pollDelayMs = command is "tool" or "open-document" or "bind-template" or "layer-index" or "zoom" or "document" or "stop" or "transform-commit" or "save-document-as" or "close-document" or "shutdown-empty" ? 25 : 100;
             int maxPolls = command == "menu" ? 6000 : 15000 / pollDelayMs;
             for (int i = 0; i < maxPolls; i++) {
-                await Task.Delay(pollDelayMs);
+                await Task.Delay(pollDelayMs).ConfigureAwait(false);
                 var state = Read();
                 if (state?.Reply != id) continue;
                 if (state.Error.Length != 0) throw new InvalidOperationException(state.Error);

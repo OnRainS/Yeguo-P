@@ -156,7 +156,6 @@
           <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
             <Image Width="32" Height="32" Stretch="Uniform" Source="/Assets/Branding/YeGuo.png"/>
             <TextBlock x:Name="StudioBrandLabel" Text="YeGuo P" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><TextBlock x:Name="StudioWindowCaption" IsVisible="False" Text="创作工作台" FontSize="12" Foreground="#727B8A" VerticalAlignment="Center"/><TextBlock x:Name="StudioProjectTitle" IsVisible="False" Text="创作工作台" FontSize="12" FontWeight="SemiBold" Foreground="#303642" MaxWidth="230" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></StackPanel>
           </StackPanel>
         </Border>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -280,6 +279,7 @@
                            RenderOptions.BitmapInterpolationMode="None"/>
                     <TextBlock x:Name="ActorLabel" HorizontalAlignment="Center" IsVisible="False"/>
                   </Grid>
+                  <Button x:Name="MainActorPreviewButton" Classes="preview-control" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,8,0,0" Height="32" Padding="8,0" Content="大人物" Click="MainPreview_Click" ToolTip.Tip="切换到大人物正面预览" AutomationProperties.Name="大人物预览"/>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" Spacing="8">
                     <Button x:Name="PreviewBackgroundButton" Classes="preview-control" Width="32" Height="32" MinWidth="32" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Background="#FFFFFF" BorderBrush="#E1E5EC" Click="PreviewBackground_Click" ToolTip.Tip="切换预览背景：浅灰 / 棋盘格 / 深色" AutomationProperties.Name="切换预览背景">
                       <Canvas Width="18" Height="18" IsHitTestVisible="False"><Path Data="M 2,2 H 16 V 16 H 2 Z M 2,9 H 16 M 9,2 V 16" Stroke="#475569" StrokeThickness="1.5"/></Canvas>
@@ -316,14 +316,14 @@
                       CornerRadius="8" Padding="8,0" Content="保存到衣柜"
                       ToolTip.Tip="将当前人物的十槽位穿搭保存到我的衣柜" Click="SaveCurrentWardrobe_Click"/>
               <Button Grid.Column="1" Height="32" CornerRadius="8" Padding="8,0"
-                      Background="#252A34" Foreground="#FFFFFF" BorderThickness="0"
+                      Background="#FFFFFF" Foreground="#303642" BorderBrush="#E1E5EC" BorderThickness="1"
                       Content="导出 PNG" Click="ExportPreview_Click"/>
             </Grid>
             <StackPanel Grid.Row="2" Spacing="8">
               <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Button x:Name="BlueprintCopyButton" Grid.Column="0" Content="复制蓝图"
                         Height="32" Click="BlueprintCopy_Click"
-                        Background="#FFFFFF" BorderBrush="#E1E5EC" CornerRadius="8"
+                        Background="#252A34" Foreground="#FFFFFF" BorderThickness="0" CornerRadius="8"
                         ToolTip.Tip="复制椰果暗号到剪贴板"/>
                 <Button x:Name="BlueprintPasteButton" Grid.Column="1" Content="粘贴并穿戴"
                         Height="32" Click="BlueprintPaste_Click"
@@ -620,75 +620,36 @@
             </StackPanel>
 
               <ScrollViewer x:Name="StudioWelcome" Grid.Row="1" Grid.ColumnSpan="3" VerticalScrollBarVisibility="Auto" Margin="16">
-                <Grid MaxWidth="1320" HorizontalAlignment="Stretch" ColumnDefinitions="*,320" ColumnSpacing="24">
-                  <StackPanel Grid.Column="0" Spacing="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBlock Text="零基础教学 · 从部件到完整人物" FontSize="13" Foreground="#64748B" VerticalAlignment="Center"/>
-                      <TextBlock x:Name="BeginnerLessonProgress" Grid.Column="1" Text="第 1 / 8 步" FontSize="12" Foreground="#64748B"/>
-                    </Grid>
-                    <TextBlock x:Name="BeginnerLessonTitle" Text="认识完整人物" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="#20242C"/>
-                    <TextBlock x:Name="BeginnerLessonBody" FontSize="13" TextWrapping="Wrap" Foreground="#334155"/>
-                    <Border Background="#F7F8FA" BorderBrush="#E3E7ED" BorderThickness="1" CornerRadius="12" Padding="16">
-                      <StackPanel Spacing="8">
-                        <TextBlock Text="本步要做" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
-                        <TextBlock x:Name="BeginnerLessonTask" FontSize="13" TextWrapping="Wrap" Foreground="#334155"/>
-                      </StackPanel>
-                    </Border>
-                    <Border Background="#FFF8E8" CornerRadius="12" Padding="16">
-                      <TextBlock x:Name="BeginnerLessonTip" FontSize="12" TextWrapping="Wrap" Foreground="#6B5A2B"/>
-                    </Border>
-                    <Grid ColumnDefinitions="Auto,Auto,*,*" ColumnSpacing="8">
-                      <Button x:Name="BeginnerLessonPrevious" Grid.Column="0" Content="上一步" Height="36" CornerRadius="8" Click="BeginnerPrevious_Click"/>
-                      <Button x:Name="BeginnerLessonNext" Grid.Column="1" Content="下一步" Height="36" CornerRadius="8" Click="BeginnerNext_Click"/>
-                      <Button Grid.Column="2" Content="绘制范例" HorizontalAlignment="Stretch" Height="36" CornerRadius="8" Click="BeginnerExample_Click"/>
-                      <Button Grid.Column="3" Content="官方实样" HorizontalAlignment="Stretch" Height="36" CornerRadius="8" Click="BeginnerOfficial_Click"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="学习提示" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Top"/>
-                      <TextBlock Grid.Column="1" Text="先做一件简洁的部件并试穿，再依次制作发型、上衣、裤装等；最后在我的衣柜保存整套角色。" FontSize="12" TextWrapping="Wrap" Foreground="#64748B"/>
-                    </Grid>
-                    <Border Background="#FFFFFF" BorderBrush="#E3E7ED" BorderThickness="1" CornerRadius="12" Padding="16">
-                      <StackPanel Spacing="8">
-                        <TextBlock Text="推荐制作顺序" FontSize="14" FontWeight="SemiBold" Foreground="#20242C"/>
-                        <TextBlock Text="01  选择服饰类别与性别" FontSize="12" Foreground="#475569"/>
-                        <TextBlock Text="02  绘制大人物，再完成小人物正背面" FontSize="12" Foreground="#475569" TextWrapping="Wrap"/>
-                        <TextBlock Text="03  检查方向、透明边缘与动作帧" FontSize="12" Foreground="#475569" TextWrapping="Wrap"/>
-                        <TextBlock Text="04  保存工程，确认试穿后再加入衣柜" FontSize="12" Foreground="#475569" TextWrapping="Wrap"/>
-                      </StackPanel>
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Spacing="16">
-                    <Border Background="#F7F8FA" BorderBrush="#E3E7ED" BorderThickness="1" CornerRadius="12" Padding="16">
-                      <StackPanel Spacing="8">
-                        <TextBlock Text="开始创作" FontSize="18" FontWeight="SemiBold" Foreground="#20242C"/>
-                        <TextBlock Text="选择一个起点。工程可以继续编辑，保存工程与加入自制服装库是两个独立步骤。" FontSize="12" TextWrapping="Wrap" Foreground="#64748B"/>
-                        <TextBlock Text="服装部位 / 性别" FontSize="12" Foreground="#475569"/>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                  <ComboBox x:Name="ExternalEditorPart" HorizontalAlignment="Stretch" SelectedIndex="2" AutomationProperties.Name="服装部位" SelectionChanged="BeginnerPart_Changed">
+                <StackPanel MaxWidth="360" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="16,52,16,32">
+                  <TextBlock Text="创作工作台" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#20242C"/>
+                  <TextBlock Text="自由绘画，或将图片拖入工作台。" FontSize="13" Foreground="#64748B" TextAlignment="Center"/>
+                  <Button Content="新建空白画布" Click="StudioNewDocument_Click" Background="#252A34" Foreground="White" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"/>
+                  <Button Content="打开已有工程" Click="StudioImport_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="36"/>
+                  <Button Content="导入图片或素材" Click="ImportStudioAssetFile_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="36"/>
+                  <Button Content="从素材模板创建" Click="ExportLibreSpriteTemplate_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="36"/>
+                  <Button x:Name="StudioResumeButton" Content="继续上次绘制" IsVisible="False" Click="StudioResume_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="36" ToolTip.Tip="打开上次使用的可编辑工程"/>
+                  <TextBlock Text="更多素材工具位于上方「素材」菜单。" FontSize="12" Foreground="#64748B" TextAlignment="Center" TextWrapping="Wrap"/>
+                  <StackPanel IsVisible="False">
+                    <ComboBox x:Name="ExternalEditorPart" HorizontalAlignment="Stretch" SelectedIndex="2" AutomationProperties.Name="服装部位" SelectionChanged="BeginnerPart_Changed">
                       <ComboBoxItem Content="套装"/><ComboBoxItem Content="发型"/><ComboBoxItem Content="上衣"/>
                       <ComboBoxItem Content="裤装"/><ComboBoxItem Content="外套"/><ComboBoxItem Content="帽子"/>
                       <ComboBoxItem Content="胡须"/><ComboBoxItem Content="眼镜"/><ComboBoxItem Content="面饰"/>
                       <ComboBoxItem Content="翅膀"/>
                     </ComboBox>
-                  <ComboBox x:Name="ExternalEditorSex" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" AutomationProperties.Name="模板性别">
+                  <ComboBox x:Name="ExternalEditorSex" HorizontalAlignment="Stretch" SelectedIndex="0" AutomationProperties.Name="模板性别">
                       <ComboBoxItem Content="跟随角色"/><ComboBoxItem Content="男"/><ComboBoxItem Content="女"/>
                     </ComboBox>
-                </Grid>
-                        <Button Content="新建服装模板" Click="ExportLibreSpriteTemplate_Click" Background="#252A34" Foreground="White" HorizontalAlignment="Stretch" Height="40"/>
-                        <Button Content="自制模板" Click="OpenCustomTemplates_Click" HorizontalAlignment="Stretch" Height="36"/>
-                        <Button Content="打开已有工程（ASE）" Click="StudioImport_Click" HorizontalAlignment="Stretch" Height="36"/>
-                        <Button Content="导入图片 / 服装素材" Click="ImportStudioAssetFile_Click" HorizontalAlignment="Stretch" Height="36"/>
-                        <TextBlock x:Name="StudioRecentProjectLocation" Text="" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis" IsVisible="False"/>
-                        <Button x:Name="StudioRecentLocateButton" Content="定位上次工程文件" Click="StudioLocateProject_Click" HorizontalAlignment="Stretch" Height="32" IsVisible="False"/>
-                        <Button Content="代码绘图 · Pyxel" Click="StudioPyxel_Click" HorizontalAlignment="Stretch" Height="36"/>
-                        <Button x:Name="StudioResumeButton" Content="继续上次绘制" IsVisible="False" Click="StudioResume_Click" HorizontalAlignment="Stretch" Height="36" ToolTip.Tip="打开上次使用的可编辑工程"/>
-                      </StackPanel>
-                    </Border>
-                    <Border Background="#EEF3FA" CornerRadius="12" Padding="16">
-                      <TextBlock Text="模板是可编辑的制作起点，不是官方成品。入库前请检查正背方向、透明背景和图层顺序。" FontSize="12" TextWrapping="Wrap" Foreground="#3D5878"/>
-                    </Border>
+                    <TextBlock x:Name="BeginnerLessonProgress"/>
+                    <TextBlock x:Name="BeginnerLessonTitle"/>
+                    <TextBlock x:Name="BeginnerLessonBody"/>
+                    <TextBlock x:Name="BeginnerLessonTask"/>
+                    <TextBlock x:Name="BeginnerLessonTip"/>
+                    <Button x:Name="BeginnerLessonPrevious" Click="BeginnerPrevious_Click"/>
+                    <Button x:Name="BeginnerLessonNext" Click="BeginnerNext_Click"/>
+                    <TextBlock x:Name="StudioRecentProjectLocation" IsVisible="False"/>
+                    <Button x:Name="StudioRecentLocateButton" Click="StudioLocateProject_Click" IsVisible="False"/>
                   </StackPanel>
-                </Grid>
+                </StackPanel>
               </ScrollViewer>
               <Grid x:Name="StudioCanvasWorkspace" Grid.Row="1" Grid.Column="2" IsVisible="False">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="*" MinWidth="160"/><ColumnDefinition Width="8"/><ColumnDefinition Width="32" MinWidth="32" MaxWidth="96"/></Grid.ColumnDefinitions>
@@ -783,7 +744,7 @@
               <Border x:Name="StudioStatusBarShell" Grid.Row="4" Grid.ColumnSpan="3" Margin="0,8,0,0" Background="#EEF0F4" CornerRadius="8" Padding="8,0">
               <StackPanel Spacing="0">
 
-                <TextBlock x:Name="LibreSpriteStatus" IsVisible="{Binding #StudioWelcome.IsVisible}" Text="选择服装部位和性别，创建模板或导入工程。" FontSize="12" Foreground="#475569" TextTrimming="CharacterEllipsis" MinHeight="24" VerticalAlignment="Center" ToolTip.Tip="{Binding #LibreSpriteStatus.Text}"/>
+                <TextBlock x:Name="LibreSpriteStatus" IsVisible="{Binding #StudioWelcome.IsVisible}" Text="新建空白画布、打开工程，或从素材菜单开始。" FontSize="12" Foreground="#475569" TextTrimming="CharacterEllipsis" MinHeight="24" VerticalAlignment="Center" ToolTip.Tip="{Binding #LibreSpriteStatus.Text}"/>
               <Grid x:Name="StudioStatusBar" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" MinHeight="24" IsVisible="{Binding #StudioCanvasWorkspace.IsVisible}">
                 <TextBlock x:Name="StudioContextInfo" Grid.Column="0" Text="空格拖动 · 左键选择工具" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip.Tip="画布尺寸 · 当前帧 · 当前图层 · 选区尺寸"/>
                 <ToggleButton Classes="studio-compact" x:Name="StudioPixelGrid" Grid.Column="1" Width="48" MinWidth="48" Padding="0" Height="24" Tag="pixel-grid" Click="StudioDrawingOption_Click" ToolTip.Tip="放大后显示每个像素的边界；只影响视图，不会导出到素材" AutomationProperties.Name="网格"/>

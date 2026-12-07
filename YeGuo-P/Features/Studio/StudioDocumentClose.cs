@@ -31,8 +31,9 @@ public partial class MainWindow
     private JsonDocument ReadStudioCloseState(LibreSpriteBridge bridge) =>
         JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(Path.Combine(bridge.DirectoryPath, "interface.json")));
 
-    private async Task CloseStudioDocumentAsync(int? requestedId = null, bool all = false)
+    private async Task CloseStudioDocumentAsync(int? requestedId = null, bool all = false, bool automatic = false)
     {
+        if (_studioStarting || _studioExchangeBusy || (_studioExitCleanupRunning && !automatic)) return;
         if (IsYeGuoNativeCanvasMode && _studioNativeDocument != null && _studioBridge == null)
         {
             if (_studioDocumentClosing) return;
@@ -71,7 +72,9 @@ public partial class MainWindow
             {
                 if (id == 0 || _studioBridge != bridge) break;
                 // Selecting a document and closing it are separate acknowledged operations.
-                await bridge.SendAsync("document", id.ToString(CultureInfo.InvariantCulture));
+                using (var beforeSelect = ReadStudioCloseState(bridge))
+                    if (beforeSelect.RootElement.GetProperty("documentId").GetInt32() != id)
+                        await bridge.SendAsync("document", id.ToString(CultureInfo.InvariantCulture));
                 using var selected = ReadStudioCloseState(bridge);
                 var root = selected.RootElement;
                 if (root.GetProperty("documentId").GetInt32() != id) break;
@@ -79,6 +82,8 @@ public partial class MainWindow
                 var doc = root.GetProperty("documents").EnumerateArray().First(d => d.GetProperty("id").GetInt32() == id);
                 bool dirty = doc.GetProperty("dirty").GetBoolean();
                 string name = doc.GetProperty("name").GetString() ?? "未命名工程";
+                if (automatic && dirty)
+                    throw new IOException("保存后工程再次发生修改：" + name);
                 int choice = dirty ? await ConfirmStudioDocumentCloseAsync(name) : 2;
                 if (choice == 0 || _studioBridge != bridge) break;
                 if (!StudioCloseTargetMatches(bridge, id, generation))
@@ -118,7 +123,7 @@ public partial class MainWindow
                     if (beforeClose.RootElement.GetProperty("documents").GetArrayLength() == 1)
                     {
                         lastCloseStarted = true;
-                        host?.BeginOwnedShutdown();
+                        host?.BeginOwnedShutdown(deferSessionCleanup: _studioExitCleanupRunning);
                     }
                 }
                 await bridge.SendAsync("close-document", FormattableString.Invariant($"{id} {generation} {(choice == 2 && dirty ? 1 : 0)}"));
@@ -136,7 +141,7 @@ public partial class MainWindow
                     host?.CancelOwnedShutdown();
                     lastCloseStarted = false;
                 }
-                SyncStudioInterface(bridge);
+                if (!automatic) SyncStudioInterface(bridge);
                 SetStudioStatusMessage("已关闭工程：" + name);
             }
             if (_studioBridge == bridge)
@@ -158,6 +163,7 @@ public partial class MainWindow
                 "Save or confirm discard before closing" => "请先保存，或明确选择不保存。",
                 _ => ex.Message
             };
+            CrashLog.Write("Studio close document", ex);
             SetStudioStatusMessage("工程未关闭：" + detail);
         }
         finally
@@ -184,7 +190,7 @@ public partial class MainWindow
 
     private async Task ShutdownEmptyStudioAsync(LibreSpriteBridge bridge, LibreSpriteNativeHost? host)
     {
-        host?.BeginOwnedShutdown();
+        host?.BeginOwnedShutdown(deferSessionCleanup: _studioExitCleanupRunning);
         if (host?.HasRunningEditor == true)
         {
             await bridge.SendAsync("shutdown-empty");
@@ -193,7 +199,16 @@ public partial class MainWindow
         if (ReferenceEquals(_studioBridge, bridge))
         {
             _studioTimer.Stop();
-            ResetStudioSession();
+            if (!_studioExitCleanupRunning)
+            {
+                try { File.Delete(StudioSessionPath); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            if (_studioExitCleanupRunning)
+                _studioBridge = null; // The application is exiting; do not rebuild the workbench.
+            else
+                ResetStudioSession();
         }
     }
 

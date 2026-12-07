@@ -53,7 +53,7 @@ foreach ($spec in @(@('StudioInkType',112),@('StudioBrushShape',112))) {
     $ctrl = $xml.SelectSingleNode("//*[@x:Name='$($spec[0])']",$ns)
     Assert ($null -ne $ctrl -and [int]$ctrl.GetAttribute('Width') -ge $spec[1]) "icon/text and dropdown arrow need adequate width: $($spec[0])"
 }
-$code = [IO.File]::ReadAllText((Join-Path $root 'StudioProperties.cs'))
+$code = [IO.File]::ReadAllText((Join-Path $root 'Features/Studio/StudioProperties.cs'))
 Assert ($code.Contains('Height=24,MinHeight=24')) 'generated timeline cells and layer labels override 32px global button minimum'
 Assert (-not $code.Contains('Padding=new Thickness(0),Height=32,CornerRadius=new CornerRadius(0)')) 'timeline header no longer taller than the 26px grid row'
 Write-Output "PASS: global style / fixed-size viewport / numeric template / $($shortButtons.Count) compact buttons / dynamic 24px timeline cells."

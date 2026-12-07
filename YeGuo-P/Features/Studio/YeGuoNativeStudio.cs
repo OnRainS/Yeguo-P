@@ -347,8 +347,6 @@ public partial class MainWindow
         });
         SyncStudioDocuments(state);
         SyncStudioContextInfo(state);
-        StudioProjectTitle.IsVisible = true;
-        StudioProjectTitle.Text = Path.GetFileNameWithoutExtension(project);
         StudioActiveLayer.Text = document.Layers.Count == 0
             ? "无图层"
             : document.Layers[Math.Clamp(document.ActiveLayer, 0, document.Layers.Count - 1)].Name
@@ -417,7 +415,6 @@ public partial class MainWindow
         _studioUiState.ActiveToolId = "pencil";
         SyncStudioActiveToolContext(BuildYeGuoNativeToolState("pencil"), syncInspector: false);
         RefreshYeGuoNativeFrameState(refreshComposite: false);
-        StudioProjectTitle.Text = Path.GetFileNameWithoutExtension(project);
         string activeLayerName = document.Layers.Count == 0
             ? "无图层"
             : document.Layers[Math.Clamp(document.ActiveLayer, 0, document.Layers.Count - 1)].Name;
@@ -488,7 +485,7 @@ public partial class MainWindow
                 return;
             }
         }
-        if (folder == null || !Directory.Exists(folder)) return;
+        if (!ReferenceEquals(_studioBridge, bridge) || folder == null || !Directory.Exists(folder)) return;
         string manifest = Path.ChangeExtension(project, ".yeguo.json");
         if (!File.Exists(manifest) || !Directory.Exists(folder)) return;
 

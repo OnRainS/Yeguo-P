@@ -1,19 +1,26 @@
 param(
     [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
-    [string]$LibreSpriteRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'YeGuo-LibreSprite')
+    [string]$LibreSpriteRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'LibreSprite'),
+    [string]$ManagedOutput = (Join-Path $ProjectRoot 'bin/Compile/Release/net10.0'),
+    [string]$NativeOutput = (Join-Path $ProjectRoot 'artifacts/libresprite-public-release/cmake-release/bin')
 )
 $ErrorActionPreference = 'Stop'
 function Require([bool]$condition, [string]$label) {
     if (-not $condition) { throw "FAIL: $label" }
 }
 $engine = [IO.File]::ReadAllText((Join-Path $LibreSpriteRoot 'src\app\yeguo_bridge.h'))
-$mirror = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Tools\LibreSprite\YeGuoBridge.h'))
-$ergonomics = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioErgonomics.cs'))
-$floating = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioFloatingPreview.cs'))
-$layout = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioLayout.cs'))
-$studio = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'DiyStudioInline.cs'))
+$mirrorPath = Join-Path $ProjectRoot 'Tools/LibreSprite/YeGuoBridge.h'
+$ergonomics = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioErgonomics.cs'))
+$floating = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioFloatingPreview.cs'))
+$layout = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioLayout.cs'))
+$studio = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/DiyStudioInline.cs'))
 [xml]$markup = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'MainWindow.axaml'))
-Require ([string]::Equals($engine,$mirror,[StringComparison]::Ordinal)) 'native and packaged bridge sources agree'
+if (Test-Path -LiteralPath $mirrorPath) {
+    $mirror = [IO.File]::ReadAllText($mirrorPath)
+    Require ([string]::Equals($engine,$mirror,[StringComparison]::Ordinal)) 'native and packaged bridge sources agree'
+} else {
+    Write-Output 'SKIP: duplicate development bridge header is intentionally absent from the source-review snapshot; canonical native header is checked below.'
+}
 Require ($engine.Contains('ui::Timer(50)')) 'native bridge checks commands every 50ms'
 Require ($engine.Contains('int fastTickCount = 4')) 'native bridge keeps a separate slow-refresh cadence'
 Require ($engine.Contains('bool slowRefresh = (++fastTickCount >= 5)')) 'normal preview/interface refresh remains near 250ms'
@@ -27,26 +34,27 @@ Require ($floating.Contains('WindowStartupLocation = WindowStartupLocation.Manua
 Require ($floating.Contains('ClientSize.Width - _studioFloatingPreviewWidth - 24 - toolRailReservation')) 'floating preview defaults to the clear canvas area left of the tool rail'
 Require ($floating.Contains('StudioCanvasWorkspace.ColumnDefinitions[4].ActualWidth')) 'floating preview adapts to current right toolbar width'
 Require ($floating.Contains('StudioTimelineShell.PointToScreen')) 'floating preview stays above the timeline on short windows'
-Require ($floating.Contains('floatingWindow.Height = Math.Max(296, Math.Min(_studioFloatingPreviewHeight, availableHeight))')) 'floating preview height fits available editor area'
-Require ($floating.Contains('UpdateStudioFloatingPreviewSize()')) 'floating preview resizes with its window'
+Require ($floating.Contains('floatingWindow.Height = Math.Max(320, Math.Min(_studioFloatingPreviewHeight, availableHeight))')) 'floating preview height fits available editor area'
+Require ($floating.Contains('floatingWindow.SizeChanged +=') -and $floating.Contains('UpdatePreviewStageMetrics();')) 'floating preview updates stage metrics on window resize'
 Require ($floating.Contains('StudioNativePreviewView.Height = double.NaN')) 'docked preview restores automatic size'
-Require ($studio.Contains('StudioWindowCaption.IsVisible = false')) 'workbench title does not repeat'
+Require (-not $markup.OuterXml.Contains('StudioProjectTitle') -and -not $markup.OuterXml.Contains('StudioWindowCaption')) 'header has no duplicate document title'
+Require ($studio.Contains('studio ? 48 : 240')) 'workbench header reserves only logo space'
 Require ($layout.Contains('available * 0.16 / 8')) 'timeline default height frees canvas space'
-$nativeHost = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'LibreSpriteNativeHost.cs'))
-$runtime = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'LibreSpriteRuntime.cs'))
+$nativeHost = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/LibreSpriteNativeHost.cs'))
+$runtime = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/LibreSpriteRuntime.cs'))
 $startup = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'MainWindow.axaml.cs'))
-$session = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'LibreSpriteInlineStudio.cs'))
-$toolCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioWorkspace.cs'))
-$bridgeCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'LibreSpriteBridge.cs'))
-$timelineCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioTimeline.cs'))
-$matrixCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioProperties.cs'))
+$session = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/LibreSpriteInlineStudio.cs'))
+$toolCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioWorkspace.cs'))
+$bridgeCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/LibreSpriteBridge.cs'))
+$timelineCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioTimeline.cs'))
+$matrixCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioProperties.cs'))
 Require ($matrixCode.Contains('string signature=start+":"+end+":"+string.Join')) 'cel matrix rebuild signature only tracks page and layer structure'
 Require (-not $matrixCode.Contains('layers.GetRawText()+cells.GetRawText()')) 'cel matrix does not rebuild for every layer/cel state mutation'
 Require ($matrixCode.Contains('_studioLayerVisibilityButtons')) 'layer visibility updates reuse existing timeline controls'
 Require ($matrixCode.Contains('cell.Tag=(l,f,kind);')) 'cel kind changes update existing buttons in place'
-Require ($timelineCode.Contains('string signature=count+":"+start;')) 'frame strip rebuild signature only tracks frame-page structure'
+Require ($timelineCode.Contains('string signature = state.FrameCount + ":" + state.FramePageStart;')) 'frame strip rebuild signature only tracks frame-page structure'
 Require (-not $timelineCode.Contains('durations.GetRawText()+":"+root.GetProperty("cels").GetRawText()')) 'frame strip does not rebuild for duration or cel-content changes'
-Require ($timelineCode.Contains('_studioFrameStates[index]=(content,frameDuration);')) 'frame strip content and duration update existing buttons in place'
+Require ($timelineCode.Contains('_studioFrameButtons.TryGetValue(item.Index, out var button)') -and $timelineCode.Contains('button.Content = label;') -and $timelineCode.Contains('item.DurationMs')) 'frame strip content and duration update existing buttons in place'
 Require ($toolCode.Contains('_studioGenerateActionsMenuItem.Click += GenerateStudioActions_Click;')) 'action draft remains available after document-row cleanup'
 Require ($toolCode.Contains('_studioPublishMenuItem.Click += ExportAndTryOnLibreSprite_Click;')) 'publish workflow remains available after document-row cleanup'
 Require ($toolCode.Contains('flyout.ShowAt(button);')) 'left-click grouped-tool button opens native-style horizontal icon strip'
@@ -55,19 +63,19 @@ Require ($toolCode.Contains('if (ids.Length > 1) _studioGroupedToolButtons.Add(b
 Require ($toolCode.Contains('_studioGroupedToolButtons.Contains(selectedButton)')) 'active tool rendering preserves grouped arrow without flyout property'
 Require ($toolCode.Contains('ids.Length > 1')) 'single-tool buttons still activate without opening empty menus'
 Require ($toolCode.Contains('Orientation = Orientation.Horizontal')) 'original tool subgroup has horizontal strip'
-Require ($toolCode.Contains('_studioSelectedToolId = active;')) 'native selected tool is stored for each group icon and reused on click'
+Require ($toolCode.Contains('_studioUiState.ActiveToolId = active;')) 'native selected tool is stored for each group icon and reused on click'
 Require ($toolCode.Contains('flyout.Hide();')) 'choosing subgroup icon closes only its tool popup'
 Require ($toolCode.Contains('choice.PointerMoved += async')) 'tool strip handles held-left-pointer movement'
 Require ($toolCode.Contains('Properties.IsLeftButtonPressed')) 'drag selection only runs while left mouse is held'
 Require ($toolCode.Contains('choice.PointerReleased +=')) 'tool strip closes on a held-pointer release'
 Require ($toolCode.Contains('draggedTool = null;')) 'new tool-strip opening resets transient drag selection state'
 Require ($toolCode.Contains('Placement = PlacementMode.LeftEdgeAlignedTop')) 'subgroup expands to left of the rail'
-Require ($toolCode.Contains('if (_studioSelectedToolId != selected')) 'selected-group tool is reused without duplicate native commands'
+Require ($toolCode.Contains('if (_studioUiState.ActiveToolId != selected')) 'selected-group tool is reused without duplicate native commands'
 Require ($toolCode.Contains('if (rawText != _studioLayerSignature)')) 'layer metadata reconciliation uses changed-layer signature'
 Require ($bridgeCode.Contains('command == "tool" ? 25 : 100')) 'tool switch polls native command acknowledgement at 25ms instead of 100ms'
 Require ($session.Contains('if (command == "tool" && ReferenceEquals(_studioBridge, bridge)) SyncStudioToolContext(bridge);')) 'tool switch refreshes native ContextBar immediately after command acknowledgement'
 Require ($toolCode.Contains('private void SyncStudioToolContext(LibreSpriteBridge bridge)')) 'tool switch has a dedicated lightweight interface reader'
-Require ($toolCode.Contains('SyncStudioActiveToolContext(rootElement, syncInspector: true);')) 'full poll and lightweight path share one active-tool renderer'
+Require ($toolCode.Contains('SyncStudioActiveToolContext(rootElement, syncInspector: true)')) 'full poll and lightweight path share one active-tool renderer'
 Require ($toolCode.Contains('SyncStudioDrawingOptions(rootElement, active);')) 'lightweight tool path updates native ContextBar options'
 Require ($toolCode.Contains('_studioInterfaceText = text;')) 'lightweight tool sync marks the interface snapshot consumed so next poll does not repeat full UI work'
 Require (-not $session.Contains('command == "tool" && ReferenceEquals(_studioBridge, bridge)) SyncStudioInterface(bridge)')) 'tool command never re-enters the full menu palette timeline interface sync'
@@ -77,16 +85,16 @@ Require ($session.Contains('QueueStudioResizeRecenter(')) 'embedded host schedul
 Require ($session.Contains('await Task.Delay(420);')) 'resize recenter is debounced to prevent repeated commands while dragging'
 Require ($session.Contains('serial != _studioResizeSerial')) 'obsolete resize callbacks do not overwrite a later window size'
 Require ($session.Contains('await bridge.SendAsync("view-center");')) 'native resize preserves selected zoom and recenters actual sprite viewport'
-Require ($startup.Contains('catalogByCode.TryGetValue(code, out string? file)')) 'garment lookup uses one indexed image inventory instead of six File.Exists per row'
-Require ($runtime.Contains('SearchOption.TopDirectoryOnly')) 'engine staging does not walk parent copy/user preference trees'
-Require ($runtime.Contains('"data", "palettes", "scripts"')) 'all required native resource folders are still staged'
+Require ($startup.Contains('catalogByCode.TryGetValue(code, out string? localCatalog)')) 'garment lookup uses one indexed image inventory instead of six File.Exists per row'
+Require ($runtime.Contains('Path.GetFullPath(Path.GetDirectoryName(bundledExe)!)') -and $runtime.Contains('return Path.Combine(runtime, Path.GetFileName(bundledExe));') -and -not $runtime.Contains('Directory.GetFiles(')) 'engine uses its canonical bundle directly without copying user or parent trees'
+Require ($runtime.Contains('Path.Combine(runtime, "InProcessDeps", "yeguo-editor-host.dll")') -and $runtime.Contains('PortableData.NativeEditor')) 'canonical native host is required and preferences are kept outside the engine bundle'
 Require (-not $session.Contains('await Task.Delay(400);')) 'native startup no longer incurs an unconditional 400ms post-embed pause'
 Require ($nativeHost.Contains('TotalMilliseconds < 300')) 'embedded SDL window is observed stable before reparenting'
 Require ($nativeHost.Contains('process.WaitForExit(250)')) 'embedded SDL closing does not wait 1200ms after a confirmed SaveFile'
-Require ($session.Contains('await _studioBridge.SendAsync("save");')) 'host still confirms saving before ending the owned native editor'
-$uiExe=Join-Path $ProjectRoot 'bin\Release\net10.0\YeGuo.UI.Prototype.exe'
-$hostExe=Join-Path $ProjectRoot 'bin\Release\net10.0\ThirdParty\LibreSprite\libresprite.exe'
-$nativeExe=Join-Path $LibreSpriteRoot 'build-vcpkg\bin\libresprite.exe'
+Require ($session.Contains('await SaveStudioWorkspaceForExitAsync(bridge);') -and $session.Contains('CloseStudioDocumentAsync(all: true, automatic: true)')) 'host saves all documents before ending the owned native editor'
+$uiExe=Join-Path $ManagedOutput 'YeGuo.P.exe'
+$hostExe=Join-Path $ManagedOutput 'ThirdParty\LibreSprite\libresprite.exe'
+$nativeExe=Join-Path $NativeOutput 'libresprite.exe'
 Require (Test-Path $uiExe) 'Release host exists'
 Require (Test-Path $hostExe) 'Release native engine exists'
 Require ((Get-FileHash $hostExe).Hash -eq (Get-FileHash $nativeExe).Hash) 'latest native engine is bundled'

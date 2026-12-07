@@ -12,36 +12,18 @@ internal sealed record StoragePreferences(string? ResourceRoot = null, string? R
     string? RuntimeRoot = null, string? SessionSource = null, bool ClearOfficialArchives = false, bool AutoClean = true)
 {
     internal static string FilePath => Path.Combine(PortableData.Settings, "storage.json");
-    private static string LegacyFilePath => Path.Combine(PortableData.LegacyProfile, "storage",
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant())))[..24] + ".json");
-
-    internal static StoragePreferences Load()
-    {
-        try
-        {
-            var source = File.Exists(FilePath) || File.Exists(PortableData.MigrationMarker) ? FilePath : LegacyFilePath;
-            var value = JsonSerializer.Deserialize<StoragePreferences>(File.ReadAllText(source));
-            return value ?? new();
-        }
-        catch { return new(); }
-    }
+    internal static StoragePreferences Load() =>
+        AtomicTextFile.LoadConfig(FilePath, () => new StoragePreferences());
 
     internal void Save()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        string temp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        var portable = this with
         {
-            var portable = this with
-            {
-                ResourceRoot = StorePath(ResourceRoot), ResourceSource = StorePath(ResourceSource),
-                RuntimeRoot = StorePath(RuntimeRoot), SessionSource = StorePath(SessionSource)
-            };
-            File.WriteAllText(temp, JsonSerializer.Serialize(portable));
-            File.Move(temp, FilePath, true);
-        }
-        finally { try { File.Delete(temp); } catch { } }
+            ResourceRoot = StorePath(ResourceRoot), ResourceSource = StorePath(ResourceSource),
+            RuntimeRoot = StorePath(RuntimeRoot), SessionSource = StorePath(SessionSource)
+        };
+        AtomicTextFile.SaveConfig(FilePath, portable);
     }
 
     internal static string Resolve(string? path, string fallback)
@@ -98,7 +80,10 @@ internal static class ManagedCache
     {
         string path = Path.Combine(ResourcePaths.TempRoot, Environment.ProcessId + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { DeleteTree(path); } catch { } };
+        // Automatic cache cleanup already runs off the UI thread on next startup.
+        // Do not walk and delete a potentially large temporary tree during process exit.
+        if (!ResourcePaths.Storage.AutoClean)
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { DeleteTree(path); } catch { } };
         return path;
     }
 

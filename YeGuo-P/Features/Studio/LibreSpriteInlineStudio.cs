@@ -28,7 +28,7 @@ public partial class MainWindow
         // Do not override the initial per-document fit.
         if (_studioViewedDocuments.Count == 0) return;
         try { await bridge.SendAsync("view-center"); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Resize recenter skipped: " + ex.Message); }
+        catch (Exception ex) { CrashLog.Write("Studio resize recenter", ex); }
     }
     private bool _studioExitCleanupRunning, _studioExitCleanupComplete;
     private DateTime _studioStatusHoldUntilUtc;
@@ -41,7 +41,7 @@ public partial class MainWindow
             .Any(marker => prefix.Contains(marker, StringComparison.Ordinal))) return message;
         string detail = message[(separator + 1)..].Trim();
         if (!detail.Any(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z')) return message;
-        System.Diagnostics.Debug.WriteLine("[YeGuo 工作台异常详情] " + detail);
+        CrashLog.Write("Studio status", detail);
         return message[..(separator + 1)] + "操作详情暂无法识别，请检查工程状态、文件权限和参数后重试。";
     }
 
@@ -54,25 +54,26 @@ public partial class MainWindow
 
     private async void MainWindow_Closing(object? sender, WindowClosingEventArgs e)
     {
+        if (_studioStarting || _studioExchangeBusy || _studioRestoringWorkspace || _studioProjectFileBusy ||
+            _studioImportingAsset || _studioCreatingTemplate || _studioBindingBusy || _studioFilePickerOpen || _studioAlertOpen)
+        {
+            e.Cancel = true;
+            SetStudioStatusMessage("正在处理绘图工程，请等待当前操作完成后再退出。");
+            return;
+        }
         if (_studioExitCleanupComplete || _studioHost?.HasRunningEditor != true) return;
         e.Cancel = true;
-        if (_studioExitCleanupRunning || _studioDocumentClosing) return;
+        if (_studioExitCleanupRunning || _studioDocumentClosing || _studioStarting || _studioExchangeBusy) return;
         var host = _studioHost;
         _studioExitCleanupRunning = true;
         try
         {
             _studioTimer.Stop();
-            if (_studioBridge != null)
+            if (_studioBridge is { } bridge)
             {
-                await _studioBridge.SendAsync("stop");
-                if (!_studioReferenceSession) await _studioBridge.SendAsync("save");
-            }
-            if (_studioBridge != null)
-            {
-                LibreSpriteBridge bridge = _studioBridge;
-                // Close documents through the native bridge first; SDL_QUIT alone
-                // is not sufficient for this editor's application event loop.
-                await CloseStudioDocumentAsync(all: true);
+                await SaveStudioWorkspaceForExitAsync(bridge);
+                // Save every document before closing any of them; never discard a dirty tab.
+                await CloseStudioDocumentAsync(all: true, automatic: true);
                 if (_studioBridge == bridge)
                 {
                     using var closeState = ReadStudioCloseState(bridge);
@@ -85,9 +86,11 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            _studioExitCleanupRunning = false;
             if (_studioBridge != null && host.HasRunningEditor) _studioTimer.Start();
+            CrashLog.Write("Studio shutdown", ex);
             SetStudioStatusMessage("关闭前保存绘图工程失败，YeGuo 已取消退出：" + ex.Message, 15000);
+            try { await ShowStudioExitSaveFailureAsync(); }
+            finally { _studioExitCleanupRunning = false; }
             return;
         }
         _studioExitCleanupRunning = false;
@@ -120,7 +123,27 @@ public partial class MainWindow
         }
     }
     private Dictionary<string, Garment> StudioRenderEquipped { get { _ = StudioRenderState; return HasStudioDraft ? _studioPreviewEquipped! : _equipped; } }
-	private async Task StartStudioSessionAsync(string executable, string project, bool referenceOnly = false, string? referencePart = null, int referenceSex = 0)
+    private bool _studioStarting;
+    private bool _studioNativeLoading;
+    private string? _studioNativeStartupProject;
+    private async Task TryLoadCurrentStudioNativeDocumentAsync()
+    {
+        if (_studioNativeLoading || _studioNativeDocument != null || !IsYeGuoNativeCanvasMode ||
+            _studioExitCleanupRunning || _studioDocumentClosing ||
+            _studioBridge is not { } bridge || _studioNativeStartupProject is not { } project) return;
+        _studioNativeLoading = true;
+        try { await LoadYeGuoNativeDocumentAsync(bridge, project); }
+        finally { _studioNativeLoading = false; }
+    }
+    private async Task StartStudioSessionAsync(string executable, string project, bool referenceOnly = false, string? referencePart = null, int referenceSex = 0)
+    {
+        if (_studioStarting || _studioExitCleanupRunning || _studioDocumentClosing || _studioExchangeBusy) return;
+        _studioStarting = true;
+        try { await StartStudioSessionCoreAsync(executable, project, referenceOnly, referencePart, referenceSex); }
+        finally { _studioStarting = false; }
+    }
+
+    private async Task StartStudioSessionCoreAsync(string executable, string project, bool referenceOnly, string? referencePart, int referenceSex)
 	{
 		if (_studioHost?.HasRunningEditor ?? false)
 		{
@@ -162,7 +185,7 @@ public partial class MainWindow
         {
             _lastTemplate = project;
             Directory.CreateDirectory(WorkshopDirectory);
-            File.WriteAllText(System.IO.Path.Combine(WorkshopDirectory, "last-project.txt"), PortableData.StoreProjectPath(project));
+            AtomicTextFile.Write(System.IO.Path.Combine(WorkshopDirectory, "last-project.txt"), PortableData.StoreProjectPath(project));
             UpdateStudioResumeButton();
         }
 		ExternalEditorPart.SelectedIndex = Array.IndexOf(DiyGarmentLibrary.Parts, _studioPart);
@@ -181,10 +204,11 @@ public partial class MainWindow
 		Grid studioCanvasWorkspace = StudioCanvasWorkspace;
 		isEnabled = (StudioEditorSlot.IsVisible = true);
 		studioCanvasWorkspace.IsVisible = isEnabled;
-        _studioHost.CanFocusEditor = () => !IsStudioInteractionPopupOpen() && !_studioFilePickerOpen && !_studioAlertOpen && !_studioOptionsOpen;
+        _studioHost.CanFocusEditor = () => !_studioExitCleanupRunning && !IsStudioInteractionPopupOpen() && !_studioFilePickerOpen && !_studioAlertOpen && !_studioOptionsOpen;
 		StudioEditorSlot.Content = _studioHost;
 		var sessionHost = _studioHost;
         var resizeBridge = _studioBridge;
+        _studioHost.FilesDropped += paths => { if (ReferenceEquals(_studioHost, sessionHost)) _ = ImportDroppedStudioFilesAsync(paths); };
         _studioHost.EditorResized += () => QueueStudioResizeRecenter(sessionHost, resizeBridge);
         _studioHost.AdvancedModeShortcutRequested += () =>
         {
@@ -195,7 +219,7 @@ public partial class MainWindow
 		{
             if (!ReferenceEquals(_studioHost, sessionHost)) return;
 			_studioTimer.Stop();
-			ResetStudioSession();
+            if (!_studioExitCleanupRunning) ResetStudioSession();
 		};
 		_studioRevision = 0L;
 		_studioDraft = null;
@@ -208,6 +232,7 @@ public partial class MainWindow
             throw;
         }
         bool nativeCanvasOnly = IsYeGuoNativeCanvasMode;
+        _studioNativeStartupProject = nativeCanvasOnly ? project : null;
         StudioNativeCanvas.IsVisible = nativeCanvasOnly;
 		StudioNativeCanvas.IsHitTestVisible = nativeCanvasOnly;
 		StudioEditorSlot.IsVisible = !nativeCanvasOnly;
@@ -221,15 +246,19 @@ public partial class MainWindow
 		{
 			_studioTimer.Tick += async (object? _, EventArgs _) =>
 			{
-				await PollStudioAsync();
-        if (nativeCanvasOnly && _studioNativeDocument == null) await LoadYeGuoNativeDocumentAsync(_studioBridge, project);
+                try
+                {
+                    await PollStudioAsync();
+                    await TryLoadCurrentStudioNativeDocumentAsync();
+                }
+                catch (Exception ex) { CrashLog.Write("Studio timer", ex); }
 			};
 			_studioTimerConnected = true;
 		}
 		_studioTimer.Start();
         // Embedded editor is ready; avoid an unconditional 400ms wait.
-		await PollStudioAsync();
-		StudioProjectTitle.Text = System.IO.Path.GetFileNameWithoutExtension(project);
+		await PollStudioAsync(duringImport: _studioImportingAsset);
+        await TryLoadCurrentStudioNativeDocumentAsync();
 		LibreSpriteStatus.Text = referenceOnly ? "参考素材已在工作台内打开" : "自动预览已开启";
         if (_studioUiState.StudioMode && !IsStudioInteractionPopupOpen())
         {
@@ -255,6 +284,7 @@ public partial class MainWindow
         _pyxelBridge = null;
 		_studioBridge = null;
         _studioHost = null;
+        _studioNativeStartupProject = null;
 		_studioReferenceSession = false;
 		_studioDraft = null;
 		_studioPreviewState = null;
@@ -263,9 +293,11 @@ public partial class MainWindow
 		bool isVisible = (StudioEditorSlot.IsVisible = false);
 		studioCanvasWorkspace.IsVisible = isVisible;
 		StudioWelcome.IsVisible = true;
-        LibreSpriteStatus.Text = "选择服装部位和性别，创建模板或导入工程。";
+        LibreSpriteStatus.Text = "新建空白画布、打开工程，或从素材菜单开始。";
         TrackStudioProject(null);
         UpdateStudioResumeButton();
+        BuildStudioMenu(default);
+        UpdateStudioDocumentCommandVisibility(_studioUiState.StudioMode);
 		StudioToolOptionsBar.IsVisible = false;
 		ComboBox externalEditorPart = ExternalEditorPart;
 		isVisible = (ExternalEditorSex.IsEnabled = true);
@@ -283,7 +315,6 @@ public partial class MainWindow
 		Button studioUndoButton = StudioUndoButton;
 		isVisible = (StudioRedoButton.IsEnabled = false);
 		studioUndoButton.IsEnabled = isVisible;
-		StudioProjectTitle.Text = "创作工作台";
 		StudioActiveLayer.Text = "尚未打开工程";
 		RefreshStudioPreview();
 	}
@@ -298,12 +329,12 @@ public partial class MainWindow
 		UpdateActor();
 	}
 
-	private async Task PollStudioAsync()
+	private async Task PollStudioAsync(bool duringImport = false)
 	{
         // A native command may be waiting for a modal file selection while the
         // expensive preview synchronization is busy. Always service that request.
         if (_studioBridge is { } dialogBridge) CheckStudioFilePickerRequest(dialogBridge);
-		if (_studioPolling || _studioRigGenerating || _studioBridge == null || _studioBindingBusy || _studioDocumentClosing || _studioExitCleanupRunning)
+		if ((_studioImportingAsset && !duringImport) || _studioPolling || _studioRigGenerating || _studioBridge == null || _studioBindingBusy || _studioDocumentClosing || _studioExitCleanupRunning)
 		{
 			return;
 		}
@@ -318,6 +349,8 @@ public partial class MainWindow
 			await EnsureStudioTemplateBindingAsync(bridge);
             if (!_studioUiState.StudioMode || !ReferenceEquals(_studioBridge, bridge)) return;
 			SyncStudioInterface(bridge);
+            // Open the document first; preview export resumes on the next timer tick.
+            if (_studioImportingAsset) return;
             SyncStudioLivePreview(bridge);
 			LibreSpriteBridge.State? state = bridge.Read();
 			if (state == null)
@@ -354,7 +387,7 @@ public partial class MainWindow
                 if (File.Exists(System.IO.Path.Combine(snapshot, "document.txt")) &&
                     long.Parse(File.ReadAllText(System.IO.Path.Combine(snapshot, "document.txt"))) != previewDocument) return;
                 bool PreviewContextMatches() {
-                    if (!_studioUiState.StudioMode || _studioBridge != bridge || _lastTemplate != previewProject) return false;
+                    if (_studioImportingAsset || !_studioUiState.StudioMode || _studioBridge != bridge || _lastTemplate != previewProject) return false;
                     using var current = JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(System.IO.Path.Combine(bridge.DirectoryPath, "interface.json")));
                     return current.RootElement.GetProperty("documentId").GetInt64() == previewDocument && current.RootElement.GetProperty("sessionProject").GetBoolean();
                 }
@@ -415,6 +448,7 @@ public partial class MainWindow
 
     private async Task<bool> StudioCommandAsync(string command, string arg = "")
     {
+        if (_studioExitCleanupRunning) return false;
         if (TryRunYeGuoNativeDocumentCommand(command, arg)) return true;
         var bridge = _studioBridge;
         if (bridge == null) { SetStudioStatusMessage("请先新建模板或导入工程。"); return false; }
@@ -555,29 +589,21 @@ public partial class MainWindow
 		}
 	}
 
-	private void UpdateStudioResumeButton()
+    private void UpdateStudioResumeButton()
     {
-        string? path = LastStudioProject();
-        StudioResumeButton.IsVisible = path != null;
-        StudioResumeButton.Content = path == null ? "继续上次绘制" : "继续上次绘制 · " + StudioTabDisplayName(System.IO.Path.GetFileName(path));
+        var resume = ReadStudioResumeWorkspace();
+        string? path = resume.ActiveProject;
+        StudioResumeButton.IsVisible = resume.Projects.Length > 0;
+        StudioResumeButton.Content = resume.Projects.Length > 1
+            ? $"继续上次绘制 · {resume.Projects.Length} 个工程"
+            : path == null ? "继续上次绘制" : "继续上次绘制 · " + StudioTabDisplayName(Path.GetFileName(path));
         ToolTip.SetTip(StudioResumeButton, path ?? "上次工程不存在");
-        StudioRecentProjectLocation.Text = path == null ? "" : StudioTabDisplayName(System.IO.Path.GetFileName(path));
+        StudioRecentProjectLocation.Text = path == null ? "" : StudioTabDisplayName(Path.GetFileName(path));
         StudioRecentProjectLocation.IsVisible = StudioRecentLocateButton.IsVisible = path != null;
         ToolTip.SetTip(StudioRecentProjectLocation, path);
     }
 
-	private async void StudioResume_Click(object? sender, RoutedEventArgs e)
-	{
-		string? text = LastStudioProject();
-		if (text == null)
-		{
-			LibreSpriteStatus.Text = "上次工程已移动，请使用导入工程重新选择。";
-		}
-		else
-		{
-			await OpenStudioProjectFileAsync(text);
-		}
-	}
+    private async void StudioResume_Click(object? sender, RoutedEventArgs e) => await RestoreStudioWorkspaceAsync();
 
 	private async void StudioImport_Click(object? sender, RoutedEventArgs e) => await PickStudioProjectFileAsync();
     private async void ImportStudioAssetFile_Click(object? sender, RoutedEventArgs e) => await PickStudioAssetAsync();

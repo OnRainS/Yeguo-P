@@ -9,7 +9,7 @@ development history and locally cached assets are not part of this snapshot.
    `Tools/LibreSprite/PublicBuild/BUILDING.md`.
 2. Build the accompanying modified LibreSprite source with the pinned overlay
    ports and both native targets. Run `sanitize_runtime.py` on its output.
-3. Supply the resulting clean native directory to the managed application:
+3. Keep the accompanying LibreSprite source tree next to YeGuo-P; the managed build copies the canonical fonts into its runtime layout. Supply the resulting clean native directory to the managed application:
 
 ```powershell
 $native = (Resolve-Path ./native-clean).Path
@@ -31,7 +31,7 @@ base-model and directional reference assets and compact first-party templates
 described in LICENSE-SCOPE.md and the accompanying SOURCES.md files. A new
 installation shows the base character and an empty clothing catalog. The
 resource center can check official resource availability; use only assets you
-are authorized to use. Automatic resource download is off by default. The
+are authorized to use. Automatic resource download is on by default and can be disabled in Settings. Fresh installations never import older application data automatically. The
 application keeps its own data under `UserData` by default.
 
 User-provided reference files can be placed in

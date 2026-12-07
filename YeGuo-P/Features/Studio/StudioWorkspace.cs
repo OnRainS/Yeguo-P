@@ -26,19 +26,43 @@ public partial class MainWindow
     private string _studioInterfaceText = "", _studioLayerSignature = "", _studioPaletteSignature = "";
     private readonly Dictionary<int, List<MenuItem>> _studioMenuCommands = new();
     private readonly Dictionary<string, string> _studioSyncErrors = new();
+    private string? _studioIdentityManifest;
+    private long _studioIdentityLength, _studioIdentityWriteTicks;
+    private (string Part, int Sex)? _studioIdentity;
+    // Manifest sidecars may embed many full animation atlases. Do not read and
+    // parse all of them on every tool, timeline or palette state notification.
+    private (string Part, int Sex)? ReadStudioIdentity(string manifest)
+    {
+        try {
+            if (string.IsNullOrEmpty(manifest)) return null;
+            var info = new FileInfo(manifest);
+            if (!info.Exists) return null;
+            long length = info.Length, ticks = info.LastWriteTimeUtc.Ticks;
+            if (_studioIdentityManifest == manifest && _studioIdentityLength == length && _studioIdentityWriteTicks == ticks)
+                return _studioIdentity;
+            using var metadata = JsonDocument.Parse(File.ReadAllText(manifest));
+            var meta = metadata.RootElement;
+            string? part = meta.TryGetProperty("part", out var p) ? p.GetString() : null;
+            string? sex = meta.TryGetProperty("sex", out var g) ? g.GetString() : null;
+            _studioIdentity = part != null && DiyGarmentLibrary.Parts.Contains(part) && sex is "m" or "f"
+                ? (part, sex == "m" ? 1 : 2) : null;
+            _studioIdentityManifest = manifest;
+            _studioIdentityLength = length; _studioIdentityWriteTicks = ticks;
+            return _studioIdentity;
+        } catch (JsonException) { return null; }
+          catch (IOException) { return null; }
+          catch (UnauthorizedAccessException) { return null; }
+    }
+
 
     private void ReportStudioSyncError(LibreSpriteBridge bridge, string section, Exception error)
     {
         string detail = error.ToString();
         if (_studioSyncErrors.TryGetValue(section, out var previous) && previous == detail) return;
         _studioSyncErrors[section] = detail;
-        try
-        {
-            File.AppendAllText(System.IO.Path.Combine(bridge.DirectoryPath, "ui-sync-error.log"),
-                $"{DateTime.Now:O} [{section}] {detail}{Environment.NewLine}");
-        }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        // Session folders are removed after normal close; retain diagnostics in the
+        // bounded per-installation error log instead.
+        CrashLog.Write("Studio sync/" + section, error);
     }
 
     private bool TrySyncStudioSection(LibreSpriteBridge bridge, string section, Action update)
@@ -253,7 +277,6 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                 // Empty is a valid transition while the owned engine shuts down.
                 // Avoid feeding zero-frame arrays to drawing/timeline inspectors.
                 _studioSessionProject = false;
-                StudioProjectTitle.Text = "创作工作台";
                 _studioUiState.TimelineVisible = false;
                 _studioUiState.TimelineEnabled = false;
                 ApplyStudioTimelineState();
@@ -297,25 +320,11 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
             SyncStudioProjectMapping(bridge, rootElement.GetProperty("documentId").GetInt32(), text3, projectDirty);
             TrackStudioProject(text3);
 			// Each document owns its own garment identity. Never reuse the previous tab's part/sex.
-            bool hasGarmentManifest = false;
-            string activeManifest = System.IO.Path.ChangeExtension(text3, ".yeguo.json");
-            if (File.Exists(activeManifest))
-            {
-                try
-                {
-                    using var activeMetadata = JsonDocument.Parse(File.ReadAllText(activeManifest));
-                    var meta = activeMetadata.RootElement;
-                    string? activePart = meta.TryGetProperty("part", out var partNode) ? partNode.GetString() : null;
-                    string? activeSex = meta.TryGetProperty("sex", out var sexNode) ? sexNode.GetString() : null;
-                    if (activePart != null && DiyGarmentLibrary.Parts.Contains(activePart) && activeSex is "m" or "f")
-                    {
-                        _studioPart = activePart;
-                        _studioSex = activeSex == "m" ? 1 : 2;
-                        hasGarmentManifest = true;
-                    }
-                }
-                catch (JsonException) { /* Invalid manifest is not a garment document. */ }
-                catch (IOException) { /* Unreadable manifest is not a garment document. */ }
+            var identity = ReadStudioIdentity(System.IO.Path.ChangeExtension(text3, ".yeguo.json") ?? "");
+            bool hasGarmentManifest = identity.HasValue;
+            if (identity is { } garment) {
+                _studioPart = garment.Part;
+                _studioSex = garment.Sex;
             }
             bool flag = (_studioSessionProject = !_studioReferenceSession && hasGarmentManifest && rootElement.GetProperty("sessionProject").GetBoolean());
             StudioGenerateActionsButton.IsEnabled = flag && !_studioRigGenerating && _studioPart is "clot" or "pant";
@@ -339,11 +348,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 				_lastTemplate = text3;
 			}
 			string text5 = (ExternalEditorName.Text ?? "").Trim();
-			StudioProjectTitle.Text = text3.Length > 0 ? BeginnerStudyGuide.PartName(_studioPart) + " · " + (_studioSex == 1 ? "男款" : "女款") : "创作工作台";
 			bool codeAnimation = rootElement.GetProperty("layers").EnumerateArray().Any(x => x.TryGetProperty("userDataText", out var data) && (data.GetString() ?? "").StartsWith("yeguo-pyxel/1\n", StringComparison.Ordinal));
-			if (!flag) StudioProjectTitle.Text = System.IO.Path.GetFileNameWithoutExtension(text3);
-			if (codeAnimation) StudioProjectTitle.Text = System.IO.Path.GetFileNameWithoutExtension(text3) + " · 代码动画";
-			ToolTip.SetTip(StudioProjectTitle, text3);
 			if (!flag)
 			{
 				if (DateTime.UtcNow >= _studioStatusHoldUntilUtc) LibreSpriteStatus.Text = codeAnimation ? "代码动画可直接绘画、播放和保存 ASE；服装试穿尚未接入。" : _studioReferenceSession ? "素材副本可直接编辑和保存；当前未绑定服装试穿。" : "当前为其他文档，试穿预览暂停。请切回制作工程继续同步。";
@@ -420,25 +425,40 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 	private void BuildStudioMenu(JsonElement nodes)
 	{
 		StudioMainMenu.Items.Clear();
-		foreach (JsonElement item in nodes.EnumerateArray())
-		{
-
-
-			StudioMainMenu.Items.Add(StudioMenuNode(item));
-		}
+        bool hasDocument = nodes.ValueKind == JsonValueKind.Array;
+        if (hasDocument)
+            foreach (JsonElement item in nodes.EnumerateArray())
+                StudioMainMenu.Items.Add(StudioMenuNode(item));
+        else
+        {
+            var emptyFile = new MenuItem { Header = "文件" };
+            var create = new MenuItem { Header = "新建", InputGesture = new KeyGesture(Key.N, KeyModifiers.Control) };
+            create.Click += StudioNewDocument_Click;
+            var open = new MenuItem { Header = "打开已有工程（ASE）", InputGesture = new KeyGesture(Key.O, KeyModifiers.Control) };
+            open.Click += StudioImport_Click;
+            var recent = new MenuItem { Header = "继续上次绘制" };
+            recent.Click += StudioResume_Click;
+            recent.IsEnabled = ReadStudioResumeWorkspace().Projects.Length > 0;
+            emptyFile.Items.Add(create);
+            emptyFile.Items.Add(open);
+            emptyFile.Items.Add(recent);
+            var locate = new MenuItem { Header = "定位上次工程", IsEnabled = recent.IsEnabled };
+            locate.Click += StudioLocateProject_Click;
+            emptyFile.Items.Add(locate);
+            emptyFile.Items.Add(new Separator());
+            foreach (string label in new[] { "保存", "另存为", "导出", "关闭" })
+                emptyFile.Items.Add(new MenuItem { Header = label, IsEnabled = false });
+            StudioMainMenu.Items.Add(emptyFile);
+            foreach (string label in new[] { "编辑", "精灵", "图层", "帧", "选择", "视图" })
+                StudioMainMenu.Items.Add(new MenuItem { Header = label, IsEnabled = false });
+        }
         var fileMenu = StudioMainMenu.Items.OfType<MenuItem>().FirstOrDefault(item => item.Header?.ToString() == "文件");
         if (fileMenu != null)
         {
             fileMenu.Items.Add(new Separator());
-            var saveTemplate = new MenuItem { Header = "另存为自制模板" };
-            saveTemplate.Click += SaveCurrentAsTemplate_Click;
-            var useTemplate = new MenuItem { Header = "使用自制模板" };
-            useTemplate.Click += OpenCustomTemplates_Click;
-            var importAsset = new MenuItem { Header = "导入素材（编辑副本）" };
+            var importAsset = new MenuItem { Header = "导入图片 / 素材" };
             importAsset.Click += ImportStudioAssetFile_Click;
             fileMenu.Items.Add(importAsset);
-            fileMenu.Items.Add(saveTemplate);
-            fileMenu.Items.Add(useTemplate);
         }
 		MenuItem menuItem = new MenuItem
 		{
@@ -501,21 +521,32 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
         resourceCenter.Click += ResourceCenter_Click;
         menuItem.Items.Add(resourceCenter);
 
-        var outputMenu = new MenuItem { Header = "导出与入库" };
-        var newTemplate = new MenuItem { Header = "新建模板" };
+        var materialMenu = new MenuItem { Header = "素材" };
+        var newTemplate = new MenuItem { Header = "新建服装模板" };
         newTemplate.Click += ExportLibreSpriteTemplate_Click;
-        var importProject = new MenuItem { Header = "打开已有工程（ASE）" };
-        importProject.Click += StudioImport_Click;
-        _studioGenerateActionsMenuItem = new MenuItem { Header = "生成动作草稿", IsEnabled = StudioGenerateActionsButton.IsEnabled };
+        var useTemplate = new MenuItem { Header = "使用自制模板" };
+        useTemplate.Click += OpenCustomTemplates_Click;
+        var saveTemplate = new MenuItem { Header = "另存为自制模板", IsEnabled = hasDocument };
+        saveTemplate.Click += SaveCurrentAsTemplate_Click;
+        var importReference = new MenuItem { Header = "导入底模" };
+        importReference.Click += ImportStudioReferenceFile_Click;
+        materialMenu.Items.Add(importReference);
+        materialMenu.Items.Add(newTemplate);
+        materialMenu.Items.Add(useTemplate);
+        materialMenu.Items.Add(saveTemplate);
+        materialMenu.Items.Add(new Separator());
+        _studioGenerateActionsMenuItem = new MenuItem { Header = "生成动作草稿", IsEnabled = hasDocument && StudioGenerateActionsButton.IsEnabled };
         _studioGenerateActionsMenuItem.Click += GenerateStudioActions_Click;
-        _studioPublishMenuItem = new MenuItem { Header = StudioPublishButton.Content?.ToString() ?? "加入自制服装", IsEnabled = StudioPublishButton.IsEnabled };
+        _studioPublishMenuItem = new MenuItem { Header = StudioPublishButton.Content?.ToString() ?? "加入自制服装", IsEnabled = hasDocument && StudioPublishButton.IsEnabled };
         _studioPublishMenuItem.Click += ExportAndTryOnLibreSprite_Click;
-        outputMenu.Items.Add(newTemplate);
-        outputMenu.Items.Add(importProject);
-        outputMenu.Items.Add(new Separator());
-        outputMenu.Items.Add(_studioGenerateActionsMenuItem);
-        outputMenu.Items.Add(_studioPublishMenuItem);
-        menuItem.Items.Add(outputMenu);
+        materialMenu.Items.Add(_studioGenerateActionsMenuItem);
+        materialMenu.Items.Add(_studioPublishMenuItem);
+        StudioMainMenu.Items.Add(materialMenu);
+
+        if (!hasDocument)
+            foreach (var item in menuItem.Items.OfType<MenuItem>())
+                if (item != menuItem5 && item != resourceCenter)
+                    item.IsEnabled = false;
 		var codeMenu = new MenuItem { Header = "代码绘图" };
 		var pyxel = new MenuItem { Header = "Pyxel · 运行像素动画" };
 		pyxel.Click += StudioPyxel_Click; codeMenu.Items.Add(pyxel);
@@ -525,17 +556,23 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 		MenuItem helpMenu = new MenuItem { Header = "帮助" };
 		MenuItem beginnerHelp = new MenuItem { Header = "零基础素材制作" };
 		beginnerHelp.Click += async (object? _, RoutedEventArgs _) => await ShowStudioBeginnerHelpAsync();
-		MenuItem shortcutHelp = new MenuItem { Header = "快捷键设置" };
+		MenuItem shortcutHelp = new MenuItem { Header = "快捷键设置", IsEnabled = hasDocument };
 		shortcutHelp.Click += async (object? _, RoutedEventArgs _) => await ShowStudioShortcutEditorAsync();
 		helpMenu.Items.Add(beginnerHelp);
 		helpMenu.Items.Add(shortcutHelp);
-		var nativeHelp = StudioMainMenu.Items.OfType<MenuItem>()
+		var drawingExample = new MenuItem { Header = "绘制范例" };
+        drawingExample.Click += BeginnerExample_Click;
+        var referenceExample = new MenuItem { Header = "官方实样" };
+        referenceExample.Click += BeginnerOfficial_Click;
+        var nativeHelp = StudioMainMenu.Items.OfType<MenuItem>()
             .FirstOrDefault(item => item.Header?.ToString() == "帮助");
         if (nativeHelp != null) {
             nativeHelp.Items.Add(new Separator());
             nativeHelp.Items.Add(beginnerHelp);
+            nativeHelp.Items.Add(drawingExample);
+            nativeHelp.Items.Add(referenceExample);
             nativeHelp.Items.Add(shortcutHelp);
-        } else StudioMainMenu.Items.Add(helpMenu);
+        } else { helpMenu.Items.Add(drawingExample); helpMenu.Items.Add(referenceExample); StudioMainMenu.Items.Add(helpMenu); }
 	}
 
     // Translate the visible host menu independently of command IDs and native text.
@@ -1385,7 +1422,7 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
         _studioGroupedToolButtons.Clear();
         _studioNativeColorSelector = "";
 		_studioInterfaceText = (_studioLayerSignature = (_studioPaletteSignature = (_studioMenuSignature = "")));
-		StudioMainMenu.Items.Clear();
+		BuildStudioMenu(default);
         StudioDocumentTabs.Children.Clear();
         StudioDocumentScroll.IsVisible = false;
         _studioDocumentOrder.Clear();

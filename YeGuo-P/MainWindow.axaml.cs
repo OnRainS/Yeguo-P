@@ -111,6 +111,7 @@ public partial class MainWindow : Window
             new Binding(nameof(IsVisible)) { Source = StudioPanel, Converter = BoolConverters.Not }));
         Application.Current!.Styles.Add(popupStyle);
         InitializeStudioLayout();
+        InitializeStudioFileDrop();
         StudioSpectrum.ColorPicked += StudioSpectrum_ColorPicked;
         MaleSexIcon.Source = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Assets", "UiIcons", "male.png"));
         FemaleSexIcon.Source = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Assets", "UiIcons", "female.png"));
@@ -966,7 +967,7 @@ public partial class MainWindow : Window
     // Large 100x150 front sprite pipeline adapted from the verified WPF renderer.
     private Bitmap? RenderMainPreview()
     {
-        if (_showSmallDirection || HasStudioActorPose) return RenderActor();
+        if (_showSmallDirection) return RenderActor();
         using var surface = SKSurface.Create(new SKImageInfo(100, 150, SKColorType.Bgra8888, SKAlphaType.Premul));
         if (surface == null) return null;
         var canvas = surface.Canvas;
@@ -1361,16 +1362,21 @@ public partial class MainWindow : Window
                 foreach (var old in retired) old.Dispose();
             }, DispatcherPriority.ApplicationIdle);
     }
-    private void MainPreview_Click(object? sender, RoutedEventArgs e) { _showSmallDirection = false; UpdateActor(); }
+    private void SetActorPreviewMode(bool small, int direction)
+    {
+        _previewDirection = direction;
+        _showSmallDirection = small;
+        UpdateDirectionSelection();
+        SetActorImageSource(RenderMainPreview());
+        ActorLabel.Text = (_lastSelected?.Name ?? "基础角色") + (small ? " · 方向" + direction : " · 正面");
+    }
+
+    private void MainPreview_Click(object? sender, RoutedEventArgs e) => SetActorPreviewMode(false, _previewDirection);
     private void Direction_Changed(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button button || !int.TryParse(button.Tag?.ToString(), out int direction)) return;
         if (direction != 1 && direction != 3 && direction != 5 && direction != 7) return;
-        _previewDirection = direction;
-        _showSmallDirection = true;
-        UpdateDirectionSelection();
-        SetActorImageSource(RenderMainPreview());
-        ActorLabel.Text = (_lastSelected?.Name ?? "基础角色") + " · 方向" + direction;
+        SetActorPreviewMode(!(_showSmallDirection && _previewDirection == direction), direction);
     }
     private void DragWindow(object? sender, Avalonia.Input.PointerPressedEventArgs e)
     {
@@ -1771,7 +1777,7 @@ public partial class MainWindow : Window
 
     private void ResetActorView_Click(object? sender, RoutedEventArgs e)
     {
-        if (_showSmallDirection) { _showSmallDirection = false; UpdateActor(); }
+        if (_showSmallDirection) SetActorPreviewMode(false, _previewDirection);
         _actorDragging = false;
         _actorPan.X = 0;
         _actorPan.Y = 0;

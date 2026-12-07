@@ -49,7 +49,6 @@ public partial class MainWindow
         {
             string part = TemplatePart;
             int chosenSex = ExternalEditorSex.SelectedIndex;
-            if (_studioBridge != null)
             {
                 var choice = await ChooseStudioTemplateAsync();
                 if (choice == null) return;
@@ -185,8 +184,11 @@ public partial class MainWindow
         return await dialog.ShowDialog<bool>(this) ? (DiyGarmentLibrary.Parts[Math.Clamp(part.SelectedIndex, 0, DiyGarmentLibrary.Parts.Length - 1)], Math.Clamp(sex.SelectedIndex, 0, 2)) : null;
     }
 
+    private bool _studioExchangeBusy;
     private async void ExportLibreSpriteClean_Click(object? sender, RoutedEventArgs e)
     {
+        if (_studioExchangeBusy || _studioDocumentClosing || _studioExitCleanupRunning) return;
+        _studioExchangeBusy = true;
         try
         {
             if (_lastTemplate == null || !File.Exists(_lastTemplate) ||
@@ -220,10 +222,13 @@ public partial class MainWindow
                 : "纯净 PNG 已生成，但素材尚不完整：" + check.Summary;
         }
         catch (Exception ex) { SetStudioStatusMessage("导出失败：" + ex.Message); }
+        finally { _studioExchangeBusy = false; }
     }
 
     private async void ExportAndTryOnLibreSprite_Click(object? sender, RoutedEventArgs e)
         {
+        if (_studioExchangeBusy || _studioDocumentClosing || _studioExitCleanupRunning) return;
+        _studioExchangeBusy = true;
         try {
             if (_studioBridge != null) {
                 if (!_studioSessionProject) { LibreSpriteStatus.Text="请先切回模板工程，再完成作品。"; return; }
@@ -232,6 +237,7 @@ public partial class MainWindow
             }
             if (await CompleteLibreSpriteProjectAsync()) { _studioDraft = null; RefreshStudioPreview(); }
         } catch (Exception ex) { SetStudioStatusMessage("保存失败：" + ex.Message); }
+        finally { _studioExchangeBusy = false; }
     }
 
     private bool _completingLibreSprite;
@@ -465,6 +471,8 @@ public partial class MainWindow
 
     private async void ImportLibreSpriteSheet_Click(object? sender, RoutedEventArgs e)
     {
+        if (_studioExchangeBusy || _studioDocumentClosing || _studioExitCleanupRunning) return;
+        _studioExchangeBusy = true;
         try
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -508,5 +516,6 @@ public partial class MainWindow
             LibreSpriteStatus.Text = "已导入自制服装，可切换左侧自制服装试穿。";
         }
         catch (Exception ex) { SetStudioStatusMessage("导入失败：" + ex.Message); }
+        finally { _studioExchangeBusy = false; }
     }
 }

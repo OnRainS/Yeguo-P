@@ -32,7 +32,7 @@ public partial class MainWindow
 
     private void RememberStudioProject(string path)
     {
-        if (!IsStudioProjectFile(path) || !File.Exists(path)) return;
+        if (_studioExitCleanupRunning || !IsStudioProjectFile(path) || !File.Exists(path)) return;
         try {
             Directory.CreateDirectory(WorkshopDirectory);
             File.WriteAllText(Path.Combine(WorkshopDirectory, "last-project.txt"), PortableData.StoreProjectPath(path));
@@ -51,7 +51,7 @@ public partial class MainWindow
     private void StudioLocateProject_Click(object? sender, RoutedEventArgs e)
     {
         try {
-            string? path = _studioDisplayedProject ?? LastStudioProject();
+            string? path = _studioDisplayedProject ?? ReadStudioResumeWorkspace().ActiveProject;
             if (path != null && File.Exists(path)) {
                 Process.Start(new ProcessStartInfo("explorer.exe") { Arguments = "/select,\"" + path + "\"", UseShellExecute = true });
             } else SetStudioStatusMessage("当前工程尚未保存，请使用文件菜单中的保存。");
@@ -101,7 +101,7 @@ public partial class MainWindow
     }
     private async Task OpenStudioProjectFileAsync(string path)
     {
-        if (_studioProjectFileBusy || _preparingLibreSprite || _studioImportingAsset || _studioCreatingTemplate) return;
+        if (_studioExitCleanupRunning || _studioProjectFileBusy || _preparingLibreSprite || _studioImportingAsset || _studioCreatingTemplate) return;
         _studioProjectFileBusy = true;
         try {
             if (!File.Exists(path) || !IsStudioProjectFile(path)) { SetStudioStatusMessage("工程不存在或格式不支持。"); return; }

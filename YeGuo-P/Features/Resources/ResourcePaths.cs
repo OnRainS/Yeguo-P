@@ -11,7 +11,6 @@ namespace YeGuo.UI.Prototype;
 internal static class ResourcePaths
 {
     private static int _embeddedSessionCleanupStarted;
-    public static readonly string AppDataRoot = PortableData.LegacyProfile; // read-only migration source
     internal static readonly StoragePreferences Storage = StoragePreferences.Load();
     public static readonly string RuntimeRoot = StoragePreferences.Resolve(Storage.RuntimeRoot, PortableData.Root);
     public static readonly string Logs = Path.Combine(RuntimeRoot, "Logs");
@@ -19,7 +18,6 @@ internal static class ResourcePaths
     public static readonly string EmbeddedEditor = Path.Combine(RuntimeRoot, "Recovery");
     public static readonly string EmbeddedSessions = Path.Combine(EmbeddedEditor, "Sessions");
     public static readonly string Root = StoragePreferences.Resolve(Storage.ResourceRoot, PortableData.DefaultResources);
-    private static readonly string LegacyRoot = Path.Combine(AppDataRoot, "resources");
     public static readonly string CostumeCache = Path.Combine(Root, "h5_costumes");
     public static readonly string Imported = Path.Combine(Root, "imports");
     public static readonly string Data = Path.Combine(Root, "data");
@@ -28,48 +26,28 @@ internal static class ResourcePaths
     public static readonly string LastResourceErrorFile = Path.Combine(Root, "last_resource_error.txt");
     public static readonly string SettingsFile = Path.Combine(Root, "resource_settings.json");
 
-    // Only a new portable resource directory is seeded. Existing installations
-    // are never overwritten with an older index, and the old cache is not deleted.
+    // No implicit import from older installations. Only sources explicitly
+    // recorded in this installation's own preferences may be migrated.
     public static void InitializePortableResources(Action<int, int>? progress = null, Action<int, int>? cleanupProgress = null)
     {
-        bool firstMigration = !File.Exists(PortableData.MigrationMarker);
-        string previousPortable = Path.Combine(AppContext.BaseDirectory, "resources");
-        string resourceSource = StoragePreferences.Resolve(Storage.ResourceSource,
-            Directory.Exists(previousPortable) ? previousPortable : LegacyRoot);
-        if (!Directory.Exists(Root) && Storage.ResourceSource != null && !Directory.Exists(resourceSource))
-            throw new DirectoryNotFoundException("原素材目录不可用，无法迁移：" + Storage.ResourceSource);
-        if (firstMigration && !Directory.Exists(Root) &&
-            string.Equals(Root, PortableData.DefaultResources, StringComparison.OrdinalIgnoreCase) &&
-            Directory.Exists(previousPortable))
+        bool firstInitialization = !File.Exists(PortableData.MigrationMarker);
+        if (Storage.ResourceSource != null)
         {
-            Directory.CreateDirectory(PortableData.Root);
-            Directory.Move(previousPortable, Root);
+            string source = StoragePreferences.Resolve(Storage.ResourceSource, Root);
+            if (!Directory.Exists(Root) && !Directory.Exists(source))
+                throw new DirectoryNotFoundException("Resource source is unavailable: " + Storage.ResourceSource);
+            SeedPortableDirectory(Root, source, progress);
         }
-        SeedPortableDirectory(Root, firstMigration || Storage.ResourceSource != null ? resourceSource : Root, progress);
-        string legacySessions = Path.Combine(AppDataRoot, "EmbeddedEditor", "Sessions");
-        string priorRuntime = StoragePreferences.Resolve(Storage.RuntimeRoot, AppDataRoot);
-        string priorSessions = Path.Combine(priorRuntime, "EmbeddedEditor", "Sessions");
-        string sessionSource = StoragePreferences.Resolve(Storage.SessionSource,
-            Directory.Exists(priorSessions) ? priorSessions : legacySessions);
-        if (firstMigration || Storage.SessionSource != null)
-            SeedPortableDirectory(EmbeddedSessions, sessionSource, progress);
-        if (firstMigration)
-        {
-            PortableData.MigrateUserData(progress);
-            string oldTemplates = Path.Combine(Root, "templates");
-            if (!Directory.Exists(PortableData.Templates) && Directory.Exists(oldTemplates))
-            {
-                if (string.Equals(Root, PortableData.DefaultResources, StringComparison.OrdinalIgnoreCase))
-                    Directory.Move(oldTemplates, PortableData.Templates);
-                else SeedPortableDirectory(PortableData.Templates, oldTemplates, progress);
-            }
-            Directory.CreateDirectory(PortableData.Templates);
-        }
+        else Directory.CreateDirectory(Root);
+        if (Storage.SessionSource != null)
+            SeedPortableDirectory(EmbeddedSessions, StoragePreferences.Resolve(Storage.SessionSource, EmbeddedSessions), progress);
+        else Directory.CreateDirectory(EmbeddedSessions);
+        PortableData.InitializeUserDirectories();
         PortableData.InitializeNativeEditor(EmbeddedSessions);
         var settled = Storage with { ResourceSource = null, SessionSource = null };
-        if (firstMigration || Storage.ResourceSource != null || Storage.SessionSource != null)
+        if (firstInitialization || Storage.ResourceSource != null || Storage.SessionSource != null)
             settled.Save();
-        if (firstMigration)
+        if (firstInitialization)
             File.WriteAllText(PortableData.MigrationMarker, "1");
         if (Storage.ClearOfficialArchives)
         {

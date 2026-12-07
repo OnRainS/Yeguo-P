@@ -1,0 +1,320 @@
+"""Build the private Windows x64 candidate from this checkout.
+
+Run python build.py. For a fresh native build use an x64 VS Developer
+PowerShell with VCPKG_ROOT and pwsh on PATH.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+import argparse
+
+ROOT = Path(__file__).resolve().parent
+APP = ROOT / "YeGuo-P"
+NATIVE = ROOT / "LibreSprite"
+TOOLS = APP / "Tools/LibreSprite/PublicBuild"
+PORTS = NATIVE / "Tools/vcpkg-registry/microsoft-vcpkg-a2f9862/ports"
+BUILD = ROOT.parent / "Build"
+RELEASE = ROOT.parent / "Release"
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def digest(path):
+    return sha(path.read_bytes())
+
+def run(*args, cwd=ROOT):
+    print(">", Path(str(args[0])).name, flush=True)
+    subprocess.run([str(a) for a in args], cwd=cwd, check=True)
+
+def files(folder):
+    return sorted(p for p in folder.rglob("*") if p.is_file())
+
+def inputs():
+    return [p for p in files(NATIVE) + files(TOOLS)
+            if p.name != "BUILDING.md" and "__pycache__" not in p.parts]
+
+def key():
+    return sha("".join(f"{p.relative_to(ROOT).as_posix()} {digest(p)}\n"
+                       for p in inputs()).encode())
+
+def record(cache):
+    data = {p.relative_to(cache).as_posix(): digest(p)
+            for p in files(cache) if p.name != "hashes.json"}
+    (cache/"hashes.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+def valid(cache):
+    try:
+        data = json.loads((cache/"hashes.json").read_text(encoding="utf-8"))
+        return (all((cache/"native"/n).is_file() for n in ("yeguo-editor-host.dll", "libresprite.exe"))
+                and data == {p.relative_to(cache).as_posix(): digest(p)
+                             for p in files(cache) if p.name != "hashes.json"})
+    except (OSError, ValueError):
+        return False
+
+def seed(cache, runtime_zip, source_zip):
+    # Only the previously verified R20 archives may initialize this cache.
+    if digest(runtime_zip) != "114cd7cdb33a1ebccef1c66d63515916582e390c9bbff9a0b31440f9e95003aa".lower():
+        raise RuntimeError("Unexpected R20 runtime archive")
+    if digest(source_zip) != "687aee4ffe4917e2250ec5af0b68ef97e00b5d794c5d6c0f9b72f639c4a201f5":
+        raise RuntimeError("Unexpected R20 source archive")
+    with zipfile.ZipFile(source_zip) as z:
+        old = {n.split("/",1)[1]: n for n in z.namelist() if "/" in n and not n.endswith("/")}
+        current = {p.relative_to(ROOT).as_posix(): p for p in inputs()}
+        prior = {n for n in old if (n.startswith("LibreSprite/") or
+                 n.startswith("YeGuo-P/Tools/LibreSprite/PublicBuild/")) and not n.endswith("/BUILDING.md")}
+        if prior != set(current):
+            raise RuntimeError("Native source file list changed; rebuild required")
+        normalized = 0
+        for name,p in current.items():
+            a,b = p.read_bytes(), z.read(old[name])
+            if a != b:
+                if b"\0" in a or b"\0" in b or a.replace(b"\r\n",b"\n") != b.replace(b"\r\n",b"\n"):
+                    raise RuntimeError("Native input changed: "+name)
+                normalized += 1
+        print("Verified native inputs:", len(current), "line-ending-only differences:", normalized, flush=True)
+    (cache/"native").mkdir(parents=True)
+    with zipfile.ZipFile(runtime_zip) as z:
+        for n in z.namelist():
+            rel = n.split("/",1)[-1]
+            if n.endswith("/"):
+                continue
+            if rel.startswith("ThirdParty/LibreSprite/InProcessDeps/") and rel.endswith(".dll"):
+                dest = cache/"native"/Path(rel).name
+            elif rel == "ThirdParty/LibreSprite/libresprite.exe":
+                dest = cache/"native/libresprite.exe"
+            elif rel.startswith("ThirdParty/Notices/"):
+                dest = cache/rel.removeprefix("ThirdParty/")
+            else:
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(z.read(n))
+    record(cache)
+
+def rebuild(cache):
+    vcpkg = os.environ.get("VCPKG_ROOT")
+    if not vcpkg:
+        raise RuntimeError("Fresh native build: open x64 VS Developer PowerShell and set VCPKG_ROOT")
+    native_build = BUILD/"native-build"
+    run("pwsh", "-NoProfile", "-File", TOOLS/"configure.ps1",
+        "-NativeSource", NATIVE, "-RegistryPorts", PORTS, "-VcpkgRoot", vcpkg,
+        "-BuildDirectory", native_build)
+    cache.mkdir(parents=True)
+    run(sys.executable, TOOLS/"sanitize_runtime.py", native_build/"cmake-release/bin", cache/"native")
+    companion = cache/"companion"
+    run(sys.executable, TOOLS/"collect_native_sources.py", "--build", native_build,
+        "--ports", PORTS, "--output", companion)
+    shutil.copytree(companion/"notices", cache/"Notices/Native")
+    shutil.copy2(companion/"manifest.json", cache/"Notices/Native/manifest.json")
+    record(cache)
+
+def graph(stage):
+    deps = json.loads((stage/"YeGuo.P.deps.json").read_text(encoding="utf-8"))
+    return {k.removeprefix("runtimepack.") for k,v in deps["targets"][deps["runtimeTarget"]["name"]].items()
+            if (v.get("runtime") or v.get("native")) and not k.startswith(("YeGuo.P/","SukiUI/"))}
+
+def managed_notices(cache, stage):
+    dest = stage/"ThirdParty/Notices/Managed"
+    cached = cache/"Notices/Managed"
+    if cached.is_dir():
+        m = json.loads((cached/"manifest.json").read_text(encoding="utf-8"))
+        if not m.get("missing_notices") and graph(stage) == {f"{r['id']}/{r['version']}" for r in m["packages"]}:
+            for r in m["packages"]:
+                for n in r["notices"]:
+                    if digest(cached/(r["id"]+"-"+r["version"])/n["path"]) != n["sha256"]:
+                        raise RuntimeError("Managed notice hash mismatch")
+            shutil.copytree(cached, dest)
+            return
+    run(sys.executable, TOOLS/"collect_managed_notices.py", "--assets", APP/"obj/project.assets.json",
+        "--stage", stage, "--output", dest)
+    m = json.loads((dest/"manifest.json").read_text(encoding="utf-8"))
+    if m.get("missing_notices"):
+        raise RuntimeError("Missing managed notices; review required")
+
+def verify_layout(folder, installed=False):
+    manifest = folder/"ThirdParty/Notices/YeGuo-P/SHA256SUMS.txt"
+    if not manifest.is_file():
+        manifest = folder/"SHA256SUMS.txt"
+    if not manifest.is_file():
+        raise RuntimeError("Missing release checksum manifest")
+    expected = {}
+    for line in manifest.read_text(encoding="utf-8-sig").splitlines():
+        value, rel = line.split("  ", 1)
+        expected[rel] = value.lower()
+    found = set()
+    for base, dirs, names in os.walk(folder):
+        base = Path(base)
+        if installed and base == folder:
+            dirs[:] = [d for d in dirs if d != "UserData"]
+        for name in names:
+            p = base/name
+            rel = p.relative_to(folder).as_posix()
+            if p == manifest or (installed and rel == "UserData.location.json"):
+                continue
+            if rel not in expected or digest(p) != expected[rel]:
+                raise RuntimeError("Modified or unknown release file; refusing replacement: "+rel)
+            found.add(rel)
+    if found != set(expected):
+        raise RuntimeError("Missing files in release; refusing replacement")
+
+def ensure_closed():
+    listing = subprocess.run(["tasklist", "/FI", "IMAGENAME eq YeGuo.P.exe", "/FO", "CSV", "/NH"],
+                             capture_output=True, check=True).stdout.lower()
+    if b'"yeguo.p.exe"' in listing:
+        raise RuntimeError("Close YeGuo P before installing the prepared release")
+
+def install_prepared():
+    name = "YeGuo-P-win-x64"
+    ready = BUILD/"Ready"
+    stage, archive = ready/name, ready/(name+".zip")
+    final, finalzip = RELEASE/name, RELEASE/(name+".zip")
+    ensure_closed()
+    if not (stage.is_dir() and archive.is_file() and final.is_dir() and finalzip.is_file()):
+        raise RuntimeError("Expected existing and prepared release directory/ZIP pairs")
+    verify_layout(stage)
+    verify_layout(final, installed=True)
+    with zipfile.ZipFile(archive) as z:
+        actual = {n for n in z.namelist() if not n.endswith("/")}
+        expected = {name+"/"+p.relative_to(stage).as_posix() for p in files(stage)}
+        if actual != expected:
+            raise RuntimeError("Prepared archive contents mismatch")
+        for p in files(stage):
+            if sha(z.read(name+"/"+p.relative_to(stage).as_posix())) != digest(p):
+                raise RuntimeError("Prepared archive hash mismatch")
+    ensure_closed()
+    backup = Path(tempfile.mkdtemp(prefix="release-rollback-", dir=BUILD))
+    old, oldzip = backup/name, backup/(name+".zip")
+    carried = []
+    try:
+        final.rename(old)
+        finalzip.rename(oldzip)
+        stage.rename(final)
+        archive.rename(finalzip)
+        for leaf in ("UserData", "UserData.location.json"):
+            src = old/leaf
+            if src.exists() or src.is_symlink():
+                if (final/leaf).exists():
+                    raise RuntimeError("Unexpected user data in prepared release")
+                src.rename(final/leaf)
+                carried.append(leaf)
+        print("Installed single-file release; preserved:", carried, flush=True)
+    except BaseException:
+        for leaf in reversed(carried):
+            (final/leaf).rename(old/leaf)
+        if old.exists():
+            if final.exists():
+                final.rename(stage)
+            old.rename(final)
+        if oldzip.exists():
+            if finalzip.exists():
+                finalzip.rename(archive)
+            oldzip.rename(finalzip)
+        raise
+    # The old immutable files were verified before replacement; no user data remains here.
+    shutil.rmtree(backup)
+    ready.rmdir()
+    print("INSTALL_COMPLETE", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--seed-runtime", type=Path)
+    ap.add_argument("--seed-source", type=Path)
+    ap.add_argument("--prepare", action="store_true", help="Build into Build/Ready without touching the installed release")
+    ap.add_argument("--install-prepared", action="store_true", help="Replace a closed installation, preserving user data")
+    a = ap.parse_args()
+    if a.install_prepared:
+        install_prepared()
+        return
+    if bool(a.seed_runtime) != bool(a.seed_source):
+        ap.error("Supply both seed archives or neither")
+    BUILD.mkdir(exist_ok=True)
+    RELEASE.mkdir(exist_ok=True)
+    cache = BUILD/"NativeCache"/key()
+    if not valid(cache):
+        if cache.exists():
+            raise RuntimeError("Invalid/partial native cache; inspect or remove it before retrying")
+        if a.seed_runtime:
+            seed(cache, a.seed_runtime, a.seed_source)
+        else:
+            rebuild(cache)
+    if not valid(cache):
+        raise RuntimeError("Native cache verification failed")
+    print("Native cache verified:", len(list((cache/"native").iterdir())), "files", flush=True)
+    name = "YeGuo-P-win-x64"
+    destination = BUILD/"Ready" if a.prepare else RELEASE
+    destination.mkdir(exist_ok=True)
+    final = destination/name
+    finalzip = destination/(name+".zip")
+    if final.exists() or finalzip.exists():
+        raise RuntimeError("Release already exists: move the previous version before rebuilding")
+    generated = [d for base in (APP, APP/"ThirdParty/SukiUI") for d in (base/"bin",base/"obj") if not d.exists()]
+    try:
+        with tempfile.TemporaryDirectory(prefix="publish-", dir=BUILD) as tmp:
+            stage = Path(tmp)/name
+            run("dotnet","publish", APP/"YeGuo.UI.Prototype.csproj","-c","Release","-r","win-x64",
+                "--self-contained","true", "-p:PublicCandidate=true",
+                f"-p:PublicNativeRuntime={cache/'native'}","-p:PublishReadyToRun=true",
+                "-p:DebugType=None","-p:DebugSymbols=false",
+                "-p:PublishSingleFile=true","-p:IncludeNativeLibrariesForSelfExtract=true",
+                "-p:IncludeAllContentForSelfExtract=false","-p:PublishTrimmed=false","-o",stage)
+            for n in ("LICENSE","LICENSE-SCOPE.md","README-PUBLIC.md","THIRD_PARTY_NOTICES.md"):
+                documents = stage/"ThirdParty/Notices/YeGuo-P"
+                documents.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(APP/n, documents/n)
+            shutil.copytree(cache/"Notices/Native", stage/"ThirdParty/Notices/Native")
+            # The dependency graph is bundled into the executable; use the build copy for notice collection.
+            deps = APP/"bin/Compile/Release/net10.0/win-x64/YeGuo.P.deps.json"
+            shutil.copy2(deps, stage/"YeGuo.P.deps.json")
+            managed_notices(cache, stage)
+            (stage/"YeGuo.P.deps.json").unlink()
+            # Required studio references are shipped locally, never fetched from old installations.
+            for rel in ("Assets/ActionPoseReference/actor8_atlas.png",
+                        "Assets/ActionPoseReference/clothes-rig-v1.json",
+                        *(f"Assets/ActorDirections/dir{d}_{part}.png"
+                          for d in (3, 7) for part in ("leg", "body", "head", "arm"))):
+                if not (stage/rel).is_file() or digest(stage/rel) != digest(APP/rel):
+                    raise RuntimeError("Missing or inconsistent studio reference: "+rel)
+            for p in (cache/"native").glob("*.dll"):
+                if digest(p) != digest(stage/"ThirdParty/LibreSprite/InProcessDeps"/p.name):
+                    raise RuntimeError("Native DLL mismatch")
+            for p in (NATIVE/"data/fonts").glob("*.ttf"):
+                if digest(p) != digest(stage/"ThirdParty/LibreSprite/data/fonts"/p.name):
+                    raise RuntimeError("Font mismatch")
+            for p in files(stage):
+                if p.suffix.lower() == ".pdb":
+                    p.unlink()  # NuGet native packages may include their own symbols.
+                    continue
+                if p.suffix.lower() == ".log" or "userdata" in str(p.relative_to(stage)).lower():
+                    raise RuntimeError("Unexpected private or debug artifact: "+p.name)
+            if (stage/"createdump.exe").exists():
+                (stage/"createdump.exe").unlink()
+            if list(stage.glob("*.dll")) or (stage/"YeGuo.P.exe").stat().st_size < 10*1024*1024:
+                raise RuntimeError("Single-file layout validation failed")
+            if not (stage/"YeGuo.P.exe").is_file():
+                raise RuntimeError("Missing executable")
+            (stage/"ThirdParty/Notices/YeGuo-P/SHA256SUMS.txt").write_text("".join(
+                f"{digest(p)}  {p.relative_to(stage).as_posix()}\n" for p in files(stage)),encoding="utf-8")
+            archive = Path(tmp)/(name+".zip")
+            with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+                for p in files(stage):
+                    z.write(p, name+"/"+p.relative_to(stage).as_posix())
+            with zipfile.ZipFile(archive) as z:
+                for p in files(stage):
+                    if sha(z.read(name+"/"+p.relative_to(stage).as_posix())) != digest(p):
+                        raise RuntimeError("Archive verification failed")
+            shutil.move(str(stage),str(final))
+            shutil.move(str(archive),str(finalzip))
+            print("BUILD_COMPLETE", finalzip.name, finalzip.stat().st_size, digest(finalzip), flush=True)
+    finally:
+        for d in generated:
+            if d.exists():
+                shutil.rmtree(d)
+
+if __name__ == "__main__":
+    main()

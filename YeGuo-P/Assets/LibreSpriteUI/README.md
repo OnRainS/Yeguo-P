@@ -1,7 +1,7 @@
 # LibreSprite original UI pictograms
 
 The initial assets were extracted as small pixel crops from the original
-`YeGuo-LibreSprite/data/skins/default/sheet.png` atlas, using the matching
+`LibreSprite/data/skins/default/sheet.png` atlas, using the matching
 coordinates in `data/skins/default/skin.xml` (skin: *Neutral Dark*, attributed
 in its original README to BlackRaven#7273). The three brush-shape images were subsequently corrected using geometric silhouettes; see the note below.
 

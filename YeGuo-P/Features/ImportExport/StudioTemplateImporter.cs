@@ -57,6 +57,7 @@ internal static class StudioTemplateImporter
         }
         var pixels = layers.OfType<JsonObject>().Where(x => x["export"]!.GetValue<bool>())
             .ToDictionary(x => x["name"]!.GetValue<string>(), _ => new byte[240 * 250 * 4]);
+        byte[] atlasRgba = StudioActorPose.ReadRgba(atlas);
         var usedTargets = new HashSet<string>();
         foreach (var region in regions.OfType<JsonObject>()) {
             string name = region["name"]!.GetValue<string>(); var src = region["source"]!.AsArray().Select(x => x!.GetValue<int>()).ToArray();
@@ -69,10 +70,9 @@ internal static class StudioTemplateImporter
                 dst[0] < 0 || dst[1] < 0 || dst[0] + src[2] > atlas.Width || dst[1] + src[3] > atlas.Height)
                 throw new InvalidDataException("素材映射区域超出画布。");
             byte[] layer = pixels[name];
-            for (int y = 0; y < src[3]; y++) for (int x = 0; x < src[2]; x++) {
-                var color = atlas.GetPixel(dst[0] + x, dst[1] + y); int i = ((src[1] + y) * 240 + src[0] + x) * 4;
-                layer[i] = color.Red; layer[i + 1] = color.Green; layer[i + 2] = color.Blue; layer[i + 3] = color.Alpha;
-            }
+            for (int y = 0; y < src[3]; y++)
+                Buffer.BlockCopy(atlasRgba, ((dst[1] + y) * atlas.Width + dst[0]) * 4,
+                    layer, ((src[1] + y) * 240 + src[0]) * 4, src[2] * 4);
         }
         var paintIds = pixels.Keys.ToDictionary(name => layerNames.IndexOf(name), name => pixels[name]);
         if (paintIds.ContainsKey(-1)) throw new InvalidDataException("模板绘制层缺失。");
@@ -82,7 +82,7 @@ internal static class StudioTemplateImporter
                 writer.Write((ushort)index); writer.Write((short)0); writer.Write((short)0);
                 writer.Write((byte)255); writer.Write((ushort)2); writer.Write(new byte[7]); writer.Write((ushort)240); writer.Write((ushort)250);
             }
-            using (var zlib = new ZLibStream(body, CompressionLevel.Optimal, true)) zlib.Write(rgba);
+            using (var zlib = new ZLibStream(body, CompressionLevel.Fastest, true)) zlib.Write(rgba);
             chunks.Add(new(0x2005, body.ToArray()));
         }
         using var output = new MemoryStream(); output.Write(original, 0, 144);

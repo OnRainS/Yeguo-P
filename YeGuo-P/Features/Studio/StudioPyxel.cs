@@ -49,13 +49,16 @@ private static string LocalizePyxelException(Exception exception)
     private async Task ShowStudioPyxelAsync()
     {
         if (_pyxelWindow != null) { _pyxelWindow.Activate(); return; }
-        // Use the existing reference-session bootstrap, without changing garment mappings.
+        // Start from an ordinary blank document, never a garment template.
         if (_studioBridge == null)
         {
-            string project = Path.Combine(ResourceLocator.SourceRoot, "Tools", "PicaTemplate", "output", "yeguo_clot_f_compact.ase");
-            if (!File.Exists(project)) project = Path.Combine(AppContext.BaseDirectory, "PicaTemplate", "yeguo_clot_f_compact.ase");
-            string exe = Path.Combine(AppContext.BaseDirectory, "ThirdParty", "LibreSprite", "libresprite.exe");
-            try { await StartStudioSessionAsync(exe, project, true, "clot", 2); }
+            if (_studioStarting || _preparingLibreSprite || _studioProjectFileBusy || _studioCreatingTemplate || _studioImportingAsset) return;
+            try
+            {
+                string project = StudioBlankDocument.Create(WorkshopDirectory, 240, 250, 0, 0);
+                await OpenStudioProjectFileAsync(project);
+                if (_studioBridge == null) return;
+            }
             catch (Exception ex) { SetStudioStatusMessage("无法启动代码绘图：" + ex.Message); return; }
         }
         var dialog = new Window { Title = "Pyxel 代码绘图", Width = 640, Height = 440, MinWidth = 520, MinHeight = 360,

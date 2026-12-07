@@ -10,6 +10,7 @@
 #include "ui/alert.h"
 #include "ui/timer.h"
 
+#include <chrono>
 #include <exception>
 #include <string>
 
@@ -69,6 +70,7 @@ namespace app {
     bool m_canceled_flag;
     std::exception_ptr m_error;
     std::string m_yeguoProgressId;
+    std::chrono::steady_clock::time_point m_yeguoLastProgressWrite{};
     std::string m_jobName;
 
     // these methods are privated and not defined

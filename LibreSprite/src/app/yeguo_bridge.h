@@ -612,10 +612,16 @@ class YeGuoBridge final : public ui::Timer {
             renderer.setBgType(render::BgType::TRANSPARENT);
             if (found->isVisible()) renderer.renderLayer(image.get(), found, frame);
             std::ofstream output(folder / (std::to_string(i) + ".bgra"), std::ios::binary);
-            for (int y = 0; y < height; ++y) for (int x = 0; x < width; ++x) {
-                auto pixel = image->getPixel(x,y);
-                unsigned char data[4] = { rgba_getb(pixel), rgba_getg(pixel), rgba_getr(pixel), rgba_geta(pixel) };
-                output.write(reinterpret_cast<char*>(data), 4);
+            // Convert each row in memory, then write it as a block.
+            std::vector<unsigned char> row(size_t(width) * 4);
+            for (int y = 0; y < height; ++y) {
+                for (int x = 0; x < width; ++x) {
+                    auto pixel = image->getPixel(x,y);
+                    const size_t i = size_t(x) * 4;
+                    row[i] = rgba_getb(pixel); row[i+1] = rgba_getg(pixel);
+                    row[i+2] = rgba_getr(pixel); row[i+3] = rgba_geta(pixel);
+                }
+                output.write(reinterpret_cast<const char*>(row.data()), static_cast<std::streamsize>(row.size()));
             }
             if (!output) throw std::runtime_error("Cannot write snapshot pixels");
         }

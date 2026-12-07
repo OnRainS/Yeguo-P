@@ -31,21 +31,20 @@ internal static class StudioPoseImporter
         foreach (var c in chunks) { w.Write(c.Body.Length + 6); w.Write(c.Type); w.Write(c.Body); }
         return stream.ToArray();
     }
-    private static Chunk Cel(int layer, int x, int y, SKBitmap atlas, int ax, int ay)
+    private static Chunk Cel(int layer, int x, int y, byte[] rgba, int atlasWidth, int ax, int ay)
     {
         using var stream = new MemoryStream();
         using (var w = new BinaryWriter(stream, Encoding.UTF8, true)) {
             w.Write((ushort)layer); w.Write((short)x); w.Write((short)y); w.Write((byte)255); w.Write((ushort)2); w.Write(new byte[7]); w.Write((ushort)40); w.Write((ushort)60);
         }
-        using (var z = new ZLibStream(stream, CompressionLevel.Optimal, true))
-            for (int py = 0; py < 60; py++) for (int px = 0; px < 40; px++) {
-                var c = atlas.GetPixel(ax + px, ay + py); z.Write(new[] { c.Red, c.Green, c.Blue, c.Alpha });
-            }
+        using (var z = new ZLibStream(stream, CompressionLevel.Fastest, true))
+            for (int py = 0; py < 60; py++)
+                z.Write(rgba, ((ay + py) * atlasWidth + ax) * 4, 40 * 4);
         return new(0x2005, stream.ToArray());
     }
-    private static bool HasPixels(SKBitmap atlas, int row, int count)
+    private static bool HasPixels(byte[] rgba, int width, int row, int count)
     {
-        for (int y = row; y < row + 60; y++) for (int x = 0; x < count * 40; x++) if (atlas.GetPixel(x, y).Alpha != 0) return true;
+        for (int y = row; y < row + 60; y++) for (int x = 0; x < count * 40; x++) if (rgba[(y * width + x) * 4 + 3] != 0) return true;
         return false;
     }
     internal static void RefreshActorReferences(string project)
@@ -91,6 +90,7 @@ internal static class StudioPoseImporter
         if (part is not ("clot" or "coat" or "cset" or "pant") || meta["poseFrames"] != null) return;
         using var atlas = SKBitmap.Decode(Convert.FromBase64String(meta["baseAtlasPng"]!.GetValue<string>()));
         if (atlas == null || atlas.Width != 700 || atlas.Height != 840) return;
+        byte[] rgba = StudioActorPose.ReadRgba(atlas);
         byte[] original = File.ReadAllBytes(project); int originalCount = BitConverter.ToUInt16(original, 6);
         var first = ReadChunks(original, 128); var names = first.Where(c => c.Type == 0x2004)
             .Select(c => Encoding.UTF8.GetString(c.Body, 18, BitConverter.ToUInt16(c.Body, 16))).ToList();
@@ -103,7 +103,7 @@ internal static class StudioPoseImporter
         if (part is "pant" or "cset" || regions.Any(r => r!["target"]![1]!.GetValue<int>() == 300 && r["source"]![2]!.GetValue<int>() == 40))
             groups.Add((part is "clot" or "coat" ? "下摆动作" : "腿部动作", 300, 720, 12, 300, 720));
         foreach (var group in groups) {
-            if (!HasPixels(atlas, group.Front, group.Count) && !HasPixels(atlas, group.Back, group.Count)) continue;
+            if (!HasPixels(rgba, atlas.Width, group.Front, group.Count) && !HasPixels(rgba, atlas.Width, group.Back, group.Count)) continue;
             int from = originalCount + appended.Count;
             for (int pose = 0; pose < group.Count; pose++) {
                 var mapping = regions.DeepClone().AsArray(); var replacements = new Dictionary<int, Chunk>();
@@ -113,7 +113,7 @@ internal static class StudioPoseImporter
                     int y = ty == group.CanonicalFront ? group.Front : group.Back;
                     string name = r["name"]!.GetValue<string>(); int layer = names.IndexOf(name);
                     if (layer < 0 || replacements.ContainsKey(layer)) throw new InvalidDataException("动作绘制层映射不唯一。");
-                    replacements[layer] = Cel(layer, source[0]!.GetValue<int>(), source[1]!.GetValue<int>(), atlas, pose * 40, y);
+                    replacements[layer] = Cel(layer, source[0]!.GetValue<int>(), source[1]!.GetValue<int>(), rgba, atlas.Width, pose * 40, y);
                     target[0] = pose * 40; target[1] = y;
                 }
                 var cels = first.Where(c => c.Type == 0x2005).Select(c => replacements.TryGetValue(BitConverter.ToUInt16(c.Body, 0), out var replacement) ? replacement : c).ToList();

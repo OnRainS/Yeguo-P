@@ -4,7 +4,7 @@ using System.IO;
 namespace YeGuo.UI.Prototype;
 
 // All application-owned state is relative to the executable by default.
-// Read legacy profiles only during first migration; never write to them.
+// A fresh installation never imports data from another installation.
 internal static class PortableData
 {
     public static readonly string Root = UserDataLocation.ActiveRoot;
@@ -15,41 +15,13 @@ internal static class PortableData
     public static readonly string Wardrobe = Path.Combine(Root, "Wardrobe");
     public static readonly string Drafts = Path.Combine(Projects, "Drafts");
     public static readonly string Favorites = Path.Combine(Settings, "favorites.json");
-    public static readonly string LegacyProfile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuo Dress Simulator");
-    public static readonly string LegacyProjects = Path.Combine(LegacyProfile, "LibreSprite Templates");
     public static readonly string MigrationMarker = Path.Combine(Settings, "portable-v1.ok");
     public static readonly string DefaultResources = Path.Combine(Root, "Resources");
 
-    internal static void MigrateUserData(Action<int,int>? progress)
+    internal static void InitializeUserDirectories()
     {
-        if (File.Exists(MigrationMarker)) return;
-        Directory.CreateDirectory(Settings);
-        ResourcePaths.SeedPortableDirectory(Projects, LegacyProjects, progress);
-        ResourcePaths.SeedPortableDirectory(Wardrobe, Path.Combine(LegacyProfile, "wardrobe"), progress);
-        ResourcePaths.SeedPortableDirectory(Drafts, Path.Combine(LegacyProfile, "workshop-drafts"), progress);
-        string oldFavorites = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "YeGuo UI Prototype", "favorites.json");
-        if (!File.Exists(Favorites) && File.Exists(oldFavorites)) File.Copy(oldFavorites, Favorites);
-        // Rewrite only the pointer, not the original project or external saves.
-        string last = Path.Combine(Projects, "last-project.txt");
-        if (File.Exists(last))
-        {
-            string path = File.ReadAllText(last).Trim();
-            if (Path.IsPathFullyQualified(path))
-            {
-                string relative = Path.GetRelativePath(LegacyProjects, path);
-                if (!Path.IsPathRooted(relative) && relative != ".." &&
-                    !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
-                    File.Exists(Path.Combine(Projects, relative)))
-                    File.WriteAllText(last, relative);
-                else File.WriteAllText(last, StoreProjectPath(path));
-            }
-        }
-        // Keep the old logs as an archive; never overwrite this launch's log.
-        string oldLogs = Path.Combine(LegacyProfile, "Logs");
-        if (Directory.Exists(oldLogs))
-            ResourcePaths.SeedPortableDirectory(Path.Combine(Root, "Logs", "Legacy"), oldLogs, progress);
+        foreach (string directory in new[] { Settings, Projects, Templates, Wardrobe, Drafts })
+            Directory.CreateDirectory(directory);
     }
 
     internal static void InitializeNativeEditor(string bridgeSessions)
@@ -58,23 +30,6 @@ internal static class PortableData
         string marker = Path.Combine(NativeEditor, "portable-editor-v1.ok");
         if (!File.Exists(marker))
         {
-            string old = Path.Combine(AppContext.BaseDirectory, "ThirdParty", "LibreSprite");
-            foreach (string name in new[] { "files", "palettes", "scripts", "sessions" })
-            {
-                string source = Path.Combine(old, name), target = Path.Combine(NativeEditor, name);
-                if (Directory.Exists(source) && !Directory.Exists(target))
-                    Directory.Move(source, target);
-            }
-            if (Directory.Exists(old))
-                foreach (string file in Directory.EnumerateFiles(old))
-                {
-                    string name = Path.GetFileName(file);
-                    if (name == "libresprite.ini" || name.StartsWith("user.", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string target = Path.Combine(NativeEditor, name);
-                        if (!File.Exists(target)) File.Move(file, target);
-                    }
-                }
             // Native crash sessions copied by earlier versions were mixed into the
             // bridge directory. Return only known native session shapes to the
             // native recovery service; keep originals if a target already exists.

@@ -85,7 +85,10 @@ internal sealed class StudioActorPose : IDisposable
         using var source = new MemoryStream(body, 20, body.Length - 20); using var z = new ZLibStream(source, CompressionMode.Decompress); using var raw = new MemoryStream(); z.CopyTo(raw); byte[] pixels = raw.ToArray();
         if (pixels.Length != width * height * 4) throw new InvalidDataException("参考画格像素长度错误。");
         var result = new SKBitmap(width, height);
-        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) { int i = (y * width + x) * 4; result.SetPixel(x, y, new SKColor(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3])); }
+        var colors = new SKColor[width * height];
+        for (int i = 0, j = 0; i < colors.Length; i++, j += 4)
+            colors[i] = new SKColor(pixels[j], pixels[j + 1], pixels[j + 2], pixels[j + 3]);
+        result.Pixels = colors;
         return result;
     }
     internal static SKBitmap DecodeReferenceCanvas(byte[] body)
@@ -94,17 +97,25 @@ internal sealed class StudioActorPose : IDisposable
         if (x < 0 || y < 0 || x + cropped.Width > 240 || y + cropped.Height > 250) throw new InvalidDataException("参考层超出模板。");
         var canvas = new SKBitmap(240, 250); using var draw = new SKCanvas(canvas); draw.Clear(SKColors.Transparent); draw.DrawBitmap(cropped, x, y); return canvas;
     }
+    // Bulk Skia color transfer avoids a managed/native transition per pixel.
+    internal static byte[] ReadRgba(SKBitmap bitmap)
+    {
+        var colors = bitmap.Pixels;
+        var rgba = new byte[checked(colors.Length * 4)];
+        for (int i = 0, j = 0; i < colors.Length; i++, j += 4) {
+            var c = colors[i]; rgba[j] = c.Red; rgba[j + 1] = c.Green;
+            rgba[j + 2] = c.Blue; rgba[j + 3] = c.Alpha;
+        }
+        return rgba;
+    }
     internal static byte[] EncodeCel(byte[] original, SKBitmap pixels)
     {
         using var stream = new MemoryStream(); byte[] header = original.AsSpan(0, 20).ToArray();
         BitConverter.GetBytes((short)0).CopyTo(header, 2); BitConverter.GetBytes((short)0).CopyTo(header, 4);
         BitConverter.GetBytes((ushort)pixels.Width).CopyTo(header, 16); BitConverter.GetBytes((ushort)pixels.Height).CopyTo(header, 18);
         stream.Write(header);
-        using (var z = new ZLibStream(stream, CompressionLevel.Optimal, true)) {
-            byte[] rgba = new byte[pixels.Width * pixels.Height * 4];
-            for (int y = 0; y < pixels.Height; y++) for (int x = 0; x < pixels.Width; x++) { int i = (y * pixels.Width + x) * 4; var c = pixels.GetPixel(x, y); rgba[i] = c.Red; rgba[i + 1] = c.Green; rgba[i + 2] = c.Blue; rgba[i + 3] = c.Alpha; }
-            z.Write(rgba);
-        }
+        using (var z = new ZLibStream(stream, CompressionLevel.Fastest, true))
+            z.Write(ReadRgba(pixels));
         return stream.ToArray();
     }
     internal static void WritePreview(string manifest, int frame, string folder)

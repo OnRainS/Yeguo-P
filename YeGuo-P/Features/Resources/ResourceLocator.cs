@@ -8,7 +8,7 @@ namespace YeGuo.UI.Prototype;
 internal static class ResourceLocator
 {
     public static string SourceRoot { get; } = Resolve();
-    public static string? LegacyRoot { get; } = ResolveLegacy();
+    public static string? LegacyRoot => null; // no implicit or environment-selected legacy installation
 
     private static string Resolve()
     {
@@ -22,27 +22,7 @@ internal static class ResourceLocator
         if (File.Exists(Path.Combine(appRoot, "Assets", "Branding", "YeGuo.ico")) ||
             IsValid(appRoot)) return Path.GetFullPath(appRoot);
 
-        var directory = appRoot;
-        for (int i = 0; i < 7; i++)
-        {
-            if (IsValid(directory)) return Path.GetFullPath(directory);
-            var parent = Directory.GetParent(directory);
-            if (parent == null) break;
-            directory = parent.FullName;
-        }
-
-        var legacy = ResolveLegacy();
-        if (!string.IsNullOrWhiteSpace(legacy)) return legacy;
         return Path.GetFullPath(appRoot);
-    }
-
-    private static string? ResolveLegacy()
-    {
-        var overrideRoot = Environment.GetEnvironmentVariable("YEGUO_LEGACY_ASSET_ROOT");
-        if (!string.IsNullOrWhiteSpace(overrideRoot) && IsValid(overrideRoot))
-            return Path.GetFullPath(overrideRoot);
-        // A legacy asset root may be supplied explicitly for local development.
-        return null;
     }
 
     // User-provided reference files live in the managed resource directory.

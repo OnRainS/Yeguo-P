@@ -21,6 +21,8 @@
   <Compile Include="../Features/Resources/PortableData.cs" Link="PortableData.cs"/>
   <Compile Include="../Features/Resources/UserDataLocation.cs" Link="UserDataLocation.cs"/>
   <Compile Include="../Features/Resources/StoragePreferences.cs" Link="StoragePreferences.cs"/>
+  <Compile Include="../Features/Resources/AtomicTextFile.cs" Link="AtomicTextFile.cs"/>
+  <Compile Include="../Features/Infrastructure/CrashLog.cs" Link="CrashLog.cs"/>
   <Compile Include="../Features/ImportExport/StudioAnimationImporter.cs" Link="StudioAnimationImporter.cs"/>
   <Compile Include="../Features/ImportExport/StudioTemplateImporter.cs" Link="StudioTemplateImporter.cs"/>
   <Compile Include="../Features/ImportExport/StudioAssetImporter.cs" Link="StudioAssetImporter.cs"/>

@@ -66,18 +66,8 @@ public partial class MainWindow
         catch (FormatException) { return ""; }
     }
 
-    private static void WriteStudioProtocolFile(string path, string value)
-    {
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, value, new UTF8Encoding(false));
-        for (int attempt = 0; attempt < 8; attempt++)
-        {
-            try { File.Move(temp, path, true); return; }
-            catch (IOException) { System.Threading.Thread.Sleep(5); }
-        }
-        File.WriteAllText(path, value, new UTF8Encoding(false));
-        try { File.Delete(temp); } catch { }
-    }
+    private static Task WriteStudioProtocolFileAsync(string path, string value) =>
+        AtomicTextFile.WriteProtocolAsync(path, value);
 
     private void CheckStudioAlertRequest(LibreSpriteBridge bridge)
     {
@@ -149,7 +139,7 @@ public partial class MainWindow
         catch (Exception ex) { SetStudioStatusMessage("工作台提示框异常：" + ex.Message); }
         finally
         {
-            try { WriteStudioProtocolFile(Path.Combine(directory, "alert-response.txt"), id + "\n" + result.ToString(CultureInfo.InvariantCulture) + "\n"); }
+            try { await WriteStudioProtocolFileAsync(Path.Combine(directory, "alert-response.txt"), id + "\n" + result.ToString(CultureInfo.InvariantCulture) + "\n"); }
             catch (Exception ex) { SetStudioStatusMessage("无法返回提示框结果：" + ex.Message); }
             _studioAlertOpen = false;
         }
@@ -464,7 +454,7 @@ public partial class MainWindow
             {
                 string value = string.IsNullOrWhiteSpace(selectedPath) ? "-" : Convert.ToHexString(Encoding.UTF8.GetBytes(selectedPath));
                 string scale = (selectedScale ?? initialScale).ToString("0.##", CultureInfo.InvariantCulture);
-                WriteStudioProtocolFile(Path.Combine(directory, "file-picker-response.txt"), id + "\n" + value + "\n" + scale + "\n");
+                await WriteStudioProtocolFileAsync(Path.Combine(directory, "file-picker-response.txt"), id + "\n" + value + "\n" + scale + "\n");
             }
             catch (Exception ex) { SetStudioStatusMessage("无法返回文件选择结果：" + ex.Message); }
             _studioFilePickerOpen = false;
@@ -631,16 +621,21 @@ public partial class MainWindow
         window.Show(this);
     }
 
-    private void RequestStudioProgressCancel()
+    private bool _studioProgressCancelPending;
+    private async void RequestStudioProgressCancel()
     {
-        if (string.IsNullOrWhiteSpace(_studioProgressId) || string.IsNullOrWhiteSpace(_studioProgressDirectory)) return;
+        if (_studioProgressCancelPending || string.IsNullOrWhiteSpace(_studioProgressId) || string.IsNullOrWhiteSpace(_studioProgressDirectory)) return;
+        _studioProgressCancelPending = true;
+        string id = _studioProgressId;
         try
         {
-            WriteStudioProtocolFile(Path.Combine(_studioProgressDirectory, "progress-cancel.txt"), _studioProgressId + "\n");
+            await WriteStudioProtocolFileAsync(Path.Combine(_studioProgressDirectory, "progress-cancel.txt"), _studioProgressId + "\n");
+            if (_studioProgressId != id) return;
             if (_studioProgressStatus != null) _studioProgressStatus.Text = "正在取消…";
             if (_studioProgressCancelButton != null) _studioProgressCancelButton.IsEnabled = false;
         }
-        catch (Exception ex) { SetStudioStatusMessage("无法取消当前操作：" + ex.Message); }
+        catch (Exception ex) { CrashLog.Write("Studio progress cancel", ex); SetStudioStatusMessage("无法取消当前操作：" + ex.Message); }
+        finally { _studioProgressCancelPending = false; }
     }
 
     private void CloseStudioProgressWindow()
@@ -773,7 +768,7 @@ public partial class MainWindow
                 string response = id + "\n" + (accepted ? "ok" : "cancel") + "\n" +
                     (accepted ? values.Length : 0).ToString(CultureInfo.InvariantCulture) + "\n" +
                     (accepted ? string.Join("\n", values.Select(v => v.ToString(CultureInfo.InvariantCulture))) + "\n" : "");
-                WriteStudioProtocolFile(Path.Combine(directory, "options-response.txt"), response);
+                await WriteStudioProtocolFileAsync(Path.Combine(directory, "options-response.txt"), response);
             }
             catch (Exception ex) { SetStudioStatusMessage("无法返回格式设置：" + ex.Message); }
             _studioOptionsOpen = false;

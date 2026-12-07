@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -19,6 +20,7 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
     private IntPtr _container, _editor;
     private IntPtr _originalContainerProc, _originalEditorProc;
     private WindowProc? _containerProc, _editorProc;
+    private volatile bool _editorRoutingActive;
     private string? _logPath;
     private string? _sessionDirectory;
     private void Log(string message)
@@ -43,6 +45,7 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
     public bool HasRunningEditor => _process is { HasExited: false } || (_nativeModule != IntPtr.Zero && _nativeRunTask is { IsCompleted: false });
     public bool IsEmbedded => _editor != IntPtr.Zero && GetParent(_editor) == _container;
     public event Action? EditorExited;
+    public event Action<string[]>? FilesDropped;
     // Fired only after the embedded SDL child actually changes client dimensions.
     public event Action? EditorResized;
     // Handles F11 while the embedded native canvas, rather than Avalonia, has keyboard focus.
@@ -78,6 +81,7 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
         _container = handle.Handle;
         _containerProc = ContainerWindowProc;
         _originalContainerProc = SetWindowLongPtr(_container, -4, Marshal.GetFunctionPointerForDelegate(_containerProc));
+        DragAcceptFiles(_container, true);
         return handle;
     }
     protected override void DestroyNativeControlCore(IPlatformHandle control)
@@ -91,6 +95,18 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
     }
     public async Task StartAsync(string executable, string project, string? sessionDirectory = null)
     {
+        // A completed loop can be reclaimed even if its timer has not yet ticked.
+        if (_nativeModule != IntPtr.Zero && _nativeRunTask is { IsCompleted: true })
+        {
+            RestoreNativeEditorKeyboardRouting();
+            _editor = IntPtr.Zero;
+            UnloadNativeModule();
+            CleanupOwnedSessionDirectory();
+        }
+        if (HasRunningEditor || _nativeModule != IntPtr.Zero)
+            throw new InvalidOperationException("绘图内核仍在退出，请稍候再打开。");
+        _ownedShutdown = false;
+        _deferSessionCleanup = false;
         _sessionDirectory = sessionDirectory == null ? null : System.IO.Path.GetFullPath(sessionDirectory);
         _nativeExitNotified = false;
         _detachedStandalone = false;
@@ -248,7 +264,15 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
             NativeRunEditor runEditor = _nativeRunEditor;
             // Supply the existing Avalonia child HWND before SDL creates its window.
             IntPtr parentWindow = _container;
-            _nativeRunTask = Task.Run(() => runEditor(project, session, executable, parentWindow));
+            var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _nativeRunTask = completion.Task;
+            var editorThread = new Thread(() =>
+            {
+                try { completion.TrySetResult(runEditor(project, session, executable, parentWindow)); }
+                catch (Exception ex) { completion.TrySetException(ex); }
+            }) { IsBackground = true, Name = "YeGuo native editor" };
+            try { editorThread.Start(); }
+            catch (Exception ex) { completion.TrySetException(ex); throw; }
 
             IntPtr readyCandidate = IntPtr.Zero;
             DateTime readySince = DateTime.MinValue;
@@ -370,6 +394,13 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
     {
         string? directory = _sessionDirectory;
         _sessionDirectory = null;
+        if (directory != null && _deferSessionCleanup)
+        {
+            // The editor has exited. Leave its PID-marked temporary files for
+            // the existing background cleanup on the next startup.
+            Log("completed bridge cleanup deferred to next startup");
+            return;
+        }
         if (ResourcePaths.TryDeleteEmbeddedSession(directory))
             Log("removed completed bridge session directory");
     }
@@ -402,55 +433,79 @@ internal sealed class LibreSpriteNativeHost : NativeControlHost
             RemoveDllDirectory(_nativeDepsCookie);
             _nativeDepsCookie = IntPtr.Zero;
         }
+        // The native window thread has exited; no callback can still execute.
+        _editorRoutingActive = false;
+        _originalEditorProc = IntPtr.Zero;
+        _editorProc = null;
         _nativeRunTask = null;
     }
 
-private void InstallNativeEditorKeyboardRouting()
+    private void InstallNativeEditorKeyboardRouting()
     {
-        // Only intercept the in-process editor. A separately launched editor keeps its own shortcuts.
         if (_nativeModule == IntPtr.Zero || _editor == IntPtr.Zero || !IsWindow(_editor) || _editorProc != null) return;
-        Marshal.SetLastPInvokeError(0);
         IntPtr previous = GetWindowLongPtr(_editor, -4);
-        if (previous == IntPtr.Zero)
+        if (previous == IntPtr.Zero) { Log("F11 routing could not read the native canvas window procedure"); return; }
+
+        // Capture the previous procedure in the callback itself. A callback already
+        // executing on SDL's thread must never read a cleared mutable pointer.
+        _originalEditorProc = previous;
+        _editorRoutingActive = true;
+        _editorProc = (hwnd, message, wparam, lparam) =>
         {
-            Log("F11 routing could not read the native canvas window procedure");
-            return;
-        }
-        _editorProc = NativeEditorWindowProc;
+            if (_editorRoutingActive && message == 0x0233) { ReceiveNativeFileDrop(wparam); return IntPtr.Zero; }
+            if (_editorRoutingActive && (message == 0x0100 || message == 0x0104) && wparam.ToInt32() == 0x7A)
+            {
+                if ((lparam.ToInt64() & (1L << 30)) == 0)
+                    Dispatcher.UIThread.Post(() => { if (_editorRoutingActive) AdvancedModeShortcutRequested?.Invoke(); });
+
+                return IntPtr.Zero;
+            }
+            return CallWindowProc(previous, hwnd, message, wparam, lparam);
+        };
         Marshal.SetLastPInvokeError(0);
         SetWindowLongPtr(_editor, -4, Marshal.GetFunctionPointerForDelegate(_editorProc));
         if (Marshal.GetLastPInvokeError() != 0)
         {
-            _editorProc = null;
+            _editorRoutingActive = false;
             Log("F11 routing could not attach to the native canvas window procedure");
             return;
         }
-        _originalEditorProc = previous;
-        Log("F11 routing attached to native canvas");
+        DragAcceptFiles(_editor, true);
+        Log("F11 and file-drop routing attached to native canvas");
     }
+
     private void RestoreNativeEditorKeyboardRouting()
     {
-        if (_originalEditorProc != IntPtr.Zero && _editor != IntPtr.Zero && IsWindow(_editor))
-            SetWindowLongPtr(_editor, -4, _originalEditorProc);
-        _originalEditorProc = IntPtr.Zero;
-        _editorProc = null;
-    }
-    private IntPtr NativeEditorWindowProc(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam)
-    {
-        // WM_KEYDOWN / WM_SYSKEYDOWN. Consume every F11 keydown so a held key
-        // never falls through to LibreSprite's hidden native AdvancedMode handler.
-        // Only the initial keydown toggles the YeGuo focus layout.
-        if (_nativeModule != IntPtr.Zero && (message == 0x0100 || message == 0x0104) &&
-            wparam.ToInt32() == 0x7A)
+        _editorRoutingActive = false;
+        if (_editorProc != null && _originalEditorProc != IntPtr.Zero &&
+            _editor != IntPtr.Zero && IsWindow(_editor) &&
+            GetWindowLongPtr(_editor, -4) == Marshal.GetFunctionPointerForDelegate(_editorProc))
         {
-            if ((lparam.ToInt64() & (1L << 30)) == 0)
-                Dispatcher.UIThread.Post(() => AdvancedModeShortcutRequested?.Invoke());
-            return IntPtr.Zero;
+            Marshal.SetLastPInvokeError(0);
+            SetWindowLongPtr(_editor, -4, _originalEditorProc);
+            if (Marshal.GetLastPInvokeError() != 0) Log("F11 routing restoration deferred to editor exit");
         }
-        return CallWindowProc(_originalEditorProc, hwnd, message, wparam, lparam);
+        // Keep the delegate and captured previous pointer alive until the native
+        // loop exits, even when restoration succeeds or the window disappears.
+    }
+    private void ReceiveNativeFileDrop(IntPtr handle)
+    {
+        try {
+            uint count = DragQueryFile(handle, 0xFFFFFFFF, null, 0);
+            var paths = new System.Collections.Generic.List<string>();
+            for (uint i = 0; i < count; i++) {
+                uint length = DragQueryFile(handle, i, null, 0);
+                if (length == 0) continue;
+                var path = new StringBuilder((int)length + 1);
+                if (DragQueryFile(handle, i, path, length + 1) != 0) paths.Add(path.ToString());
+            }
+            if (paths.Count > 0) Dispatcher.UIThread.Post(() => FilesDropped?.Invoke(paths.ToArray()));
+        } catch (Exception ex) { Log("File drop failed: " + ex.Message); }
+        finally { DragFinish(handle); }
     }
     private IntPtr ContainerWindowProc(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam)
     {
+        if (message == 0x0233) { ReceiveNativeFileDrop(wparam); return IntPtr.Zero; }
         // A foreign SDL child does not participate in Avalonia's focus manager.
         // Mouse activation must transfer keyboard focus to its input thread.
         if (message == 0x0007 || (message == 0x0210 &&
@@ -459,10 +514,10 @@ private void InstallNativeEditorKeyboardRouting()
     }
     public void FocusEditor()
     {
-        if (_ownedShutdown || !IsEmbedded || !IsWindow(_editor)) return;
+        if (_ownedShutdown || !Dispatcher.UIThread.CheckAccess() || !IsEmbedded || !IsWindow(_editor)) return;
         // A popup owns keyboard focus until dismissed. A transient native
         // container focus notification must not steal it back from the menu.
-        if (Dispatcher.UIThread.CheckAccess() && CanFocusEditor?.Invoke() == false) return;
+        if (CanFocusEditor?.Invoke() == false) return;
         uint editorThread = GetWindowThreadProcessId(_editor, out _);
         uint currentThread = GetCurrentThreadId();
         bool attached = editorThread != currentThread && AttachThreadInput(currentThread, editorThread, true);
@@ -471,8 +526,10 @@ private void InstallNativeEditorKeyboardRouting()
     }
     // Hide the actual child HWND before the last document is destroyed. Do not
     // hide/detach the Avalonia NativeControlHost itself while the engine owns it.
-    public void BeginOwnedShutdown()
+    private bool _deferSessionCleanup;
+    public void BeginOwnedShutdown(bool deferSessionCleanup = false)
     {
+        _deferSessionCleanup |= deferSessionCleanup && ResourcePaths.Storage.AutoClean;
         if (_ownedShutdown) return;
         _ownedShutdown = true;
         if (_editor != IntPtr.Zero && IsWindow(_editor))
@@ -484,6 +541,7 @@ private void InstallNativeEditorKeyboardRouting()
     {
         if (!_ownedShutdown) return;
         _ownedShutdown = false;
+        _deferSessionCleanup = false;
         if (IsEmbedded && IsWindow(_editor))
             ShowWindow(_editor, 5);
         Log("owned shutdown cancelled: native canvas restored");
@@ -517,7 +575,7 @@ private void InstallNativeEditorKeyboardRouting()
                 await Task.WhenAny(nativeTask, Task.Delay(3000));
                 if (!nativeTask.IsCompleted)
                 {
-                    Log("native editor did not exit after SDL_QUIT; keeping its module loaded and hidden");
+                    Log("native editor did not exit after SDL_QUIT; keeping its module loaded and observing exit");
                     _resize.Start();
                     throw new TimeoutException("绘图内核尚未退出，请稍候重试关闭。");
                 }
@@ -632,6 +690,9 @@ private void InstallNativeEditorKeyboardRouting()
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr NativeGetWindowHandle();
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int NativeRequestClose();
     private delegate IntPtr WindowProc(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
+    [DllImport("shell32.dll")] private static extern void DragAcceptFiles(IntPtr hwnd, bool accept);
+    [DllImport("shell32.dll", EntryPoint="DragQueryFileW", CharSet=CharSet.Unicode)] private static extern uint DragQueryFile(IntPtr drop, uint index, StringBuilder? path, uint length);
+    [DllImport("shell32.dll")] private static extern void DragFinish(IntPtr drop);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CallWindowProc(IntPtr previous, IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);

@@ -33,6 +33,7 @@ public partial class MainWindow
     }
     private void UpdateDirectionSelection()
     {
+        MainActorPreviewButton.Background = Brush(_showSmallDirection ? "#FFFFFF" : "#D9E2EE");
         foreach (var b in new[] { DirectionButton1, DirectionButton3, DirectionButton5, DirectionButton7 })
             b.Background = Brush(_showSmallDirection && b.Tag?.ToString() == _previewDirection.ToString() ? "#D9E2EE" : "Transparent");
     }

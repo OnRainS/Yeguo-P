@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
 
 namespace YeGuo.UI.Prototype;
@@ -83,57 +84,101 @@ public partial class MainWindow
         finally { _catalogExportingPng = false; }
     }
 
-    private async Task PickStudioAssetAsync()
+    private async Task PickStudioAssetAsync(bool reference = false)
     {
         if (_studioPickingAsset || _studioImportingAsset || _preparingLibreSprite || _studioCreatingTemplate) return;
         _studioPickingAsset = true;
         try {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
-                Title = "导入素材到工作台（创建编辑副本）", AllowMultiple = false,
+                Title = reference ? "导入底模图片" : "导入素材到工作台（创建编辑副本）", AllowMultiple = !reference,
                 SuggestedStartLocation = await StudioProjectFolderAsync(LastStudioProject()),
-                FileTypeFilter = new[] { new FilePickerFileType("图片、动画与绘图工程") {
-                    Patterns = new[] { "*.png", "*.gif", "*.ase", "*.aseprite", "*.zip" } } }
+                FileTypeFilter = new[] { new FilePickerFileType(reference ? "底模图片" : "图片、动画与绘图工程") {
+                    Patterns = reference ? new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp" } :
+                        new[] { "*.png", "*.gif", "*.ase", "*.aseprite", "*.zip", "*.jpg", "*.jpeg", "*.bmp", "*.webp" } } }
             });
-            string? path = files.FirstOrDefault()?.TryGetLocalPath();
-            if (path != null) await ImportStudioAssetAsync(path);
+            foreach (var file in files)
+                if (file.TryGetLocalPath() is { } path) await ImportStudioAssetAsync(path, reference: reference);
         } catch (Exception ex) { DiyStudioInline_Click(null, new RoutedEventArgs()); SetStudioStatusMessage("素材导入失败：" + ex.Message, 10000); }
         finally { _studioPickingAsset = false; }
     }
 
-    private async Task<string?> ImportStudioAssetAsync(string source, string? name = null, string? part = null, int sex = 0)
+    private async void ImportStudioReferenceFile_Click(object? sender, RoutedEventArgs e) => await PickStudioAssetAsync(reference: true);
+
+    private void InitializeStudioFileDrop()
     {
-        if (_studioImportingAsset || _preparingLibreSprite || _studioCreatingTemplate) { SetStudioStatusMessage("正在准备工程，请稍候。"); return null; }
+        DragDrop.SetAllowDrop(StudioPanel, true);
+        StudioPanel.AddHandler(DragDrop.DragOverEvent, StudioFiles_DragOver);
+        StudioPanel.AddHandler(DragDrop.DropEvent, StudioFiles_Drop);
+    }
+    private void StudioFiles_DragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = e.DataTransfer.TryGetFiles()?.Any(f => f.TryGetLocalPath() is { } p && StudioAssetImporter.Supports(p)) == true
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+    private async void StudioFiles_Drop(object? sender, DragEventArgs e)
+    {
+        var paths = e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToArray();
+        e.Handled = true;
+        if (paths != null) await ImportDroppedStudioFilesAsync(paths);
+    }
+    private async Task ImportDroppedStudioFilesAsync(string[] paths)
+    {
+        if (!_studioUiState.StudioMode || _studioExitCleanupRunning || _studioDocumentClosing || _studioPickingAsset || _studioImportingAsset) return;
+        foreach (string path in paths.Where(StudioAssetImporter.Supports).Where(File.Exists))
+            await ImportStudioAssetAsync(path);
+    }
+
+    private async Task<string?> ImportStudioAssetAsync(string source, string? name = null, string? part = null, int sex = 0, bool reference = false)
+    {
+        if (_studioExitCleanupRunning || _studioDocumentClosing || _studioStarting || _studioProjectFileBusy || _studioImportingAsset || _preparingLibreSprite || _studioCreatingTemplate) { SetStudioStatusMessage("正在准备工程，请稍候。"); return null; }
         _studioImportingAsset = true;
         var existingBridge = _studioBridge;
         try {
             DiyStudioInline_Click(null, new RoutedEventArgs());
             SetStudioStatusMessage("正在读取原素材并创建编辑副本…", 30000);
             int templateSex = sex is 1 or 2 ? sex : RenderState.Sex;
-            var asset = await Task.Run(() => StudioAssetImporter.Prepare(source, WorkshopDirectory, name, part, templateSex));
+            string workspace = WorkshopDirectory;
+            var (asset, smallNotice) = await Task.Run(() => {
+                var prepared = reference ? StudioAssetImporter.PrepareReference(source, workspace, templateSex) :
+                    StudioAssetImporter.Prepare(source, workspace, name, part, templateSex);
+                string notice = "";
+                if (prepared.IsTemplate) {
+                    using var mapping = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(prepared.Path, ".yeguo.json")));
+                    if (mapping.RootElement.TryGetProperty("poseFrames", out var frames))
+                        notice = "已展开" + frames.GetArrayLength() + "个原始小人物动作格，可在时间轴逐帧编辑；标签区分动作组。";
+                    else if (mapping.RootElement.TryGetProperty("smallCharacterSource", out var small))
+                        notice = small.GetString() == "missing" ? "当前只有大人物动画，缺少小人物原图；请导入完整H5包。" :
+                            small.GetString() == "static-original" ? "小人物已恢复原始方向/动作素材；原包未提供小人物时间动画。" : "小人物动画随时间轴切帧。";
+                }
+                return (prepared, notice);
+            });
             if (_studioBridge != existingBridge) throw new InvalidOperationException("工作台会话已变化，请重新导入。");
             if (existingBridge != null) {
                 await existingBridge.SendAsync("open-document", Convert.ToHexString(Encoding.UTF8.GetBytes(asset.Path)));
                 await EnsureStudioTemplateBindingAsync(existingBridge);
+                // Initial viewport fitting is queued by SyncStudioInterface after layout.
                 SyncStudioInterface(existingBridge);
-                await existingBridge.SendAsync("zoom", "fit");
             } else {
                 string executable = Path.Combine(AppContext.BaseDirectory, "ThirdParty", "LibreSprite", "libresprite.exe");
                 await StartStudioSessionAsync(executable, asset.Path, !asset.IsTemplate,
                     asset.Part ?? TemplatePart, asset.Sex);
             }
+            if (_studioBridge is not { } opened) throw new InvalidOperationException("未能启动绘图工作台。");
+            using (var state = ReadStudioCloseState(opened)) {
+                if (!string.Equals(state.RootElement.GetProperty("project").GetString(), asset.Path, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("绘图内核未能打开此素材。");
+            }
+            if (reference) {
+                using var state = ReadStudioCloseState(opened);
+                var paint = state.RootElement.GetProperty("layers").EnumerateArray().FirstOrDefault(l => l.GetProperty("name").GetString() == "绘制");
+                if (paint.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    await opened.SendAsync("layer-index", paint.GetProperty("index").GetInt32().ToString());
+                SyncStudioInterface(opened);
+                SetStudioStatusMessage("已导入底模，原尺寸保留；在上方绘制层开始创作。", 20000);
+                return asset.Path;
+            }
             if (asset.IsTemplate) ExternalEditorName.Text = asset.Name;
-            string smallNotice = "";
-            if (asset.IsTemplate) {
-                using var mapping = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(asset.Path, ".yeguo.json")));
-                if (mapping.RootElement.TryGetProperty("smallCharacterSource", out var small))
-                    smallNotice = small.GetString() == "missing" ? "当前只有大人物动画，缺少小人物原图；请导入完整H5包。" :
-                        small.GetString() == "static-original" ? "小人物已恢复原始方向/动作素材；原包未提供小人物时间动画。" : "小人物动画随时间轴切帧。";
-            }
-            if (asset.IsTemplate) {
-                using var poses = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(asset.Path, ".yeguo.json")));
-                if (poses.RootElement.TryGetProperty("poseFrames", out var frames))
-                    smallNotice = "已展开" + frames.GetArrayLength() + "个原始小人物动作格，可在时间轴逐帧编辑；标签区分动作组。";
-            }
             SetStudioStatusMessage("已导入「" + asset.Name + "」的编辑副本。原素材保留；可手绘、另存 ASE。" +
                 (asset.IsTemplate ? "已按分类放入对应模板图层，试穿已开启。" : "普通图片可编辑；动作格不会自动变成时间帧。") + smallNotice, 20000);
             return asset.Path;

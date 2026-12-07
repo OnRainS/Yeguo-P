@@ -16,7 +16,10 @@ args=parser.parse_args()
 args.output.mkdir(parents=True,exist_ok=True)
 process=psutil.Process(args.pid)
 assert Path(process.environ()['YEGUO_SESSION_DIR']).resolve()==args.session.resolve()
-assert 'yeguo ui prototype' in process.exe().casefold()
+executable = Path(process.exe()).resolve()
+project_root = Path(__file__).resolve().parents[1]
+assert executable.name.casefold() == 'libresprite.exe', executable
+assert project_root in executable.parents, executable
 
 def state():return json.loads((args.session/'interface.json').read_text(encoding='utf-8'))
 def send(action,arg='',error=False):

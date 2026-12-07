@@ -2,6 +2,7 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -36,26 +37,18 @@ namespace YeGuo.UI.Prototype
     internal sealed class ResourceSettings
     {
         public bool AutoCheckOnStartup { get; set; } = true;
-        public bool DownloadNewResourcesAutomatically { get; set; } = false;
+        public bool DownloadNewResourcesAutomatically { get; set; } = true;
 
         public static ResourceSettings Load()
         {
             ResourcePaths.Ensure();
-            try
-            {
-                if (File.Exists(ResourcePaths.SettingsFile))
-                    return JsonConvert.DeserializeObject<ResourceSettings>(
-                        File.ReadAllText(ResourcePaths.SettingsFile)) ?? new ResourceSettings();
-            }
-            catch { }
-            return new ResourceSettings();
+            return AtomicTextFile.LoadConfig(ResourcePaths.SettingsFile, () => new ResourceSettings(), allowDefaultOnCorrupt: true);
         }
 
         public void Save()
         {
             ResourcePaths.Ensure();
-            File.WriteAllText(ResourcePaths.SettingsFile,
-                JsonConvert.SerializeObject(this, Formatting.Indented));
+            AtomicTextFile.SaveConfig(ResourcePaths.SettingsFile, this);
         }
     }
 
@@ -63,93 +56,16 @@ namespace YeGuo.UI.Prototype
     {
         private const string SiteRoot = "https://web.picatown.com/";
         private static readonly HttpClient OfficialAssetHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        private static readonly AdaptiveDownloadLimiter OfficialDownloadSlots = new AdaptiveDownloadLimiter(3, 8);
-        private static readonly SemaphoreSlim[] CostumeGates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+        private const int InitialDownloadConcurrency = 8;
+        private const int MaxDownloadConcurrency = 24;
+        private static readonly int LocalProcessingCount = Math.Clamp(Environment.ProcessorCount / 2, 2, 6);
+        private static readonly int BulkWorkerCount = MaxDownloadConcurrency + LocalProcessingCount;
+        private static readonly AdaptiveDownloadLimiter OfficialDownloadSlots = new AdaptiveDownloadLimiter(InitialDownloadConcurrency, MaxDownloadConcurrency);
+        private static readonly SemaphoreSlim LocalProcessingSlots = new SemaphoreSlim(LocalProcessingCount, LocalProcessingCount);
+        private static readonly SemaphoreSlim[] CostumeGates = Enumerable.Range(0, 1024).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
         private static readonly object UpdateSync = new object();
         private static UpdateOperation ActiveUpdate;
         private static OfficialResourceSnapshot verifiedSnapshot;
-        private sealed class AdaptiveDownloadLimiter
-        {
-            private readonly SemaphoreSlim permits;
-            private readonly object sync = new object();
-            private readonly int maximum;
-            private int target;
-            private int active;
-            private int consecutiveFast;
-
-            public AdaptiveDownloadLimiter(int initial, int maximum)
-            {
-                this.maximum = Math.Max(2, maximum);
-                target = Math.Clamp(initial, 2, this.maximum);
-                permits = new SemaphoreSlim(this.maximum, this.maximum);
-            }
-
-            public async Task<IDisposable> EnterAsync(CancellationToken token)
-            {
-                while (true)
-                {
-                    await permits.WaitAsync(token);
-                    lock (sync)
-                    {
-                        if (active < target)
-                        {
-                            active++;
-                            return new DownloadLease(this);
-                        }
-                    }
-                    permits.Release();
-                    await Task.Delay(40, token);
-                }
-            }
-
-            public void ReportSuccess(long bytes, TimeSpan elapsed)
-            {
-                double rate = elapsed.TotalSeconds > 0 ? bytes / elapsed.TotalSeconds : bytes;
-                lock (sync)
-                {
-                    if (rate >= 512 * 1024)
-                        consecutiveFast++;
-                    else if (rate < 128 * 1024)
-                    {
-                        target = Math.Max(2, target - 1);
-                        consecutiveFast = 0;
-                    }
-                    if (consecutiveFast >= 3)
-                    {
-                        target = Math.Min(maximum, target + 1);
-                        consecutiveFast = 0;
-                    }
-                }
-            }
-
-            public void ReportFailure(Exception error)
-            {
-                bool congested = error is TimeoutException ||
-                    (error is HttpRequestException request &&
-                     request.StatusCode.HasValue &&
-                     ((int)request.StatusCode.Value == 429 || (int)request.StatusCode.Value >= 500));
-                if (!congested) return;
-                lock (sync)
-                {
-                    target = Math.Max(2, target - 1);
-                    consecutiveFast = 0;
-                }
-            }
-
-            private void Exit()
-            {
-                lock (sync) active = Math.Max(0, active - 1);
-                permits.Release();
-            }
-
-            private sealed class DownloadLease : IDisposable
-            {
-                private AdaptiveDownloadLimiter owner;
-                public DownloadLease(AdaptiveDownloadLimiter owner) { this.owner = owner; }
-                public void Dispose() => Interlocked.Exchange(ref owner, null)?.Exit();
-            }
-        }
-
         private static readonly Lazy<OfficialResourceSnapshot> SavedSnapshot = new(() =>
         {
             // A cache with missing local catalog files cannot verify the fallback
@@ -385,8 +301,7 @@ namespace YeGuo.UI.Prototype
                     return (true, "已从本地恢复并通过官方版本核验。", catalog);
                 if (status is OfficialCacheStatus.MissingPreview or OfficialCacheStatus.Complete)
                 {
-                    var repaired = await Task.Run(() => CostumePackageProcessor.ProcessOfficialZip(
-                        archive, code, part, folder, record.UseMask), cancellationToken);
+                    var repaired = await ProcessPackageAsync(archive, code, part, folder, record.UseMask, cancellationToken);
                     if (repaired.Success && HasFile(catalog))
                     {
                         File.WriteAllText(Path.Combine(folder, "source_hash.txt"), record.Hash);
@@ -394,10 +309,7 @@ namespace YeGuo.UI.Prototype
                     }
                 }
                 progress?.Report("官方清单已确认，等待下载队列…");
-                using (await OfficialDownloadSlots.EnterAsync(cancellationToken))
-                {
-                    await DownloadAndProcessAsync(record.Url, code, part, folder, record.UseMask, record.Hash, progress, cancellationToken);
-                }
+                await DownloadAndProcessAsync(record.Url, code, part, folder, record.UseMask, record.Hash, progress, cancellationToken, priority: true);
                 return (true, "官方素材已恢复。", catalog);
             }
             catch (OperationCanceledException) { throw; }
@@ -413,66 +325,86 @@ namespace YeGuo.UI.Prototype
         private static SemaphoreSlim CostumeGate(string code) =>
             CostumeGates[(int)((uint)StringComparer.OrdinalIgnoreCase.GetHashCode(code) % (uint)CostumeGates.Length)];
 
+        private static async Task<PackageProcessResult> ProcessPackageAsync(string archive, string code, string part, string folder, bool useMask, CancellationToken token)
+        {
+            await LocalProcessingSlots.WaitAsync(token);
+            try { return await Task.Run(() => CostumePackageProcessor.ProcessOfficialZip(archive, code, part, folder, useMask), token); }
+            finally { LocalProcessingSlots.Release(); }
+        }
+
         private static async Task DownloadAndProcessAsync(string url, string code, string part, string folder,
-            bool useMask, string hash, IProgress<string> progress, CancellationToken token)
+            bool useMask, string hash, IProgress<string> progress, CancellationToken token, bool priority = false)
         {
             Directory.CreateDirectory(folder);
             string temp = Path.Combine(folder, "asset.download");
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(TimeSpan.FromSeconds(90));
-            var downloadTimer = Stopwatch.StartNew();
-            long downloadedBytes = 0;
             try
             {
-                progress?.Report("正在连接官方资源服务器…");
-                using (var response = await OfficialAssetHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token))
+                // Network admissions and local decoding use separate bounded queues.
+                // Start the timeout only after admission, not while waiting for a slot.
+                using (await OfficialDownloadSlots.EnterAsync(token, priority))
                 {
-                    response.EnsureSuccessStatusCode();
-                    await using var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, true);
-                    await using var input = await response.Content.ReadAsStreamAsync(deadline.Token);
-                    long total = response.Content.Headers.ContentLength ?? -1;
-                    long received = 0, lastReport = 0;
-                    byte[] buffer = new byte[128 * 1024];
-                    int read;
-                    while ((read = await input.ReadAsync(buffer.AsMemory(), deadline.Token)) > 0)
+                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    deadline.CancelAfter(TimeSpan.FromSeconds(90));
+                    try
                     {
-                        received += read;
-                        if (received > 128L * 1024 * 1024) throw new InvalidDataException("ZIP 超过 128 MiB 限制");
-                        await output.WriteAsync(buffer.AsMemory(0, read), deadline.Token);
-                        if (received - lastReport >= 512 * 1024 || received == total)
+                        progress?.Report("正在连接官方资源服务器…");
+                        using (var response = await OfficialAssetHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token))
                         {
-                            progress?.Report($"正在下载：{received / 1024d / 1024d:0.0} MiB" +
-                                (total > 0 ? $" ({received * 100d / total:0}%)" : ""));
-                            lastReport = received;
+                            if ((int)response.StatusCode == 429 || (int)response.StatusCode == 503)
+                            {
+                                var retry = response.Headers.RetryAfter;
+                                var wait = retry?.Delta ?? (retry?.Date - DateTimeOffset.UtcNow) ?? TimeSpan.FromSeconds(30);
+                                OfficialDownloadSlots.ReportThrottle(wait);
+                            }
+                            response.EnsureSuccessStatusCode();
+                            await using var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, true);
+                            await using var input = await response.Content.ReadAsStreamAsync(deadline.Token);
+                            long total = response.Content.Headers.ContentLength ?? -1;
+                            long received = 0, lastReport = 0;
+                            byte[] buffer = new byte[128 * 1024];
+                            int read;
+                            while (true)
+                            {
+                                try { read = await input.ReadAsync(buffer.AsMemory(), deadline.Token); }
+                                catch (IOException ex) { throw new HttpRequestException("Interrupted response stream", ex); }
+                                if (read == 0) break;
+                                received += read;
+                                if (received > 128L * 1024 * 1024) throw new InvalidDataException("ZIP 超过 128 MiB 限制");
+                                await output.WriteAsync(buffer.AsMemory(0, read), deadline.Token);
+                                if (received - lastReport >= 512 * 1024 || received == total)
+                                {
+                                    progress?.Report($"正在下载：{received / 1024d / 1024d:0.0} MiB" +
+                                        (total > 0 ? $" ({received * 100d / total:0}%)" : ""));
+                                    lastReport = received;
+                                }
+                            }
+                            if (total >= 0 && received != total) throw new HttpRequestException("Incomplete response body");
+                            await output.FlushAsync(deadline.Token);
                         }
                     }
-                    if (total >= 0 && received != total) throw new IOException("下载不完整");
-                    await output.FlushAsync(deadline.Token);
-                    downloadedBytes = received;
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    {
+                        var timeout = new TimeoutException("官方资源下载超过 90 秒");
+                        OfficialDownloadSlots.ReportFailure(timeout);
+                        throw timeout;
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException or TimeoutException or InvalidDataException)
+                    {
+                        OfficialDownloadSlots.ReportFailure(ex);
+                        throw;
+                    }
                 }
                 token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrEmpty(hash) && hash.Length == 32 &&
                     !string.Equals(ComputeMd5(temp), hash, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("下载 ZIP 与官方清单 MD5 不一致");
-                downloadTimer.Stop();
+                OfficialDownloadSlots.ReportSuccess();
                 progress?.Report("下载完成，正在解包并生成预览…");
-                var processed = await Task.Run(() => CostumePackageProcessor.ProcessOfficialZip(temp, code, part, folder, useMask), token);
+                var processed = await ProcessPackageAsync(temp, code, part, folder, useMask, token);
                 if (!processed.Success || !HasFile(Path.Combine(folder, "catalog.png")))
                     throw new InvalidDataException(processed.Message);
                 if (!string.IsNullOrEmpty(hash)) File.WriteAllText(Path.Combine(folder, "source_hash.txt"), hash);
-                OfficialDownloadSlots.ReportSuccess(downloadedBytes, downloadTimer.Elapsed);
                 progress?.Report("本地缓存写入完成。");
-            }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            {
-                var timeout = new TimeoutException("官方资源下载超过 90 秒");
-                OfficialDownloadSlots.ReportFailure(timeout);
-                throw timeout;
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or InvalidDataException)
-            {
-                OfficialDownloadSlots.ReportFailure(ex);
-                throw;
             }
             finally { try { File.Delete(temp); } catch { } }
         }
@@ -630,12 +562,12 @@ namespace YeGuo.UI.Prototype
 
                     string costumeUrl = SiteRoot + "release/res/config/" +
                         costumeHash + "_costumeConfig.json";
-                    string costumeJson = await LoadCostumeConfigAsync(http, costumeHash, cancellationToken);
+                    var configTask = LoadCostumeConfigAsync(http, costumeHash, cancellationToken);
+                    var namesTask = LoadNamesAsync(http, manifest, cancellationToken);
+                    await Task.WhenAll(configTask, namesTask);
                     cancellationToken.ThrowIfCancellationRequested();
-                    var costumes = JArray.Parse(costumeJson);
-
-                    progress?.Report("正在获取官方素材名称…");
-                    Dictionary<string, string> names = await LoadNamesAsync(http, manifest, cancellationToken);
+                    var costumes = JArray.Parse(await configTask);
+                    Dictionary<string, string> names = await namesTask;
                     progress?.Report("官方名称同步：" + names.Count + " 条（propConfig 优先，保留已有名称）");
                     var renderMeta = new JObject();
                     var indexItems = new JArray();
@@ -727,8 +659,10 @@ namespace YeGuo.UI.Prototype
                 string previewMigrationMarker = UserResourceDataFile("official_preview_migration_v2.ok");
                 if (!File.Exists(previewMigrationMarker))
                 {
-                    result.RepairedPreviews = RepairIncrementalPreviews(
-                        snapshot.Records, progress, cancellationToken, out bool migrationComplete);
+                    bool migrationComplete = true;
+                    if (Directory.EnumerateFileSystemEntries(ResourcePaths.CostumeCache).Any())
+                        result.RepairedPreviews = RepairIncrementalPreviews(
+                            snapshot.Records, progress, cancellationToken, out migrationComplete);
                     if (migrationComplete)
                         File.WriteAllText(previewMigrationMarker, DateTime.UtcNow.ToString("O"));
                     else
@@ -798,7 +732,7 @@ namespace YeGuo.UI.Prototype
                     result.Message = incrementalAudit
                         ? $"增量审计完成：新增核验 {resources.Length} 件；全库完整 {complete} · 缺少 ZIP {missing} · 版本不同 {outdated} · 缺预览 {preview} · 无官方地址 {unavailable} · 玩家覆盖 {overrides} · 检查失败 {failed}。"
                         : $"官方检查完成：完整 {complete} · 缺少 ZIP {missing} · 版本不同 {outdated} · 缺预览 {preview} · 无官方地址 {unavailable} · 玩家覆盖 {overrides} · 检查失败 {failed}。尚未下载资源。";
-                    File.WriteAllText(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
+                    AtomicTextFile.Write(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
                     {
                         manifest = manifestName,
                         checkedAt = DateTime.UtcNow,
@@ -821,84 +755,153 @@ namespace YeGuo.UI.Prototype
                 int completed = 0, newCount = 0, updatedCount = 0, skippedCount = 0,
                     unavailableCount = 0, failedCount = 0, repairedCount = 0;
                 var reportLock = new object();
-                progress?.Report($"开始补齐：共 {resources.Length} 件独立素材；下载并发会根据服务器响应在 2–8 路间调整，已完整的缓存会跳过。");
+                var failures = new ConcurrentDictionary<string, (OfficialCostumeRecord Item, ResourceFailure Failure, int Attempts)>(StringComparer.OrdinalIgnoreCase);
+                int recovered = 0, retryAttempts = 0;
+                var downloadClock = Stopwatch.StartNew();
+                var recentDownloadCompletions = new Queue<double>();
+                progress?.Report($"开始补齐：共 {resources.Length} 件独立素材；初始 {InitialDownloadConcurrency} 路，最高 {MaxDownloadConcurrency} 路，每秒最多 40 次请求；遇限流自动降速，已有缓存跳过。");
                 counts?.Report((0, resources.Length, "正在检查本地缓存…"));
-                await Parallel.ForEachAsync(resources,
-                    new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = cancellationToken },
-                    async (item, token) =>
+                async ValueTask ProcessItem(OfficialCostumeRecord item, CancellationToken token, int round)
+                {
+                    bool succeeded = false, downloadedThisItem = false;
+                    string part = item.Part;
+                    string code = item.Code;
+                    string url = item.Url;
+                    string hash = item.Hash;
+                    string folder = Path.Combine(ResourcePaths.CostumeCache, code);
+                    string hashFile = Path.Combine(folder, "source_hash.txt");
+                    var gate = CostumeGate(code);
+                    await gate.WaitAsync(token);
+                    try
                     {
-                        string part = item.Part;
-                        string code = item.Code;
-                        string url = item.Url;
-                        string hash = item.Hash;
-                        string folder = Path.Combine(ResourcePaths.CostumeCache, code);
-                        string hashFile = Path.Combine(folder, "source_hash.txt");
-                        var gate = CostumeGate(code);
-                        await gate.WaitAsync(token);
-                        try
+                        if (item.Downloadable && !Directory.Exists(folder))
+                            ResourcePaths.TryRestoreLegacyCostume(code);
+                        string existingAsset = item.Downloadable
+                            ? ResourcePaths.FindCostumeFile(code, "asset.zip") : null;
+                        var status = OfficialResourceSnapshot.Inspect(item, folder, existingAsset);
+                        if (status is OfficialCacheStatus.Complete or OfficialCacheStatus.PlayerOverride)
                         {
-                            if (item.Downloadable && !Directory.Exists(folder))
-                                ResourcePaths.TryRestoreLegacyCostume(code);
-                            string existingAsset = item.Downloadable
-                                ? ResourcePaths.FindCostumeFile(code, "asset.zip") : null;
-                            var status = OfficialResourceSnapshot.Inspect(item, folder, existingAsset);
-                            if (status is OfficialCacheStatus.Complete or OfficialCacheStatus.PlayerOverride)
+                            Interlocked.Increment(ref skippedCount);
+                            succeeded = true;
+                            return;
+                        }
+                        if (status == OfficialCacheStatus.NoOnlineResource)
+                        {
+                            Interlocked.Increment(ref unavailableCount);
+                            succeeded = true;
+                            return;
+                        }
+
+                        if (status == OfficialCacheStatus.MissingPreview)
+                        {
+                            var repaired = await ProcessPackageAsync(existingAsset, code, part, folder, item.UseMask, token);
+                            if (repaired.Success && HasFile(Path.Combine(folder, "catalog.png")))
                             {
-                                Interlocked.Increment(ref skippedCount);
+                                File.WriteAllText(hashFile, hash);
+                                Interlocked.Increment(ref repairedCount);
+                                succeeded = true;
                                 return;
                             }
-                            if (status == OfficialCacheStatus.NoOnlineResource)
-                            {
-                                Interlocked.Increment(ref unavailableCount);
-                                return;
-                            }
+                        }
 
-                            if (status == OfficialCacheStatus.MissingPreview)
+                        if (Volatile.Read(ref completed) < 5)
+                            progress?.Report("正在下载 " + code + "…");
+                        await DownloadAndProcessAsync(url, code, part, folder, item.UseMask, hash, null, token);
+                        if (existingAsset == null) Interlocked.Increment(ref newCount);
+                        else Interlocked.Increment(ref updatedCount);
+                        downloadedThisItem = true;
+                        succeeded = true;
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                    catch (Exception ex)
+                    {
+                        var failure = ResourceRetryPolicy.Classify(ex);
+                        if (failures.TryAdd(code, (item, failure, 1 + round)))
+                            Interlocked.Increment(ref failedCount);
+                        else
+                            failures[code] = (item, failure, 1 + round);
+                        int failedCountNow = Volatile.Read(ref failedCount);
+                        if (failedCountNow <= 10 || failedCountNow % 100 == 0)
+                            progress?.Report($"下载/修复失败：{code} · {failure.Kind} {failure.HttpStatus}");
+                    }
+                    finally
+                    {
+                        if (succeeded && failures.TryRemove(code, out _))
+                        {
+                            Interlocked.Decrement(ref failedCount);
+                            Interlocked.Increment(ref recovered);
+                        }
+                        gate.Release();
+                        if (round > 0)
+                        {
+                            int attempted = Interlocked.Increment(ref retryAttempts);
+                            if (attempted % 10 == 0)
+                                counts?.Report((resources.Length, resources.Length, $"正在重试第 {round} 轮 · 已恢复 {Volatile.Read(ref recovered)} · 待处理失败 {Volatile.Read(ref failedCount)}"));
+                        }
+                        else lock (reportLock)
+                        {
+                            int done = ++completed;
+                            double seconds = downloadClock.Elapsed.TotalSeconds;
+                            if (downloadedThisItem) recentDownloadCompletions.Enqueue(seconds);
+                            while (recentDownloadCompletions.Count > 0 && recentDownloadCompletions.Peek() <= seconds - 10.0)
+                                recentDownloadCompletions.Dequeue();
+                            if (done <= 5 || done % 10 == 0 || done == resources.Length ||
+                                DateTime.UtcNow - lastCountReport >= TimeSpan.FromSeconds(1))
                             {
-                                var repaired = CostumePackageProcessor.ProcessOfficialZip(
-                                    existingAsset, code, part, folder, item.UseMask);
-                                if (repaired.Success && HasFile(Path.Combine(folder, "catalog.png")))
-                                {
-                                    File.WriteAllText(hashFile, hash);
-                                    Interlocked.Increment(ref repairedCount);
-                                    return;
-                                }
+                                lastCountReport = DateTime.UtcNow;
+                                double rate = recentDownloadCompletions.Count / Math.Max(1.0, Math.Min(10.0, seconds));
+                                string status = $"已处理 {done}/{resources.Length} · 新增 {newCount} · 更新 {updatedCount} · 已有 {skippedCount} · 修复 {repairedCount} · 无地址 {unavailableCount} · 失败 {failedCount} · 最近10秒 {rate:0.0} 件/秒";
+                                counts?.Report((done, resources.Length, status));
+                                if (done <= 5 || done % 100 == 0 || done == resources.Length)
+                                    progress?.Report(status);
                             }
+                        }
+                    }
+                }
 
-                            if (Volatile.Read(ref completed) < 5)
-                                progress?.Report("正在下载 " + code + "…");
-                            using (await OfficialDownloadSlots.EnterAsync(token))
-                            {
-                                await DownloadAndProcessAsync(url, code, part, folder, item.UseMask, hash, null, token);
-                            }
-                            if (existingAsset == null) Interlocked.Increment(ref newCount);
-                            else Interlocked.Increment(ref updatedCount);
-                        }
-                        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                        catch (Exception ex)
+                await Parallel.ForEachAsync(resources,
+                    new ParallelOptions { MaxDegreeOfParallelism = BulkWorkerCount, CancellationToken = cancellationToken },
+                    (item, token) => ProcessItem(item, token, 0));
+                for (int round = 1; round <= ResourceRetryPolicy.MaxRetryRounds; round++)
+                {
+                    var pending = failures.Values.Where(x => x.Failure.Retryable).Select(x => x.Item).ToArray();
+                    if (pending.Length == 0) break;
+                    var delay = ResourceRetryPolicy.DelayForRound(round);
+                    string message = $"第 {round} 轮有限重试：{pending.Length} 件临时失败，等待约 {delay.TotalSeconds:0} 秒后低并发补齐。";
+
+                    progress?.Report(message);
+                    counts?.Report((resources.Length, resources.Length, message));
+                    await Task.Delay(delay, cancellationToken);
+                    await Parallel.ForEachAsync(pending,
+                        new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = cancellationToken },
+                        (item, token) => ProcessItem(item, token, round));
+                }
+
+                // Save only sanitized reason codes; no URLs, exception text or local paths.
+                try
+                {
+                    string path = Path.Combine(ResourcePaths.Root, "resource_failures.json");
+                    string temp = path + ".tmp";
+                    try
+                    {
+                        File.WriteAllText(temp, JsonConvert.SerializeObject(new
                         {
-                            int failedCountNow = Interlocked.Increment(ref failedCount);
-                            if (failedCountNow <= 10 || failedCountNow % 100 == 0)
-                                progress?.Report($"下载/修复失败：{code} · {ex.Message}");
-                        }
-                        finally
-                        {
-                            gate.Release();
-                            lock (reportLock)
+                            manifest = manifestName, checkedAt = DateTime.UtcNow,
+                            retryAttempts, recovered,
+                            failures = failures.Values.OrderBy(x => x.Item.Code).Select(x => new
                             {
-                                int done = ++completed;
-                                if (done <= 5 || done % 10 == 0 || done == resources.Length ||
-                                    DateTime.UtcNow - lastCountReport >= TimeSpan.FromSeconds(1))
-                                {
-                                    lastCountReport = DateTime.UtcNow;
-                                    string status = $"已处理 {done}/{resources.Length} · 新增 {newCount} · 更新 {updatedCount} · 已有 {skippedCount} · 修复 {repairedCount} · 无地址 {unavailableCount} · 失败 {failedCount}";
-                                    counts?.Report((done, resources.Length, status));
-                                    if (done <= 5 || done % 100 == 0 || done == resources.Length)
-                                        progress?.Report(status);
-                                }
-                            }
-                        }
-                    });
+                                code = x.Item.Code, reason = x.Failure.Kind,
+                                httpStatus = x.Failure.HttpStatus, retryable = x.Failure.Retryable, attempts = x.Attempts
+                            }).ToArray()
+                        }, Formatting.Indented));
+                        File.Move(temp, path, true);
+                    }
+                    finally { try { File.Delete(temp); } catch { } }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    progress?.Report("未能保存本地失败摘要。");
+                }
 
                 result.Downloaded = newCount;
                 result.Updated = updatedCount;
@@ -909,7 +912,7 @@ namespace YeGuo.UI.Prototype
                 result.Message = "更新完成：新增 " + result.Downloaded + "，更新 " +
                     result.Updated + "，已有/玩家覆盖 " + result.Skipped + "，无在线资源 " +
                     result.Unavailable + "，修复旧预览 " + result.RepairedPreviews +
-                    "，同步名称 " + result.NameCount + " 条，失败 " + result.Failed + "。";
+                    "，同步名称 " + result.NameCount + " 条，重试恢复 " + recovered + "，失败 " + result.Failed + "。";
                 if (incrementalAudit)
                 {
                     int deltaComplete = 0, deltaMissing = 0, deltaOutdated = 0, deltaPreview = 0,
@@ -950,7 +953,7 @@ namespace YeGuo.UI.Prototype
                     int overrides = (previousAuditState.Value<int?>("overrides") ?? 0) + deltaOverrides;
                     int failed = (previousAuditState.Value<int?>("failed") ?? 0) + deltaFailed + failedCount;
                     if (missing + outdated + preview > 0) failed = Math.Max(1, failed);
-                    File.WriteAllText(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
+                    AtomicTextFile.Write(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
                     {
                         manifest = manifestName,
                         checkedAt = DateTime.UtcNow,
@@ -966,12 +969,13 @@ namespace YeGuo.UI.Prototype
                         checkOnly = false,
                         fullAudit = true,
                         downloaded = result.Downloaded,
-                        updated = result.Updated
+                        updated = result.Updated,
+                        retryAttempts, recovered
                     }, Formatting.Indented));
                 }
                 else
                 {
-                    File.WriteAllText(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
+                    AtomicTextFile.Write(ResourcePaths.StateFile, JsonConvert.SerializeObject(new
                     {
                         manifest = manifestName,
                         checkedAt = DateTime.UtcNow,
@@ -981,7 +985,8 @@ namespace YeGuo.UI.Prototype
                         fullAudit = true,
                         downloaded = result.Downloaded,
                         updated = result.Updated,
-                        failed = result.Failed
+                        failed = result.Failed,
+                        retryAttempts, recovered
                     }, Formatting.Indented));
                 }
                 return result;
@@ -1320,10 +1325,10 @@ namespace YeGuo.UI.Prototype
             string indexTemp = indexTarget + ".updating";
             File.WriteAllText(indexTemp, index.ToString(Formatting.Indented));
             File.Move(indexTemp, indexTarget, true);
-            File.WriteAllText(Path.Combine(ResourcePaths.Data, "costume_render_meta.json"),
+            AtomicTextFile.Write(Path.Combine(ResourcePaths.Data, "costume_render_meta.json"),
                 meta.ToString(Formatting.Indented));
             if (names.Count > 0)
-                File.WriteAllText(Path.Combine(ResourcePaths.Data, "costume_names.json"),
+                AtomicTextFile.Write(Path.Combine(ResourcePaths.Data, "costume_names.json"),
                     JsonConvert.SerializeObject(names, Formatting.Indented));
         }
     }

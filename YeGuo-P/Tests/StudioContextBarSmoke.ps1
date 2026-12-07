@@ -1,6 +1,8 @@
 param(
     [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
-    [string]$LibreSpriteRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'YeGuo-LibreSprite')
+    [string]$LibreSpriteRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'LibreSprite'),
+    [string]$ManagedOutput = (Join-Path $ProjectRoot 'bin/Compile/Release/net10.0'),
+    [string]$NativeOutput = (Join-Path $ProjectRoot 'artifacts/libresprite-public-release/cmake-release/bin')
 )
 $ErrorActionPreference = 'Stop'
 function Require([bool]$condition, [string]$message) {
@@ -12,9 +14,14 @@ $ns.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
 $bar = $xml.SelectSingleNode("//*[@x:Name='StudioToolOptionsBar']", $ns)
 Require ($null -ne $bar) 'LibreSprite ContextBar exists'
 $engine = [IO.File]::ReadAllText((Join-Path $LibreSpriteRoot 'src\app\yeguo_bridge.h'))
-$hostBridge = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Tools\LibreSprite\YeGuoBridge.h'))
-Require ([string]::Equals($engine, $hostBridge, [StringComparison]::Ordinal)) 'original/native bridge in sync'
-$sync = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioDrawingOptions.cs'))
+$mirrorPath = Join-Path $ProjectRoot 'Tools/LibreSprite/YeGuoBridge.h'
+if (Test-Path -LiteralPath $mirrorPath) {
+    $hostBridge = [IO.File]::ReadAllText($mirrorPath)
+    Require ([string]::Equals($engine, $hostBridge, [StringComparison]::Ordinal)) 'original/native bridge in sync'
+} else {
+    Write-Output 'SKIP: duplicate development bridge header is intentionally absent from the source-review snapshot; canonical native header is checked below.'
+}
+$sync = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioDrawingOptions.cs'))
 $settings = @{
     'StudioEyeChannel'='eye-channel'
     'StudioEyeSample'='eye-sample'
@@ -43,17 +50,17 @@ foreach($name in @('StudioEyedropperOptions','StudioSelectionOptions','StudioBru
     Require ($null -ne $node) "context group $name belongs to one toolbar"
     Require ($sync.Contains($name + '.IsVisible')) "$name tracks active native tool"
 }
-$workspace = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioWorkspace.cs'))
-$menuCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioProperties.cs'))
-Require ($sync.Contains('StudioBrushSizeLabel.IsVisible = brushSizeAvailable')) 'central ContextBar owner keeps brush label with numeric control'
-Require ($sync.Contains('StudioBrushSizeControls.IsVisible = brushSizeAvailable;')) 'brush size container hides independently from native ink opacity'
+$workspace = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioWorkspace.cs'))
+$menuCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioProperties.cs'))
+Require ($sync.Contains('StudioBrushSizeLabel.IsVisible = state.BrushSizeAvailable')) 'central ContextBar owner keeps brush label with numeric control'
+Require ($sync.Contains('StudioBrushSizeControls.IsVisible = state.BrushSizeAvailable;')) 'brush size container hides independently from native ink opacity'
 Require ($sync.Contains('or "filled_rectangle" or "ellipse" or "filled_ellipse"')) 'native brush-shape options visible on filled shape tools'
 Require ($menuCode.Contains('StudioInkIconButton.ContextMenu=Make("ink")')) 'clicking original Ink icon opens real native menu'
 Require ($sync.Contains('StudioBrushShapeButton_Click')) 'original brush glyph opens clickable three-shape picker'
 Require ($sync.Contains('Placement = PlacementMode.BottomEdgeAlignedLeft')) 'shape popup opens directly under its toolbar button'
 Require (-not $sync.Contains('MenuItemToggleType.Radio')) 'submenu no longer shows default grey radio bubbles'
-Require ($sync.Contains('IsVisible = _studioBrushPattern == pattern')) 'selected pattern uses explicit right-side check mark'
-Require ($sync.Contains('IsVisible = StudioBrushShape.SelectedIndex == shape') -and $sync.Contains('IsVisible = _studioBrushPattern == pattern')) 'brush and pattern selected rows display explicit marks'
+Require ($sync.Contains('IsVisible = _studioUiState.BrushPattern == pattern')) 'selected pattern uses explicit right-side check mark'
+Require ($sync.Contains('IsVisible = StudioBrushShape.SelectedIndex == shape') -and $sync.Contains('IsVisible = _studioUiState.BrushPattern == pattern')) 'brush and pattern selected rows display explicit marks'
 Require ($sync.Contains('Avalonia.Automation.AutomationProperties.SetName(item, names[shape])')) 'brush item names remain accessible after custom icon and label layout'
 Add-Type -AssemblyName System.Drawing
 foreach ($glyph in @('brush_circle','brush_square','brush_line')) {
@@ -68,14 +75,14 @@ foreach ($glyph in @('brush_circle','brush_square','brush_line')) {
 }
 Require ($sync.Contains('StudioBrushShape.SelectedIndex = selectedShape')) 'brush picker changes the native-backed selector through one command path'
 Require ($sync.Contains('nativeSettings.GetProperty("brush-pattern")')) 'brush popup selection synchronized with original LibreSprite pattern preference'
-Require ($sync.Contains('IsVisible = _studioBrushPattern == pattern')) 'image-brush pattern menu shows native selected state'
+Require ($sync.Contains('IsVisible = _studioUiState.BrushPattern == pattern')) 'image-brush pattern menu shows native selected state'
 Require ($sync.Contains('brush-pattern=')) 'pattern menu sends the original native settings command'
 Require ($sync.Contains('var patterns = new[]') -and $sync.Contains('for (int pattern = 0; pattern < patterns.Length; pattern++)')) 'all three original image brush pattern options are constructed'
 Require ($engine.Contains('key=="brush-pattern"')) 'native engine supports image brush pattern setting'
-$workspace = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioWorkspace.cs'))
-Require ($sync.Contains('StudioBrushControls.IsVisible = brushSizeAvailable;')) 'native brush size group never hides separate Ink opacity'
+$workspace = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioWorkspace.cs'))
+Require ($sync.Contains('StudioBrushControls.IsVisible = state.BrushSizeAvailable;')) 'native brush size group never hides separate Ink opacity'
 Require ($sync.Contains('StudioInkMoreButton.IsVisible = false;')) 'the redundant second Ink menu button is not shown'
-Require ($sync.Contains('bool hasAngledBrush = brushTypeAvailable')) 'angle only appears for native opacity-capable non-floodfill brush tools'
+Require ($sync.Contains('state.AngledBrushVisible = state.BrushTypeAvailable && !imageBrush')) 'angle only appears for native opacity-capable non-floodfill brush tools'
 $sizeGroup = $bar.SelectSingleNode(".//*[@x:Name='StudioBrushSizeControls']", $ns)
 $opacityGroup = $bar.SelectSingleNode(".//*[@x:Name='StudioOpacityControls']", $ns)
 Require ($null -ne $sizeGroup -and $null -ne $opacityGroup) 'size and opacity each have their own independent group'
@@ -105,16 +112,16 @@ Require (-not $workspace.Contains('switch (active)')) 'no duplicate per-tool vis
 Require (-not $workspace.Contains('StudioBrushControls.IsVisible')) 'ContextBar visibility has one owner, not two competing updates'
 Require ($sync.Contains('bool supportsOpacity = isPaint || isEffect')) 'brush opacity and size derive from original paint/effect categories'
 Require ($sync.Contains('bool isFreehand = tool is')) 'pixel-perfect visibility comes from freehand + opacity tool properties'
-Require ($sync.Contains('StudioPixelPerfect.IsVisible = isFreehand && supportsOpacity')) 'freehand options do not leak into hand, zoom and selection tools'
-Require ($sync.Contains('StudioTransformOptions.IsVisible = root.GetProperty("selection").GetBoolean()')) 'transform controls only appear with a real selection'
-Require ($sync.Contains('StudioFillOptions.IsVisible = isFlood')) 'bucket and magic wand share original floodfill controls'
-Require ($sync.Contains('StudioSymmetryEnabled.IsVisible = symmetryCapable && symmetryEnabled')) 'native ContextBar hides symmetry until enabled'
-Require ($sync.Contains('StudioSymmetryOptions.IsVisible = symmetryCapable && symmetryEnabled')) 'symmetry options do not clutter unrelated tools'
-$settingCatalog = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'StudioSettingCatalog.cs'))
+Require ($sync.Contains('state.PixelPerfectVisible = isFreehand && supportsOpacity')) 'freehand options do not leak into hand, zoom and selection tools'
+Require ($sync.Contains('state.MovingPixels = root.TryGetProperty("movingPixels"') -and $sync.Contains('StudioTransformOptions.IsVisible = state.MovingPixels')) 'transform controls follow the native moving-pixels state'
+Require ($sync.Contains('state.FloodOptionsVisible = isFlood')) 'bucket and magic wand share original floodfill controls'
+Require ($sync.Contains('StudioSymmetryEnabled.IsVisible = state.SymmetryCapable && state.SymmetryEnabled')) 'native ContextBar hides symmetry until enabled'
+Require ($sync.Contains('StudioSymmetryOptions.IsVisible = state.SymmetryCapable && state.SymmetryEnabled')) 'symmetry options do not clutter unrelated tools'
+$settingCatalog = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioSettingCatalog.cs'))
 Require ($settingCatalog.Contains('"symmetry-enabled"')) 'inspector still offers enabling and disabling symmetry'
 Require ($sync.Contains('StudioContextSetting_Changed')) 'native choice settings handler'
 Require ($sync.Contains('StudioContextToggle_Click')) 'native toggle settings handler'
 Require ($sync.Contains('StudioContextNumber_Changed')) 'native numeric settings handler'
 Require ($sync.Contains('StudioCommandAsync("setting"')) 'all settings use native bridge command'
-Require (Test-Path (Join-Path $ProjectRoot 'bin\Release\net10.0\YeGuo.UI.Prototype.exe')) 'Release compiled'
+Require (Test-Path (Join-Path $ManagedOutput 'YeGuo.P.exe')) 'Release compiled'
 Write-Output "PASS: 12 native ContextBar fields, source/host command parity, tool-specific visibility and Release output."

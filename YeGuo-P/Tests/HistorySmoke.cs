@@ -100,6 +100,115 @@ static void VerifyShareBlueprint()
 VerifyShareBlueprint();
 if (args.Contains("--blueprint-only")) return;
 
+// Regression for arbitrarily sized garment-like PNG names and reference imports.
+static void VerifyFreeImageImport()
+{
+    string dir = Path.Combine(Path.GetTempPath(), "yeguo-image-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(dir);
+    try {
+        string source = Path.Combine(dir, "f_clot123.png");
+        using var bitmap = new SKBitmap(100, 500);
+        bitmap.Erase(new SKColor(31, 65, 123, 255));
+        bitmap.SetPixel(0, 0, SKColors.Transparent);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(source, png.ToArray());
+        var ordinary = StudioAssetImporter.Prepare(source, dir);
+        Check(!ordinary.IsTemplate && File.ReadAllBytes(ordinary.Path).SequenceEqual(png.ToArray()), "100x500 garment-named PNG remains a lossless ordinary image");
+        var classified = StudioAssetImporter.Prepare(source, dir, "Upper", "clot", 2);
+        Check(!classified.IsTemplate, "non-atlas catalog image stays editable without mapping");
+        using var jpg = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+        string jpeg = Path.Combine(dir, "test.jpg"); File.WriteAllBytes(jpeg, jpg.ToArray());
+        var converted = StudioAssetImporter.Prepare(jpeg, dir);
+        using var decoded = SKBitmap.Decode(converted.Path);
+        Check(!converted.IsTemplate && decoded.Width == 100 && decoded.Height == 500, "JPEG opens as original-size PNG");
+        var reference = StudioAssetImporter.PrepareReference(source, dir, 2);
+        byte[] bytes = File.ReadAllBytes(reference.Path);
+        Check(BitConverter.ToUInt16(bytes, 4) == 0xA5E0 && BitConverter.ToUInt16(bytes, 8) == 100 &&
+            BitConverter.ToUInt16(bytes, 10) == 500 && BitConverter.ToUInt16(bytes, 134) == 3, "reference uses exact canvas with 3 chunks");
+        int layers = 0, cels = 0;
+        for (int at = 144; at < bytes.Length;) {
+            int len = BitConverter.ToInt32(bytes, at);
+            ushort type = BitConverter.ToUInt16(bytes, at + 4);
+            byte[] body = bytes.AsSpan(at + 6, len - 6).ToArray();
+            if (type == 0x2004) {
+                Check(BitConverter.ToUInt16(body, 0) == (layers == 0 ? 1 : 3), "locked reference and editable paint layer");
+                layers++;
+            } else if (type == 0x2005) {
+                Check(BitConverter.ToUInt16(body, 0) == 0, "pixels on bottom reference");
+                using var pixels = StudioActorPose.DecodeCel(body);
+                Check(pixels.Pixels.SequenceEqual(bitmap.Pixels), "reference preserves exact pixels and transparency");
+                cels++;
+            }
+            at += len;
+        }
+        Check(layers == 2 && cels == 1 && !reference.IsTemplate && !File.Exists(Path.ChangeExtension(reference.Path, ".yeguo.json")), "independent base image with ordinary drawing layer");
+        Console.WriteLine("PASS: 100x500 garment PNG, classified fallback, JPEG and locked reference layers");
+    } finally { Directory.Delete(dir, true); }
+}
+static void VerifyImportPerformance()
+{
+    string temp = Path.Combine(Path.GetTempPath(), "yeguo-import-perf-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(temp);
+    try {
+        using var bmp = new SKBitmap(240, 250);
+        var random = new Random(46);
+        for (int y = 0; y < bmp.Height; y++) for (int x = 0; x < bmp.Width; x++)
+            bmp.SetPixel(x, y, new SKColor((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+        var old = new byte[bmp.Width * bmp.Height * 4];
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int iteration = 0; iteration < 16; iteration++)
+            for (int y = 0; y < bmp.Height; y++) for (int x = 0; x < bmp.Width; x++) {
+                var c = bmp.GetPixel(x, y); int i = (y * bmp.Width + x) * 4;
+                old[i] = c.Red; old[i + 1] = c.Green; old[i + 2] = c.Blue; old[i + 3] = c.Alpha;
+            }
+        double oldMs = watch.Elapsed.TotalMilliseconds;
+        byte[] bulk = Array.Empty<byte>(); watch.Restart();
+        for (int i = 0; i < 16; i++) bulk = StudioActorPose.ReadRgba(bmp);
+        double bulkMs = watch.Elapsed.TotalMilliseconds;
+        Check(old.SequenceEqual(bulk), "bulk extraction preserves RGBA including translucent pixels");
+        byte[] header = new byte[20]; BitConverter.GetBytes((ushort)2).CopyTo(header, 7);
+        using var decoded = StudioActorPose.DecodeCel(StudioActorPose.EncodeCel(header, bmp));
+        using var expectedDecode = new SKBitmap(bmp.Width, bmp.Height);
+        for (int y = 0; y < bmp.Height; y++) for (int x = 0; x < bmp.Width; x++) {
+            int i = (y * bmp.Width + x) * 4; expectedDecode.SetPixel(x,y,new SKColor(old[i],old[i+1],old[i+2],old[i+3]));
+        }
+        Check(decoded.Pixels.SequenceEqual(expectedDecode.Pixels), "bulk cel decode matches old pixel conversion");
+        Console.WriteLine($"PASS: exact pixel transfer; old {oldMs:F1} ms; bulk {bulkMs:F1} ms (16 canvases)");
+        string root = Directory.GetCurrentDirectory();
+        // Local packaged reference fixture; no live resources or user projects.
+        foreach (string rel in new[] { "Assets/ActorBase", "Assets/ActorDirections", "Assets/ActionPoseReference", "Tools/PicaTemplate/output" }) {
+            string dst = Path.Combine(temp, rel); Directory.CreateDirectory(dst);
+            foreach (string file in Directory.GetFiles(Path.Combine(root, rel)))
+                File.Copy(file, Path.Combine(dst, Path.GetFileName(file)));
+        }
+        Directory.CreateDirectory(Path.Combine(temp,"data"));
+        File.WriteAllText(Path.Combine(temp,"data","h5_costume_index.json"), "{}");
+        Environment.SetEnvironmentVariable("YEGUO_ASSET_ROOT",temp);
+        using var atlas = new SKBitmap(700,840);
+        atlas.Erase(SKColors.Transparent);
+        for (int row = 0; row < 14; row++)
+            for (int x = 10; x < 680; x += 40)
+                for (int y = row * 60 + 20; y < row * 60 + 35; y++)
+                    atlas.SetPixel(x,y, new SKColor(190,120,80,255));
+        string png = Path.Combine(temp,"f_cset999.png");
+        using (var image = SKImage.FromBitmap(atlas))
+        using (var encoded = image.Encode(SKEncodedImageFormat.Png,100)) File.WriteAllBytes(png,encoded.ToArray());
+        byte[] original = File.ReadAllBytes(png);
+        watch.Restart();
+        var imported = StudioAssetImporter.Prepare(png,temp,"Synthetic", "cset", 2);
+        double importMs = watch.Elapsed.TotalMilliseconds;
+        Check(imported.IsTemplate && original.SequenceEqual(File.ReadAllBytes(png)), "classified import keeps original");
+        using var meta = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(imported.Path, ".yeguo.json")));
+        Check(meta.RootElement.GetProperty("poseFrames").GetArrayLength() == 36 &&
+            meta.RootElement.GetProperty("actorPoseReferenceVersion").GetInt32() == 1, "all 36 action frames and references generated");
+        Check(BitConverter.ToUInt16(File.ReadAllBytes(imported.Path),6)==37, "37 editable frames");
+        Console.WriteLine($"PASS: complete synthetic costume import (37 frames) {importMs:F1} ms");
+    } finally { Directory.Delete(temp,true); }
+}
+if (args.Contains("--import-performance")) { VerifyImportPerformance(); return; }
+if (args.Contains("--free-image-import")) { VerifyFreeImageImport(); return; }
+VerifyFreeImageImport();
 VerifyPortableStartup();
 static void VerifyPortablePaths()
 {

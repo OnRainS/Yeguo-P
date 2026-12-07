@@ -108,8 +108,6 @@ public partial class MainWindow
         if (compactWidth != _studioUiState.CompactWidth) {
             _studioUiState.CompactWidth = compactWidth;
             if (_studioUiState.StudioMode) {
-                AppHeaderRows.ColumnDefinitions[0].Width = new GridLength(compactWidth ? 136 : 160);
-                StudioWindowCaption.IsVisible = false;
                 StudioToolName.MinWidth = compactWidth ? 64 : 72;
                 StudioBrushSize.Width = compactWidth ? 72 : 88;
                 StudioInkOpacity.Width = compactWidth ? 72 : 88;

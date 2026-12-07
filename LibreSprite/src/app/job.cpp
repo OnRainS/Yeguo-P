@@ -125,8 +125,16 @@ void Job::jobProgress(double f)
     base::scoped_lock hold(*m_mutex);
     m_last_progress = f;
   }
-  if (!m_yeguoProgressId.empty())
-    update_yeguo_progress(m_yeguoProgressId, m_jobName, f, "running");
+  // The loader reports progress per chunk and per compressed input block.
+  // Keep the value current in memory but publish at most ten times per second.
+  // begin_yeguo_progress() and done() still publish terminal states immediately.
+  if (!m_yeguoProgressId.empty()) {
+    const auto now = std::chrono::steady_clock::now();
+    if (now - m_yeguoLastProgressWrite >= std::chrono::milliseconds(kMonitoringPeriod)) {
+      m_yeguoLastProgressWrite = now;
+      update_yeguo_progress(m_yeguoProgressId, m_jobName, f, "running");
+    }
+  }
 }
 
 bool Job::isCanceled()

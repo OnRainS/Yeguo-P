@@ -43,7 +43,7 @@ $build = Join-Path $projectRoot "artifacts\libresprite-public-release"
 & (Join-Path $projectRoot "Tools\LibreSprite\PublicBuild\configure.ps1") -NativeSource $nativeRoot -VcpkgRoot $vcpkgRoot -RegistryPorts $registryPorts -BuildDirectory $build
 ~~~
 
-Set VCPKG_ROOT to your vcpkg installation directory before running the command. This procedure is not yet independently reproduced.
+Set VCPKG_ROOT to your vcpkg installation directory before running the command. R20 was rebuilt from a fresh source extraction in a separate build directory on the same Windows host, using pinned third-party download and binary caches. A cold-cache rebuild on a separate clean Windows installation remains outstanding.
 
 The build uses the x64-windows-release overlay triplet. Only Release dynamic
 libraries are built. WebP support and optional PkgConfig discovery are disabled
