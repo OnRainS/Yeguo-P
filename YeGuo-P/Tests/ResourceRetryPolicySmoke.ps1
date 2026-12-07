@@ -33,13 +33,16 @@ foreach (int status in new[] { 408,429,500,502,503,504 })
 Check(ResourceRetryPolicy.Classify(new TimeoutException()).Retryable, "timeout");
 Check(ResourceRetryPolicy.Classify(new HttpRequestException()).Retryable, "transport");
 Check(!ResourceRetryPolicy.Classify(new IOException()).Retryable, "local IO");
-Check(!ResourceRetryPolicy.Classify(new InvalidDataException()).Retryable, "invalid data");
-Check(ResourceRetryPolicy.MaxRetryRounds == 2, "two retry rounds");
+Check(ResourceRetryPolicy.Classify(new ResourceIntegrityException("digest mismatch")).Retryable, "resource integrity mismatch");
+Check(!ResourceRetryPolicy.Classify(new InvalidDataException()).Retryable, "invalid package data");
+Check(ResourceRetryPolicy.MaxRetryRounds == 3, "three automatic retry rounds");
 for (int i=0;i<20;i++)
 {
     var first=ResourceRetryPolicy.DelayForRound(1).TotalSeconds;
     var second=ResourceRetryPolicy.DelayForRound(2).TotalSeconds;
-    if (first < 10 || first > 20 || second < 20 || second > 40) throw new Exception("jitter bounds");
+    var third=ResourceRetryPolicy.DelayForRound(3).TotalSeconds;
+    if (first < 10 || first > 20 || second < 20 || second > 40 || third < 40 || third > 60)
+        throw new Exception("jitter bounds");
 }
 Check(true, "jitter bounds");
 var limiter = new AdaptiveDownloadLimiter(8,24);
@@ -51,6 +54,9 @@ foreach (int target in new[] { 12,18,24 })
 }
 for (int i = 0; i < 32 * 20; i++) limiter.ReportSuccess();
 Check(limiter.CurrentTarget == 24 && AdaptiveDownloadLimiter.PacingIntervalMs(24) == 25, "ramp to 24, never exceed 40 starts/sec");
+var integrityCongestion = new AdaptiveDownloadLimiter(12,12);
+integrityCongestion.ReportFailure(new ResourceIntegrityException("digest mismatch"));
+Check(integrityCongestion.CurrentTarget == 11, "integrity mismatch reduces concurrency");
 var congestion = new AdaptiveDownloadLimiter(24,24);
 for (int i = 0; i < 3; i++) congestion.ReportFailure(new TimeoutException());
 Check(congestion.CurrentTarget == 11, "repeated timeout fast reduction");

@@ -397,7 +397,11 @@ namespace YeGuo.UI.Prototype
                 token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrEmpty(hash) && hash.Length == 32 &&
                     !string.Equals(ComputeMd5(temp), hash, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("下载 ZIP 与官方清单 MD5 不一致");
+                {
+                    var integrityError = new ResourceIntegrityException("下载 ZIP 与官方清单 MD5 不一致");
+                    OfficialDownloadSlots.ReportFailure(integrityError);
+                    throw integrityError;
+                }
                 OfficialDownloadSlots.ReportSuccess();
                 progress?.Report("下载完成，正在解包并生成预览…");
                 var processed = await ProcessPackageAsync(temp, code, part, folder, useMask, token);

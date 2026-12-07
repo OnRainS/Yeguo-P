@@ -7,15 +7,30 @@ using System.Threading.Tasks;
 namespace YeGuo.UI.Prototype;
 
 internal sealed record ResourceFailure(string Kind, int? HttpStatus, bool Retryable);
+
+internal sealed class ResourceIntegrityException : Exception
+{
+    public ResourceIntegrityException(string message) : base(message) { }
+}
+
 internal static class ResourceRetryPolicy
 {
-    public const int MaxRetryRounds = 2;
-    public static TimeSpan DelayForRound(int round) => TimeSpan.FromSeconds(
-        (round == 1 ? 10 : 20) + Random.Shared.NextDouble() * (round == 1 ? 10 : 20));
+    // One initial attempt plus three low-concurrency recovery rounds.
+    public const int MaxRetryRounds = 3;
+
+    public static TimeSpan DelayForRound(int round)
+    {
+        int minimum = round switch { <= 1 => 10, 2 => 20, _ => 40 };
+        int spread = round switch { <= 1 => 10, 2 => 20, _ => 20 };
+        return TimeSpan.FromSeconds(minimum + Random.Shared.NextDouble() * spread);
+    }
 
     public static ResourceFailure Classify(Exception error)
     {
         if (error is TimeoutException) return new("timeout", null, true);
+        // A downloaded archive that fails the authoritative digest check is a
+        // transient transfer/integrity failure, not a permanent package-format error.
+        if (error is ResourceIntegrityException) return new("integrity", null, true);
         if (error is HttpRequestException http)
         {
             int? status = (int?)http.StatusCode;
