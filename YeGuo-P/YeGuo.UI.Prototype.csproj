@@ -4,7 +4,7 @@
     <AssemblyName>YeGuo.P</AssemblyName>
     <RootNamespace>YeGuo.UI.Prototype</RootNamespace>
     <Product>YeGuo P</Product>
-    <Version>0.1.0-preview</Version>
+    <Version>0.1.1-preview</Version>
     <SoftwareUpdateRepository Condition="'$(SoftwareUpdateRepository)' == ''">OnRainS/Yeguo-P</SoftwareUpdateRepository>
     <AssemblyTitle>YeGuo P</AssemblyTitle>
     <Description>YeGuo P</Description>

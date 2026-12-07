@@ -15,7 +15,7 @@ internal static class SoftwareUpdateService
     internal sealed record State(DateTimeOffset Attempt = default, DateTimeOffset Success = default,
         string? Latest = null, string? Error = null, string? ReleaseUrl = null);
     private static readonly string VersionString = typeof(SoftwareUpdateService).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.1.0-preview";
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.1.1-preview";
     internal static string Version => VersionString;
     internal static string Repository => typeof(SoftwareUpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(x => x.Key == "SoftwareUpdateRepository")?.Value ?? "";
