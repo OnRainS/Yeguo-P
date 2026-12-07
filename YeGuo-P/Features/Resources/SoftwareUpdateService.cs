@@ -31,7 +31,7 @@ internal static class SoftwareUpdateService
     internal sealed record DownloadProgress(long Received, long Total);
 
     private static readonly string VersionString = typeof(SoftwareUpdateService).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.1.2";
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.1.3";
     internal static string Version => VersionString;
     internal static string Repository => typeof(SoftwareUpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(x => x.Key == "SoftwareUpdateRepository")?.Value ?? "";
