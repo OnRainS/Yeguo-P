@@ -6930,6 +6930,714 @@
       "sha256": "792e4a7fc60b551bfccedd767bf4b2e3c8d656ab75d8717487d5d8143bbaa1e0"
     },
     {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/001_f.png",
+      "sha256": "b33eaa7bee5b791446851071f38eeed9b82cbaf1275ccd5383a63ce56b1cfd6a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/001_m.png",
+      "sha256": "a155371367e4b7f386612a588587a294646e0295e803ada5d2bb9739369912f3"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/002_f.png",
+      "sha256": "33ab1c4b8ae4d88d74efa1035f3f55cc58de4890bec6255929a3d943f32d3b08"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/002_m.png",
+      "sha256": "0a00c8e990d4b9a88f06288b1913754998434f002cb4ebafa4015477933cc2b2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/003_f.png",
+      "sha256": "e03aa4b0f5e12491aacc5b18701ed07c52591909d5d9077cc408aa75d2e73ee2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/003_m.png",
+      "sha256": "1adf5821d45d2799b57b9b2b19099d8443e0a27611f98748207fa5ce62b9b987"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/004_f.png",
+      "sha256": "1b7574925f7936713cac89244c05f8eca129bf95e5aadcbb64a55edc6b1133d6"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/004_m.png",
+      "sha256": "9e6702dfdc903bb15339e80fc472d2d39bd9864092a41bfef558e7a08b9180d1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/005_f.png",
+      "sha256": "7ada2cfb4037889d0350d37697b19dd5c54521723e54e521483543c15dc29a58"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/005_m.png",
+      "sha256": "6072b3be39fde6646d7f48f327e9a796104f70eeebd8306089c6f1df2fea7399"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/006_f.png",
+      "sha256": "8009678c6ba5f5cf40550172e662c742543b5990a3a74eacda3c73c2de42f879"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/006_m.png",
+      "sha256": "141c037701a44e718eb27b0f71e486d3ed60be9d668be472df4be1146a539f21"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/007_f.png",
+      "sha256": "77a9bc18d7d38ffd2a53b0b523b17a00a37e78f37b5815d2d686938c74f3cb36"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/007_m.png",
+      "sha256": "af67926b39eb63203a6a515f9c35d40fbbd8c7f8becaa7ac21efc81e5c2b12e2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/008_f.png",
+      "sha256": "7195e9edb8ff7dc298f582d66731e07a21dad532661907859b87ed3a253a0ec6"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/008_m.png",
+      "sha256": "de07fa20345c260864aca0c8277b1b57260c25d6abe76ecfeffb5abcaa313238"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/009_f.png",
+      "sha256": "6c453b626e501b80079b265749110bc7e4e7f356085284b27c62c950099ba1fc"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/009_m.png",
+      "sha256": "aabea4a29f2a458ec87f7e1e68dc25f0f76caf12bd3607141f822ba8b2072558"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/010_f.png",
+      "sha256": "a0ae05977c465fe90000fc72ade32510d5e9e84e72531963845fa529030257c1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/010_m.png",
+      "sha256": "4f73d6c3e237d51fb79934a740d89145d99d1f763f9507b0606cfef24b0f16a9"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/011_f.png",
+      "sha256": "6b5573d408953089d29272fa5c48bbdb73a09b07e756b536af46f481791e73f0"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/011_m.png",
+      "sha256": "0173806d9b07abec7c300348ecc006f4c19c65dbe3bfec8860b053f8a35e2c0b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/012_f.png",
+      "sha256": "ce018110e46545b7fe93bcb9e02c96d824f9d2b5b50b9816fd7a720d8e4c7ea0"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/012_m.png",
+      "sha256": "737cf6ebc78562c1fed69c62e3434cf1dd18a5ba6a63790c3bd32c62e9188fa2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/013_f.png",
+      "sha256": "6c892aada5e2095835a3ac49457ee46556293d2c94f1a04408b802aeecee0bf9"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/013_m.png",
+      "sha256": "7627f018af595e89feab3ffb1539c7c879e8646ba348c33d4c2f4eb1b3ebb0cd"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/014_f.png",
+      "sha256": "68eeef9763ce002316b4301cd61d2e3d032d22873beef747a5c9b1b1bb8f3aee"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/014_m.png",
+      "sha256": "dc24de879e1d7a838ccd0159120f6b4c77cd1d6f7341fdba75f8ef1ec86041b0"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/015_f.png",
+      "sha256": "925c47b414f8973d005f17442a1c9ffb5a16cddff9e755dfbc6a2ea8666ca498"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/015_m.png",
+      "sha256": "2ebb55959ba60cb43ef018effa19d2f1f878cd78644fa330f789be2ef01ced00"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/016_f.png",
+      "sha256": "668e4cb25ac6a64cd02344ced4c137ebe228eae1976ddf9217175f888322aabc"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/016_m.png",
+      "sha256": "93f8e645c4c6fee1947b05a9ac864ad29ec023ad0dc2decd336d5148fd276562"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/017_f.png",
+      "sha256": "dbf7f3095d1cd22b0082785cc8638db29c235108bfa43317028e5b6bc4a48d01"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/017_m.png",
+      "sha256": "efcfa00c635172d5d59d8ef69dc2e776f3dabb4002a9493b97d716f252f1ae31"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/018_f.png",
+      "sha256": "76dea6175b5dff90e222cf07135c90f07d870a3c23451600820cb92407b29680"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/018_m.png",
+      "sha256": "978591f6a61bb493e0ef50aebaddd78baad4fbdb3a748c68a91d03502b8b0123"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/019_f.png",
+      "sha256": "f1a972b0710ba670e9ebb7c0f160d134acfaa5a82690c1acca3220b8d012bf41"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/019_m.png",
+      "sha256": "135520fe3f4a9e8379ff0878f987d4dab7ef1e39215959197528833f682ab1eb"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/020_f.png",
+      "sha256": "66de807a92bf233e3cbc11b344d730cb765d35f2a2e886fe92131b782b08ad4a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/020_m.png",
+      "sha256": "bdb3cf9368d17a3f812a93fb7285490d9c7955cc981eb5abcdfcbe9bce585787"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/021_f.png",
+      "sha256": "6a57bb61de86e3680a1965df83bfcd67f12d51f7c1fcc967b39aded13fe21a37"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/021_m.png",
+      "sha256": "23f2160eb49758ceaf17f84c3ce7d9219e8ff5ffd8af33068800945510cddced"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/022_f.png",
+      "sha256": "95fb0b30db1a4dc52bea919c0e89a1fd1a1231662eda4cf7064c89fcb7e0a9a2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceIconPreviews/022_m.png",
+      "sha256": "5d94b58fd71f31782f0e20c87f1fe15a505ebc3e2b0d97bd44caae1897496a46"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/001_f.png",
+      "sha256": "59251b11fb4fc28527ef4535fa3affc347447dd401fb66f0c23a9bb0e42d9278"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/001_m.png",
+      "sha256": "5a7e46d7d2d1c539e272f759500038ec31d2498b004b705a7fe3f8d62e7e4ec8"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/002_f.png",
+      "sha256": "2ce2d9e89bd6303ef1f34b54185d95b021ead330d4076bc36092a535026f76b1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/002_m.png",
+      "sha256": "7eaca75d2cf90f80a1c37a6a578677d27809cabfeb4e6f62247329cff59c6bb2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/003_f.png",
+      "sha256": "9d7e1782552a112374c41a903d546eee037714d171b86e2b628ba2abbdf3fb71"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/003_m.png",
+      "sha256": "eb081abba495bbb5a61efb17e863c7c861ffb0e2bc52288c70f617848309f834"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/004_f.png",
+      "sha256": "69ec6876170dda67eaeeb72c8538ad4d58660478e69c2c80a25cb5085aac6694"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/004_m.png",
+      "sha256": "48a761d24a5dea67220432a0dd3bb56b60bd8bee9f9d832e89bba716f7ec97ee"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/005_f.png",
+      "sha256": "efde3f505457c103ac0befb1baed9472cba4054714170036e1c7cfef9aa0a00e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/005_m.png",
+      "sha256": "e1f4e4295dea61228cf58551cf283747493db8a62fc4fff78a445cb037ec817f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/006_f.png",
+      "sha256": "ff6e6f2056c0845e87781d24dc4bb7fd10a4219fc4281c91723c374295d4098f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/006_m.png",
+      "sha256": "56cb89563af692271cdef8f31acdfef469966790769dc720d9deab5b62db1f40"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/007_f.png",
+      "sha256": "fa9dd9fafdc13f625f569b16cafdf5da4e789f3484f98c3c7c2ab44a8eefa7de"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/007_m.png",
+      "sha256": "9f6b72d0f8111f3108ace32fd2e77b50f6ac2934c130139c22758911a9734c54"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/008_f.png",
+      "sha256": "eb54808d34b9eca5203b8c9be48ff6e155b9798fbde670a3c3f83ab549e84735"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/008_m.png",
+      "sha256": "9538619b953a1a510228f2640fa3435562710fc3ea71dd80e36e8a3a1f40d7f4"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/009_f.png",
+      "sha256": "492a2977bcba1519acb166bb8ea0401f0a4127d1e25bc466f74a38f9327c5c7a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/009_m.png",
+      "sha256": "c168d13646c2580139714a9d1515e3fc263e68d6909e04ead95ff9d706f18cfc"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/010_f.png",
+      "sha256": "b5d2e558668ca255776ebd652d35b3c4177a840578449e891ccd860f2d433a67"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/010_m.png",
+      "sha256": "8146b2fdd5f9f1b446e2f753595229c3d128bccaed95c7dfbd1f4f90460d9596"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/011_f.png",
+      "sha256": "f09d349dcafffbc51e4a565afb2b64cd94991d37d3ff1abd5cb493dac9d3344c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/011_m.png",
+      "sha256": "11de1e10279b1d74e27bf5cc51f9fa1e2717201e6bd5b8546299c6af28b9a0a4"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/012_f.png",
+      "sha256": "6bb4d012d02ec0c0ff2eff705fef58ab85a327eddfef6329d1dc0c85f0615009"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/012_m.png",
+      "sha256": "864bc52ab98afb92802d818fdeea11b10d9d3a022ecb7a564c290fec13309a8e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/013_f.png",
+      "sha256": "b8737783f5bfe187f55720b7b5d47219b321260bc5264e337a9f0614ea677d1e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/013_m.png",
+      "sha256": "f8feaed13a99bfdf191e74814cd84c7fbe1865507e58573a2ce9c70bcd4caea9"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/014_f.png",
+      "sha256": "b09a8de71f3689eaf439a4332ee48234f928db45b054702b281c4f20470565c2"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/014_m.png",
+      "sha256": "10c018792fcafdaabdecf5e13262c9ee19151d09117bc7a2af0d265890d19483"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/015_f.png",
+      "sha256": "119108f10758372784d57b55e578e630eef90fc42f12784212e4f429e0d0ec98"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/015_m.png",
+      "sha256": "482357d4e0a0c67d54740357029a72f1348c6e643048a39fe45b36fdb477ac35"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/016_f.png",
+      "sha256": "617691e4a2cb79f6299b08f4c2d32eb1dfdb0d3c172aa129dcfe9438afa56cfa"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/016_m.png",
+      "sha256": "44967480c27d7ac2b07513cafaaacee0b74935af665f0eced254a3019cebfaeb"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/017_f.png",
+      "sha256": "db1090c710098c02d535e531773504008edd9611b06406fcc6197f61c3d42912"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/017_m.png",
+      "sha256": "839ba52423af1c184fcccaa1c8f4764551a21ef4dc383e5e0cd15eec4b7c67f7"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/018_f.png",
+      "sha256": "634e75d18fc20d3ba380cdae500184025dc9018df409513e22bef519d387a75e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/018_m.png",
+      "sha256": "c184ee22d0183e73a89b1ba8bf9c520d158cb8e738833bfb9f9558428e2a821a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/019_f.png",
+      "sha256": "7f748149f0b9073ed8f1cb8488164873e3f69ac1bfc35372c0c3809ba208f0b4"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/019_m.png",
+      "sha256": "8cdcf8aaf93afa4729c65fda99197152ab6c6b0c90c6671eb173e4f441347fd8"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/020_f.png",
+      "sha256": "d8497fde4f4fe3eb7e38245555bb2a3c170500afafe023a5b851c76820ab3e8c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/020_m.png",
+      "sha256": "1689ecaa7ad4897838f23228fc04a9d54a1c15f36938b3735443a0132c1aae8f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/021_f.png",
+      "sha256": "10f3444945b4749be166d6bcf1b4dd3347d533887118e7816cd87383c3d7f450"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/021_m.png",
+      "sha256": "7b2e15c63c5f881a0c98c7ef39d85ea66c25d3c9319a089cbd433844d9f1d06f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/022_f.png",
+      "sha256": "29517d4b27143efaf4b21c3b7d0af0c75e0f3bf1d220180f16b71a2ce1a717d1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/022_m.png",
+      "sha256": "0c42005c8ea3eae78296585149b61c11582d3d2982e26478b80ab758eba5d63a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooks/SOURCES.md",
+      "sha256": "a8942cb610834e4caec774ba47149f07aa5aa10193573a8367f977f9e79dd0db"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/001_dir3.png",
+      "sha256": "ef3a2fc639de39428e355091e2eda1e22b6e0f53c1bc48f50bf32c76dcf3b6fd"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/001_dir5.png",
+      "sha256": "e6773656b7fcecd9f590fc19454dbc5b3b72b49d88121c4b88d22c4fc6290af5"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/002_dir3.png",
+      "sha256": "885b30feb9b905743cf9ef603f7fbde337d0af507cc1ad9f783ed784a4c0135e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/002_dir5.png",
+      "sha256": "31ab8053c99c224842e40a41ff8ad3bae3e7ee96f4f1f2fbfd18133c415b13f8"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/003_dir3.png",
+      "sha256": "ef21c56d43e522c5bc00f1d3be56169c9076a7cfc7fa1d47feb48a9ef5856bad"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/003_dir5.png",
+      "sha256": "983257a8d397dbc27fe9e5833f5115348e2b056b4785b26a4d764015397cd967"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/004_dir3.png",
+      "sha256": "19dae60a6d9f704290082707ee8fa7145f0ad7120a8b08ecfc87ec53f5cd01aa"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/004_dir5.png",
+      "sha256": "872dfafa0a0f08884c123fd484f016c8ffc19586e3cc2586801535527335c9da"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/005_dir3.png",
+      "sha256": "c994c117764c9ad6b84885727ddadb424c1c9ce093e34c232e050fa331a7f865"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/005_dir5.png",
+      "sha256": "4fa163c144a7669eab27d5176b81803c80f1e5382ffc2eefa72d4f4d8cb99956"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/006_dir3.png",
+      "sha256": "f7f999eec957684993e3a5a338c3440dc18e6b4c68e518847c6367f711f16e01"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/006_dir5.png",
+      "sha256": "b91dbdd5fa68e7841fac182e928a51b92df3515d64224b866f2c9be1a475ac89"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/007_dir3.png",
+      "sha256": "4c52ca6eff93e97ce32b7132dc12a43c9daf91651f6fe501dd4fa19bbe4f6e90"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/007_dir5.png",
+      "sha256": "97878a0ca45f693825217bddfaba843ade6f4b230050f179858eb02f9b513cde"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/008_dir3.png",
+      "sha256": "30bbfbc21600363f927573197a8204275c33f18e5c3dc4294a3a58c9a2f2ba86"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/008_dir5.png",
+      "sha256": "ef983a4a44c9a37af92a25b2ed33d6be72bce11dace10a666868798468a6a6a5"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/009_dir3.png",
+      "sha256": "da8e35487cc15200070639b990b8618aabebf66b2071d0bc20ea45a9869a7567"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/009_dir5.png",
+      "sha256": "63d80fbd58a359925569b91a4251ac09eb70c2e44939b5330be6d7da6ac42b2e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/010_dir3.png",
+      "sha256": "d6d52c9b07b25945f976ee43f191bd1451d3a95cb61dd608b11c0aae3721d928"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/010_dir5.png",
+      "sha256": "9bd6d6381a8e712c74931ff9ffa0d67f71c7062ab980c584ea9536f142bfde8e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/011_dir3.png",
+      "sha256": "8023b55171727159df7c291909afdd56819ef81a7effa27f421fda71c7a58b3b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/011_dir5.png",
+      "sha256": "a70725eba2e002b67c96df5b819f0e1c8dc255c2c23ea6d2de57a53575daf83c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/012_dir3.png",
+      "sha256": "95882338c6a44750f7f61b2bbbc8e72b5cb41005e53beb7b6feb1bc794cbfe24"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/012_dir5.png",
+      "sha256": "303e360c83ea91082edab42d96c284e4b628a666ec4f28b122fc8c198be47d6c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/013_dir3.png",
+      "sha256": "2cbda0f9de506a53c7078b37c9a859b22c3f1a5e558a3b2753dbd3a49294df34"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/013_dir5.png",
+      "sha256": "47fbaf67e8d467d577c1bd2575015a5c223df8031bd0830e129e0a23b067c0a5"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/014_dir3.png",
+      "sha256": "cc41ea74ef5a76b1a73bfae96de190a442dc597d4f2bc9939a0b7ba29be57e8c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/014_dir5.png",
+      "sha256": "b94a8a20675a4017420c267151a1f6b159b3ad6c552363318d97f5a4f67f621c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/015_dir3.png",
+      "sha256": "ed873d70abf9d7fe4b11e9bf2e8097d9c593740f62166cf9494ee77e8b54b26f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/015_dir5.png",
+      "sha256": "4338e005298698eb8410ed4fa877d295f418cd59b5a056c5c86ef36570b69dcb"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/016_dir3.png",
+      "sha256": "ba8971c07b945b7d424e77332bd1d8a64ed45dd84e6f2447d48b8d959bcb85cd"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/016_dir5.png",
+      "sha256": "309f3c635daa5a85afa9e75937a82abb3e06f866680c6e07f8484610fc208c16"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/017_dir3.png",
+      "sha256": "193321d474946f908ef63df87a329edaa9d4ecd3f59ad47c0973da7b849ca66d"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/017_dir5.png",
+      "sha256": "80ffa26069ceb97ec952364d03a938ac2d52fb024ea421d936c9c1187b7e4c87"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/018_dir3.png",
+      "sha256": "c32ef109a995b0ae6eb939576ecc71e3eb9fa7a9425482e5201dfcbe9c20fd81"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/018_dir5.png",
+      "sha256": "8f0f318ce5d280379d7685a1add63963aaf44e6891a027a4ef0aef881bdf553f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/019_dir3.png",
+      "sha256": "3fd3f1fdec5b2be458695a3f4f5f50cb69c4c6bcecb6235ba03650ce533c3e7c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/019_dir5.png",
+      "sha256": "3ed54c977187086920310fe771c9d484521c131d9f3587c8130148ebe1fafbf3"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/020_dir3.png",
+      "sha256": "be34304d788b8341e3998515f29796f85be621576aaac4af31fa28b4f50925e0"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/020_dir5.png",
+      "sha256": "3f689cb29106ba8c63e7b5486b7e12bbafbbc619f7b0a7f6550c661d269ca249"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/021_dir3.png",
+      "sha256": "caab8447c2ce9846e2fb6d831ffde9636b2dd9c264e55b6c39c8fbc603985293"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/021_dir5.png",
+      "sha256": "33878a1a5e5911ce1836e5fc4c94d35fa7cd9b8f738b7d7070b346bdd0c1024b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/022_dir3.png",
+      "sha256": "bc6c4eedde3c2ac5384764fb5593a6f429bb17a77a16e15b8e4b54ccd749df7b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FaceLooksDirectional/022_dir5.png",
+      "sha256": "001cbc520c43b7f74ba16c8be38cfb37d983473683c0dd0ceffc54214e68f4a7"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/001_f.png",
+      "sha256": "51174190cceca4b0b801de098b2e45bf9acf7af16d3b09f83c639bb2ce9c7763"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/001_m.png",
+      "sha256": "c54f7faa359ce524bfefd5571c6a70bd689966068de59aa6f7e003ecb617a388"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/002_f.png",
+      "sha256": "cec3c22f0679d4c8fd54d0ac0dabae74089d4101b5ceec9f3f540f1b647b67fe"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/002_m.png",
+      "sha256": "c938a7419314a6b471d43a15d9daafc90b560c4a93f76b279e6d72e51b5c12ea"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/003_f.png",
+      "sha256": "0831c0de6cd55fe292eab0b971ef0c5c8c5884cd5c0b3d4abc06f0adc63f2226"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/003_m.png",
+      "sha256": "bc69cfa78c4bbf1e1ae06b66e959d60c4e7160007d8089b4d55dfaf4f7bbc37c"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/004_f.png",
+      "sha256": "32a5e067f0a624f0ea0bdaeea959ded206909032de2f23e4c0951b211c2e0f28"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/004_m.png",
+      "sha256": "a75bc37dad69d3ca373bbab3dcb4b0fee840064ff33129193348a59300495aad"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/005_f.png",
+      "sha256": "8244eb5a1f0f7fc6cbd6474c88cdc84d60d17e2531419c8731459c0041c1999f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/005_m.png",
+      "sha256": "30b36d8ea7d71c549fe98fe1e3efd2d4ac561cf4bb897446f5907957458d0da7"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/006_f.png",
+      "sha256": "5f315974488d2d94697bd2a1112049e33cd524ad726ed445a8d9676af23f9ab1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/006_m.png",
+      "sha256": "6d5935e67ce7a0596a843cfecf1c998b819ce11a64e2cda9bb30763d03671b55"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/007_f.png",
+      "sha256": "f4083cd7cdaebefef6c957b5aa871e3e62da281a19da4181822fa59b99c24712"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/007_m.png",
+      "sha256": "4c8afd47f5b3728c901b85e1c109513f9755ecec6bef91388dd0ae990b550c6d"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/008_f.png",
+      "sha256": "36cc2dc82673305e049c23e5e5b7ae055b436e284cebbcf378a58aec4dbf17e4"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/008_m.png",
+      "sha256": "fab6693c0ec7fa588e04d7cb53d5d52b51f3c11ad27de636b7261cb74afd58f7"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/009_f.png",
+      "sha256": "cc69631ca8e5dc317142964f8bdc1d566488f12466d72694b601f6ac5ccbbcbe"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/009_m.png",
+      "sha256": "df44438e3427b8845787fca69f122969af145e1ae80b573042d92892c5bcbabd"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/010_f.png",
+      "sha256": "f212cb827d7945d1da3afe942c0a0739f30e7bb37583058f309607cbdc1c325e"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/010_m.png",
+      "sha256": "993c7021498c6c9eee1853e13375b4fa63e6effdf325a36a755cceca829c3c17"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/011_f.png",
+      "sha256": "b053f6565216e7bd5475e3cf241a962f065c2d420158e39d1a197aa03edcfa07"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/011_m.png",
+      "sha256": "55e2641808604a435e2292e3e993c7d36c7ec41524db3f2aa793c74d75a8c33d"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/012_f.png",
+      "sha256": "4882b55401e742400f312eca7b588467573915dbfcad83d51e8c8d6d7c5ad803"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/012_m.png",
+      "sha256": "5e07dce18387ba6b2af2acd1d7e3f9bc1cb3c9ccac488872cfc7246da6d37f5b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/013_f.png",
+      "sha256": "10f0072510cac7a2787d42ad8684279c3a9b4372b5210a1a195c891cec1c876a"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/013_m.png",
+      "sha256": "6ba98b5cc839b5d34f9ba5357339b673f556039c00a24d3d80065fa090b68341"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/014_f.png",
+      "sha256": "f7b1279a7d7d83067be2fd77594ff7e3269524a19129b201a0d64f9d2e6d3bbe"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/014_m.png",
+      "sha256": "35c1ae2fa70d8a7adff11f592ce7605778e1a558e7df6556d548cdfef2f78978"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/015_f.png",
+      "sha256": "ba1a04a3d363a719f31d828e3238e2205de38876742fe2726fb02cd77d4ebfae"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/015_m.png",
+      "sha256": "e36c7992d31d3bc4079dba78a2ad19806bd473812b77ce114d1fe51175ef0140"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/016_f.png",
+      "sha256": "9eff423ff479e439f23c43404de14ad967ce39bd48f07d9ee67fedfa410022a4"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/016_m.png",
+      "sha256": "4d512f549a46503c71f3fabee2a9bc60889d81129c6fe44a376e92ba8c9c0134"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/017_f.png",
+      "sha256": "ea0ff9ae40f487b713095bb265030497ff9c1865c3af126d78b4e79572a14620"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/017_m.png",
+      "sha256": "d2fcf10f5a88d8d8c5ec594d33e869c96050fc5af4dd45263ae0aa2074a6a754"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/018_f.png",
+      "sha256": "174ea057c5f699a6cfceba8c1207397bf103cddb1317cbfbd2631773fd10a58f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/018_m.png",
+      "sha256": "8220c275639cd600d5b327f0eec6005b65de053a25c3a1274ebbb31a6d61d4d1"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/019_f.png",
+      "sha256": "a846cb74d14bd0fd35ceb86e814d004415cda291a1c686fd2b71dc80dfddbccd"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/019_m.png",
+      "sha256": "40216411d9df28af9fcbf36689ac2a018f86615f0d5620bc4a712ec77072ee65"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/020_f.png",
+      "sha256": "47185a09ee03b9bc4a492ea5f4a8239b35a21041caf0bc9eb4902fbc6b736dc8"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/020_m.png",
+      "sha256": "17000733c451d7ec63d8a18c047bf54a09ca888fa33498c36d311cd63fda108f"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/021_f.png",
+      "sha256": "f963f5a1a362558ce80dee82238f5c1c3958eec5821d5edbcd36e275a9de4f8b"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/021_m.png",
+      "sha256": "41e98e28dd5c21fab615c703ada10670214e7316b85dea73a427d0db7a3502f8"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/022_f.png",
+      "sha256": "6bb040dd2c1adb1e71f39dcca90e9ea3898d198220ab9adb61ec35238a9ab83d"
+    },
+    {
+      "path": "YeGuo-P/Assets/FacePreviews/022_m.png",
+      "sha256": "82418bd35313149a1442836bf4f052063cb88f8987c6d4c5cbb2c0576dd98670"
+    },
+    {
       "path": "YeGuo-P/Assets/LibreSpriteUI/README.md",
       "sha256": "9b5256de835a9a67accd7de51cfc79146ba0c5fcfd76050220f1fae35046c250"
     },
@@ -7074,8 +7782,12 @@
       "sha256": "f37fabc58a236b8f781f8dd8bac88172e94ab90bd16413196423d18030345811"
     },
     {
+      "path": "YeGuo-P/Features/Catalog/CustomFaceStore.cs",
+      "sha256": "3bcf26b29c7262d6172f100e4522f3bca61c1d7834fc0af140aa064a21da6ff3"
+    },
+    {
       "path": "YeGuo-P/Features/Catalog/FaceLibrary.cs",
-      "sha256": "e4cc7423140e2233c548b9f7884a8841a001639189b19a675ff6c473d113375d"
+      "sha256": "d22f0fb9480556df487278153590cb9b82ae30824b1ff63eeb07b5eecde3a9a9"
     },
     {
       "path": "YeGuo-P/Features/Catalog/OfficialCostumeNameResolver.cs",
@@ -7507,7 +8219,7 @@
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/OutfitHistory.cs",
-      "sha256": "92407ae7a875777475e64fc2100e490602a63e6a8ac7cdccb9274f9d357c2b9d"
+      "sha256": "11a690e49aa9741174c570cb78e59552e6e0f567d7f66e6597bce49164939f95"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/WardrobeActions.cs",
@@ -7535,7 +8247,7 @@
     },
     {
       "path": "YeGuo-P/LICENSE-SCOPE.md",
-      "sha256": "6429f40271d335798dc6d101ebf3e154f3b20251e435a54b164658232a420db5"
+      "sha256": "4f02b9ab71236e309d53786552afd7ebd764e2ab191441de1d1e8ad30e0c35b8"
     },
     {
       "path": "YeGuo-P/MainWindow.axaml",
@@ -7543,7 +8255,7 @@
     },
     {
       "path": "YeGuo-P/MainWindow.axaml.cs",
-      "sha256": "c0b25f90d19c3f3d9d57db0301068b4999d097ea1040ab28dd7ef892e1b3cc08"
+      "sha256": "b67b602c0fa86cc11e50654a84ace24601f5930bb03fac95d5d4203de278ff76"
     },
     {
       "path": "YeGuo-P/Program.cs",
@@ -7555,7 +8267,7 @@
     },
     {
       "path": "YeGuo-P/THIRD_PARTY_NOTICES.md",
-      "sha256": "90808c413f97020615e966189ce49353b1b1a918c7289b86993ff7ed4bdf66cf"
+      "sha256": "5d4a773d4fa34fd0dbec63c1945f80d6d8a653db9797efd996a2a9715f411176"
     },
     {
       "path": "YeGuo-P/Tests/AnimationImportSmoke.cs",
@@ -7587,11 +8299,11 @@
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.cs",
-      "sha256": "cd7753b9bed3fdfa82f889ffb7cb59ea325e50126e09fe2713a71b8ffb5961c5"
+      "sha256": "474c6926762fb2f7757c483a042810eec440a75f6f7516acdc735a6c38ff3e8e"
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.csproj",
-      "sha256": "2f2c268ed798368968ee1d7553db7bf3d056861853cc707613798a8c82d6fac8"
+      "sha256": "0cdf2cb2762eb2173fcca1b2af99ae741e21b268f86b52802f2d52cc8b62ebd4"
     },
     {
       "path": "YeGuo-P/Tests/LegacyPicaLayerExporter.cs",
@@ -9827,15 +10539,19 @@
     },
     {
       "path": "YeGuo-P/YeGuo.UI.Prototype.csproj",
-      "sha256": "6c8b817f02b1225427fc9a83299ccfac675699a50e981562da178b64eb8e6230"
+      "sha256": "01cbce0003ffb241ab3aa53906c974fee7b152ffc1781408ca33a606d72c8da3"
     },
     {
       "path": "YeGuo-P/app.manifest",
       "sha256": "67bfb0a8cb914a49461df916a9bc2b66df57c08a98b9fc630746c96a8cfe0ba0"
+    },
+    {
+      "path": "YeGuo-P/data/facelook_names.json",
+      "sha256": "4db774a77ac20c497cc227ff9735438217483822ba0960bad03b007787906996"
     }
   ],
   "withheld": [],
-  "excluded": "unapproved game artwork/catalog, native binaries, generated files, Git metadata/history, private state; exact owner-confirmed base-model and directional-reference files, hash-pinned compact first-party templates, LibreSprite UI crops, generic UI icons, and upstream SukiUI / LibreSprite runtime data are included",
+  "excluded": "unapproved game artwork/catalog, native binaries, generated files, Git metadata/history, private state; exact owner-confirmed base-model, directional-reference and basic expression files, hash-pinned compact first-party templates, LibreSprite UI crops, generic UI icons, and upstream SukiUI / LibreSprite runtime data are included",
   "limitations": "Native buildability, all third-party notices, data provenance and complete corresponding source are not yet established.",
   "hash_basis": "Exact checkout bytes with Git text files normalized to LF; binary files unchanged. The original R20 review archive retains its original independent manifest."
 }

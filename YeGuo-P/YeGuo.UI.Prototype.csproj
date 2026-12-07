@@ -49,7 +49,7 @@
   </ItemGroup>
   <!-- Local validation only. The public publishing gate stays closed. -->
   <ItemGroup Condition="'$(PublicCandidate)' == 'true'">
-    <Content Include="Assets\Branding\YeGuo.ico;Assets\Branding\YeGuo.png;Assets\UiIcons\male.png;Assets\UiIcons\female.png;Assets\UiIcons\SOURCES.md;Assets\ActorBase\**\*;Assets\ActorDirections\**\*;Assets\ActionPoseReference\actor8_atlas.png;Assets\ActionPoseReference\clothes-rig-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Branding\YeGuo.ico;Assets\Branding\YeGuo.png;Assets\UiIcons\male.png;Assets\UiIcons\female.png;Assets\UiIcons\SOURCES.md;Assets\ActorBase\**\*;Assets\ActorDirections\**\*;Assets\FaceLooks\*.png;Assets\FaceLooks\SOURCES.md;Assets\FaceLooksDirectional\*.png;Assets\FacePreviews\*.png;Assets\FaceIconPreviews\*.png;data\facelook_names.json;Assets\ActionPoseReference\actor8_atlas.png;Assets\ActionPoseReference\clothes-rig-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PicaTemplate\output\yeguo_*_compact.ase" Exclude="Tools\PicaTemplate\output\yeguo_面饰_*_compact.ase" Link="PicaTemplate\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PicaTemplate\output\yeguo_*_compact.yeguo.json" Exclude="Tools\PicaTemplate\output\yeguo_面饰_*_compact.yeguo.json" Link="PicaTemplate\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PicaTemplate\output\SOURCES.md" Link="PicaTemplate\SOURCES.md" CopyToOutputDirectory="PreserveNewest" />

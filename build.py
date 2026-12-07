@@ -280,6 +280,19 @@ def main():
                           for d in (3, 7) for part in ("leg", "body", "head", "arm"))):
                 if not (stage/rel).is_file() or digest(stage/rel) != digest(APP/rel):
                     raise RuntimeError("Missing or inconsistent studio reference: "+rel)
+            # Base expression resources are an explicit owner-confirmed allowlist.
+            for folder, suffixes in (("FaceLooks", ("m", "f")),
+                                     ("FaceLooksDirectional", ("dir3", "dir5")),
+                                     ("FacePreviews", ("m", "f")),
+                                     ("FaceIconPreviews", ("m", "f"))):
+                for face in range(1, 23):
+                    for suffix in suffixes:
+                        rel = f"Assets/{folder}/{face:03}_{suffix}.png"
+                        if not (stage/rel).is_file() or digest(stage/rel) != digest(APP/rel):
+                            raise RuntimeError("Missing expression asset: "+rel)
+            rel = "data/facelook_names.json"
+            if not (stage/rel).is_file() or digest(stage/rel) != digest(APP/rel):
+                raise RuntimeError("Missing expression names")
             for p in (cache/"native").glob("*.dll"):
                 if digest(p) != digest(stage/"ThirdParty/LibreSprite/InProcessDeps"/p.name):
                     raise RuntimeError("Native DLL mismatch")

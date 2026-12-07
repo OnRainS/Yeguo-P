@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using Avalonia.Platform.Storage;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -14,6 +16,7 @@ public partial class MainWindow
 {
     private readonly Flyout _faceLibraryFlyout = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
     private bool _showCustomFaces;
+    private static string CustomFacesRoot => Path.Combine(ResourcePaths.Root, "CustomFaces");
 
     private void InitializeFaceLibrary()
     {
@@ -24,7 +27,9 @@ public partial class MainWindow
     private Bitmap? GetFacePreview(int sex, int face)
     {
         string suffix = sex == 1 ? "m" : "f";
-        string path = ResourceLocator.AssetPath("FacePreviews", $"{face:000}_{suffix}.png");
+        string path = CustomFaceStore.IsCustom(face)
+            ? CustomFaceStore.FileFor(CustomFacesRoot, face, $"preview_{suffix}.png")
+            : ResourceLocator.AssetPath("FacePreviews", $"{face:000}_{suffix}.png");
         if (!File.Exists(path)) return null;
         if (!_facePreviewBitmaps.TryGetValue(path, out var bitmap))
         {
@@ -34,14 +39,24 @@ public partial class MainWindow
         return bitmap;
     }
 
-    private static string FaceDisplayName(int face) =>
-        FaceNames.TryGetValue(face.ToString(), out string? name) ? name : $"表情 {face}";
+    private static string FaceDisplayName(int face)
+    {
+        if (CustomFaceStore.IsCustom(face))
+        {
+            try { return File.ReadAllText(CustomFaceStore.FileFor(CustomFacesRoot, face, "name.txt")); }
+            catch (IOException) { return "自制表情（缺失）"; }
+            catch (UnauthorizedAccessException) { return "自制表情（缺失）"; }
+        }
+        return FaceNames.TryGetValue(face.ToString(), out string? name) ? name : $"表情 {face}";
+    }
 
     private void UpdateFaceLibraryButton()
     {
         if (FaceCurrentImage is null || FaceCurrentName is null) return;
         string suffix = _history.Current.Sex == 1 ? "m" : "f";
-        string iconPath = ResourceLocator.AssetPath("FaceIconPreviews",
+        string iconPath = CustomFaceStore.IsCustom(_history.Current.FaceType)
+            ? CustomFaceStore.FileFor(CustomFacesRoot, _history.Current.FaceType, $"icon_{suffix}.png")
+            : ResourceLocator.AssetPath("FaceIconPreviews",
             $"{_history.Current.FaceType:000}_{suffix}.png");
         if (File.Exists(iconPath))
         {
@@ -112,32 +127,63 @@ public partial class MainWindow
 
         if (_showCustomFaces)
         {
-            var empty = new StackPanel
+            var import = new Button
             {
-                Spacing = 8,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 72, 0, 72)
+                Content = "＋ 导入表情 PNG",
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Height = 36, CornerRadius = new CornerRadius(8)
             };
-            empty.Children.Add(new TextBlock
+            import.Click += async (_, _) =>
             {
-                Text = "还没有自定义表情",
-                FontSize = 13,
-                FontWeight = FontWeight.SemiBold,
-                HorizontalAlignment = HorizontalAlignment.Center
-            });
-            empty.Children.Add(new TextBlock
+                _faceLibraryFlyout.Hide();
+                try
+                {
+                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                    {
+                        Title = "导入自制表情（透明 PNG）",
+                        AllowMultiple = true,
+                        FileTypeFilter = new[] { new FilePickerFileType("表情 PNG") { Patterns = new[] { "*.png" } } }
+                    });
+                    int count = 0;
+                    string? error = null;
+                    foreach (var file in files)
+                    {
+                        try
+                        {
+                            string? path = file.TryGetLocalPath();
+                            if (path == null) continue;
+                            var entry = await System.Threading.Tasks.Task.Run(() => CustomFaceStore.Import(
+                                path, CustomFacesRoot, ResourceLocator.AssetPath("ActorBase")));
+                            var next = _history.Current.Clone();
+                            next.FaceType = entry.Id;
+                            ApplyOutfit(next);
+                            count++;
+                        }
+                        catch (Exception ex) { error = ex.Message; }
+                    }
+                    if (count > 0 || error != null) ShowStatus($"已导入 {count} 个表情" + (error == null ? "" : "；" + error));
+                    _faceLibraryFlyout.Content = BuildFaceLibraryContent();
+                }
+                catch (Exception ex) { ShowStatus("导入表情失败：" + ex.Message); }
+            };
+            root.Children.Add(import);
+            root.Children.Add(new TextBlock
             {
-                Text = "自定义表情的创建与保存将在后续版本开放",
-                FontSize = 11,
-                Foreground = Brush("#818795"),
-                HorizontalAlignment = HorizontalAlignment.Center
+                Text = "透明 PNG：100×150、40×60 或 68×68；文件名作为表情名称。",
+                FontSize = 11, Foreground = Brush("#818795"), TextWrapping = TextWrapping.Wrap
             });
-            root.Children.Add(empty);
+        }
+        int[] faceIds = _showCustomFaces ? CustomFaceStore.List(CustomFacesRoot).Select(x => x.Id).ToArray()
+            : Enumerable.Range(1, 22).ToArray();
+        if (faceIds.Length == 0)
+        {
+            root.Children.Add(new TextBlock { Text = "还没有自制表情", HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 60, 0, 60), Foreground = Brush("#818795") });
         }
         else
         {
             var tiles = new WrapPanel { Orientation = Orientation.Horizontal, ItemWidth = 88, ItemHeight = 104 };
-            for (int face = 1; face <= 22; face++)
+            foreach (int face in faceIds)
             {
                 int faceId = face;
                 bool selected = _history.Current.FaceType == face;

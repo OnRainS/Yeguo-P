@@ -1018,7 +1018,9 @@ public partial class MainWindow : Window
         if ((HasStudioDraft && _studioPart == "cset") || (!suit && (RenderState.Slots[3] == 0 || (Meta("pant")?.displaytemplate ?? false))))
             Draw(ResourceLocator.AssetPath("ActorBase", "model_" + sex + "leg.png"));
         Draw(ResourceLocator.AssetPath("ActorBase", "model_" + sex + "head.png"));
-        var face = ResourceLocator.AssetPath("FaceLooks", RenderState.FaceType.ToString("000") + "_" + sex + ".png");
+        var face = CustomFaceStore.IsCustom(RenderState.FaceType)
+            ? CustomFaceStore.FileFor(CustomFacesRoot, RenderState.FaceType, "large.png")
+            : ResourceLocator.AssetPath("FaceLooks", RenderState.FaceType.ToString("000") + "_" + sex + ".png");
         Draw(File.Exists(face) ? face : ResourceLocator.AssetPath("ActorBase", "face_default_" + sex + ".png"));
         if (!suit)
         {
@@ -1064,7 +1066,7 @@ public partial class MainWindow : Window
                 string posed = Path.Combine(Path.GetDirectoryName(_studioDraft!.Path)!, "actor_dir" + direction + "_" + layer + ".png");
                 if (File.Exists(posed)) return posed;
             }
-            if (layer == "head" && (direction == 3 || direction == 5))
+            if (layer == "head" && !CustomFaceStore.IsCustom(state.FaceType) && (direction == 3 || direction == 5))
             {
                 var face = ResourceLocator.AssetPath("FaceLooksDirectional",
                     state.FaceType.ToString("000") + "_dir" + direction + ".png");
@@ -1153,6 +1155,7 @@ public partial class MainWindow : Window
         {
             Draw(Costume("wing", "wing"));
             Draw(Base("head"));
+            if (CustomFaceStore.IsCustom(state.FaceType)) Draw(CustomFaceStore.FileFor(CustomFacesRoot, state.FaceType, $"small{direction}.png"));
             Draw(Costume("glas", "head"));
             DrawHeadSprites();
             Draw(Base("body"));

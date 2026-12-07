@@ -19,7 +19,7 @@
 ## 皮卡堂相关素材
 - Assets/ActorBase 是项目负责人确认的官方公开人物底模素材；Assets/ActorDirections 是由该底模素材整理出的方向参考/遮罩。二者仅按负责人确认的范围作为窄范围例外，具体文件与哈希见各自 SOURCES.md。Tools/PicaTemplate/output 中仅公开 10 类 compact 模板及配套映射，模板为本项目制作，官方底模仅作为锁定且不可导出的参考层；排除面饰模板和其他游戏美术资源。官方原始发布页仍需补入许可档案。
 - 软件可以读取用户本机已有的游戏缓存，不代表可以公开再分发缓存中的官方图片、服装、角色素材或官方 ZIP。
-- 除上述人物底模例外外，Assets/ActorDirections、Assets/FaceLooks、Assets/Dynamic、Assets/CostumeSamples、FacePreviews、目录数据及模板示例仍须逐项确认来源、权利人和公开分发授权；未确认的素材不得进入公开包。
+- 项目负责人确认 22 种基础表情及其预览可随创作工具提供（Assets/FaceLooks、FaceLooksDirectional、FacePreviews、FaceIconPreviews、data/facelook_names.json）；范围及哈希见 Assets/FaceLooks/SOURCES.md。其他服装、动态服装、游戏目录、家具、面饰模板等未获确认素材仍不纳入发布包。
 
 ## 通用资源
 - 男女通用图标来源见 Assets/UiIcons/SOURCES.md；对应 Wikimedia Commons 页面分别声明简单几何公有领域、作者主动释放为公有领域。当前 PNG 哈希已固定。

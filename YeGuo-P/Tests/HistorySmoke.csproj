@@ -40,6 +40,7 @@
   <Compile Include="../Features/Resources/ResourceLocator.cs" Link="ResourceLocator.cs"/>
   <Compile Include="../Features/Catalog/CatalogFilterLogic.cs" Link="CatalogFilterLogic.cs"/>
   <Compile Include="../Features/Catalog/RelatedOutfitCatalog.cs" Link="RelatedOutfitCatalog.cs"/>
+  <Compile Include="../Features/Catalog/CustomFaceStore.cs" Link="CustomFaceStore.cs"/>
   <Compile Include="../Features/ImportExport/CostumePackageProcessor.cs" Link="CostumePackageProcessor.cs"/>
   <Compile Include="../Features/ImportExport/CatalogPngExporter.cs" Link="CatalogPngExporter.cs"/>
   <Compile Include="../Features/Wardrobe/DiyGarmentLibrary.cs" Link="DiyGarmentLibrary.cs"/>

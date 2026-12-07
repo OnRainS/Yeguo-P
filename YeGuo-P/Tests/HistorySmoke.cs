@@ -694,6 +694,28 @@ var inferred = RelatedOutfitCatalog.BuildFromCostumes(new[]
 Check(inferred.Count == 2 && inferred[0].Ids.SequenceEqual(new[] { 100, 101, 102 }) &&
     inferred[1].Ids.SequenceEqual(new[] { 201, 200, 202 }), "current catalog rebuild uses gender, series and exclusive clothing slots");
 Console.WriteLine("PASS: related outfit catalog and recommendations");
+var customFaceRoot = Path.Combine(Path.GetTempPath(), "yeguo-face-smoke-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(customFaceRoot);
+try
+{
+    string file = Path.Combine(customFaceRoot, "own.png");
+    using (var b = new SKBitmap(100,150))
+    {
+        b.Erase(SKColors.Transparent); b.SetPixel(48,40,SKColors.Red);
+        using var img = SKImage.FromBitmap(b); using var png=img.Encode(SKEncodedImageFormat.Png,100);
+        using var f=File.Create(file); png.SaveTo(f);
+    }
+    var imported = CustomFaceStore.Import(file,Path.Combine(customFaceRoot,"faces"),customFaceRoot);
+    Check(CustomFaceStore.IsCustom(imported.Id) && CustomFaceStore.List(Path.Combine(customFaceRoot,"faces")).Single().Id == imported.Id, "custom face import persisted");
+    using var large = SKBitmap.Decode(CustomFaceStore.FileFor(Path.Combine(customFaceRoot,"faces"),imported.Id,"large.png"));
+    using var small = SKBitmap.Decode(CustomFaceStore.FileFor(Path.Combine(customFaceRoot,"faces"),imported.Id,"small3.png"));
+    Check(large.Width==100 && large.Height==150 && large.GetPixel(48,40).Red==255 && small.Width==40 && small.Height==60, "custom face preview geometry");
+    var faceHistory = new OutfitHistory();
+    var next=faceHistory.Current.Clone();next.FaceType=imported.Id;
+    Check(faceHistory.Apply(next) && faceHistory.Undo() && faceHistory.Redo() && faceHistory.Current.FaceType == imported.Id, "custom face history");
+}
+finally { Directory.Delete(customFaceRoot,true); }
+
 var processorRoot = Path.Combine(Path.GetTempPath(), "YeGuoProcessorSmoke-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(processorRoot);
 string officialNameIndex = Path.Combine(processorRoot, "official_names.json");
