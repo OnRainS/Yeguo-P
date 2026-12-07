@@ -31,23 +31,27 @@ public partial class MainWindow
         return last == null ? new(Array.Empty<string>(), null) : new(new[] { last }, last);
     }
 
-    private async Task SaveStudioWorkspaceForExitAsync(LibreSpriteBridge bridge)
+    private static JsonDocument ReadStudioExitState(LibreSpriteBridge bridge) =>
+        JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(Path.Combine(bridge.DirectoryPath, "exit-state.json")));
+
+    private async Task<string> SaveStudioWorkspaceForExitAsync(LibreSpriteBridge bridge)
     {
-        await bridge.SendAsync("stop");
+        await bridge.SendAsync("exit-prepare");
         // Capture the active document before walking the tabs.
-        using var initial = ReadStudioCloseState(bridge);
+        using var initial = ReadStudioExitState(bridge);
         var root = initial.RootElement;
         int activeId = root.GetProperty("documentId").GetInt32();
         int[] ids = StudioSessionState.DocumentOrder(root);
         var savedPaths = new List<string>();
         string? activePath = null;
+        var generations = new Dictionary<int, long>();
         foreach (int id in ids)
         {
-            using (var beforeSelect = ReadStudioCloseState(bridge))
-                if (beforeSelect.RootElement.GetProperty("documentId").GetInt32() != id)
-                    await bridge.SendAsync("document", id.ToString(CultureInfo.InvariantCulture));
-            await bridge.SendAsync("transform-commit");
-            using var selected = ReadStudioCloseState(bridge);
+            // Prepare already committed the initially active editor. Each other
+            // selection commits its transform and stops playback in one native tick.
+            if (id != activeId || generations.Count != 0)
+                await bridge.SendAsync("exit-select", id.ToString(CultureInfo.InvariantCulture));
+            using var selected = ReadStudioExitState(bridge);
             var current = selected.RootElement;
             if (current.GetProperty("documentId").GetInt32() != id)
                 throw new InvalidOperationException("无法切换到待保存的工程。");
@@ -65,7 +69,7 @@ public partial class MainWindow
             if (dirty || !existing)
             {
                 await bridge.SendAsync("save-document-as", Convert.ToHexString(Encoding.UTF8.GetBytes(path)));
-                using var saved = ReadStudioCloseState(bridge);
+                using var saved = ReadStudioExitState(bridge);
                 var result = saved.RootElement;
                 if (result.GetProperty("documentId").GetInt32() != id ||
                     !string.Equals(result.GetProperty("project").GetString(), path, StringComparison.OrdinalIgnoreCase) ||
@@ -82,13 +86,16 @@ public partial class MainWindow
                 }
                 SyncStudioProjectMapping(bridge, id, path, false);
             }
+            using (var verified = ReadStudioExitState(bridge))
+                generations[id] = verified.RootElement.GetProperty("editGeneration").GetInt64();
             savedPaths.Add(path);
             if (id == activeId) activePath = path;
         }
-        using var final = ReadStudioCloseState(bridge);
+        using var final = ReadStudioExitState(bridge);
         var finalDocs = final.RootElement.GetProperty("documents").EnumerateArray().ToArray();
         if (finalDocs.Length != ids.Length || finalDocs.Any(d => d.GetProperty("dirty").GetBoolean() ||
-            !ids.Contains(d.GetProperty("id").GetInt32())))
+            !generations.TryGetValue(d.GetProperty("id").GetInt32(), out long generation) ||
+            d.GetProperty("generation").GetInt64() != generation))
             throw new IOException("仍有未保存修改，请重新关闭软件。");
         Directory.CreateDirectory(WorkshopDirectory);
         activePath ??= savedPaths.LastOrDefault();
@@ -97,6 +104,7 @@ public partial class MainWindow
         AtomicTextFile.Write(StudioSessionPath, JsonSerializer.Serialize(session));
         if (activePath != null)
             AtomicTextFile.Write(Path.Combine(WorkshopDirectory, "last-project.txt"), PortableData.StoreProjectPath(activePath));
+        return string.Join(" ", ids.Select(id => FormattableString.Invariant($"{id} {generations[id]}")));
     }
 
     private async Task RestoreStudioWorkspaceAsync()

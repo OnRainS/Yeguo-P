@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -199,6 +202,7 @@ public partial class MainWindow
                 Height = 30, MinWidth = 120, Width = double.NaN,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 Foreground = Brush(new[] { "#DA5252", "#39A06B", "#4585D5", "#68788D" }[i]),
+                Template = CreateStudioPaletteSliderTemplate(),
                 VerticalAlignment = VerticalAlignment.Center
             };
             var numeric = new NumericUpDown
@@ -297,6 +301,36 @@ public partial class MainWindow
 
         UpdateStudioPaletteEditorControls();
         window.Show(this);
+    }
+
+    private static FuncControlTemplate<Slider> CreateStudioPaletteSliderTemplate()
+    {
+        return new FuncControlTemplate<Slider>((slider, scope) =>
+        {
+            var thumb = new Thumb { Width = 18, Height = 18, Name = "PART_Thumb" };
+            thumb.Template = new FuncControlTemplate<Thumb>((_, _) => new Border
+            {
+                Background = Brushes.White, BorderBrush = slider.Foreground,
+                BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(9)
+            });
+            RepeatButton Segment(string name, IBrush brush)
+            {
+                var button = new RepeatButton { Name = name, Focusable = false, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, Height = 8 };
+                button.Template = new FuncControlTemplate<RepeatButton>((_, _) => new Border
+                { Background = brush, Height = 8, CornerRadius = new CornerRadius(4) });
+                scope.Register(name, button);
+                return button;
+            }
+            var track = new Track { Name = "PART_Track", Orientation = Orientation.Horizontal,
+                Thumb = thumb, DecreaseButton = Segment("PART_DecreaseButton", slider.Foreground ?? Brushes.Gray),
+                IncreaseButton = Segment("PART_IncreaseButton", new SolidColorBrush(Color.Parse("#DDE2EA"))) };
+            scope.Register("PART_Track", track);
+            scope.Register("PART_Thumb", thumb);
+            track.Bind(Track.MinimumProperty, new Binding("Minimum") { Source = slider });
+            track.Bind(Track.MaximumProperty, new Binding("Maximum") { Source = slider });
+            track.Bind(Track.ValueProperty, new Binding("Value") { Source = slider, Mode = BindingMode.TwoWay });
+            return track;
+        });
     }
 
     private static void AddCell(Grid grid, Control control, int row, int column)

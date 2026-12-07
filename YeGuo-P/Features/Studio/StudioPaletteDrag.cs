@@ -72,13 +72,7 @@ public partial class MainWindow
 
         if (!dragging)
         {
-            _studioUiState.SelectedPaletteIndex = source;
-            _studioUiState.PaletteAnchor = source;
-            _studioUiSync = true;
-            try { StudioPaletteIndex.Value = source + 1; }
-            finally { _studioUiSync = false; }
-            await StudioCommandAsync("palette-pick", source.ToString(CultureInfo.InvariantCulture));
-            await PollStudioAsync();
+            await SelectStudioPaletteEntryAsync(source);
             return;
         }
 

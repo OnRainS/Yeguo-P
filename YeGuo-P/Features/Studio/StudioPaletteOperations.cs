@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
+using System.Text;
+using Avalonia.Platform.Storage;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Layout;
@@ -28,7 +30,7 @@ public partial class MainWindow
         StudioSpectrum.SelectedSelectorMode = StudioSelectorMode(mode);
         StudioSpectrum.UseRybHueWheel = mode == 3;
         foreach (var (item, value) in _studioSelectorMenuItems)
-            item.Icon = value == mode ? new TextBlock { Text = "✓" } : null;
+            if ((item.Icon != null) != (value == mode)) item.Icon = value == mode ? new TextBlock { Text = "✓" } : null;
     }
 
     private void SyncStudioColorMode(JsonElement root)
@@ -57,16 +59,69 @@ public partial class MainWindow
             await SelectStudioColorModeAsync(mode);
     }
 
-    private async Task<bool> SelectStudioPaletteRangeAsync(int first, int last)
+    private long _studioPaletteSelectionSerial;
+    private bool _studioPaletteSelectionPending;
+    private Task<bool> SelectStudioPaletteEntryAsync(int index) => SelectStudioPaletteAsync(index, index, true);
+    private Task<bool> SelectStudioPaletteRangeAsync(int first, int last) => SelectStudioPaletteAsync(first, last, false);
+
+    private async Task<bool> SelectStudioPaletteAsync(int first, int last, bool single)
     {
-        int count = _studioUiState.PaletteColors.Count;
-        if (count < 1) return false;
+        var bridge = _studioBridge;
+        var state = _studioUiState;
+        int count = state.PaletteColors.Count;
+        if (bridge == null || count < 1) return false;
         first = Math.Clamp(first, 0, count - 1);
         last = Math.Clamp(last, 0, count - 1);
-        if (!await StudioCommandAsync("palette-range", $"{first} {last}")) return false;
-        _studioUiState.PaletteAnchor = first;
-        await PollStudioAsync();
-        return true;
+        long serial = ++_studioPaletteSelectionSerial;
+        _studioPaletteSelectionPending = true;
+        state.PaletteAnchor = first;
+        state.SelectedPaletteIndex = single ? first : last;
+        state.PaletteSelection.Clear();
+        for (int i = Math.Min(first,last); i <= Math.Max(first,last); i++) state.PaletteSelection.Add(i);
+        state.HasPaletteRange = !single && first != last;
+        state.PaletteRangeStart = Math.Min(first,last);
+        state.PaletteRangeEnd = Math.Max(first,last);
+        bool wasSync = _studioUiSync;
+        _studioUiSync = true;
+        try
+        {
+            ApplyStudioPaletteEditorState();
+            if (single)
+            {
+                state.ForegroundHex = state.PaletteColors[first];
+                ApplyStudioForegroundState();
+            }
+        }
+        finally { _studioUiSync = wasSync; }
+        try
+        {
+            return await StudioCommandAsync(single ? "palette-pick" : "palette-range",
+                single ? first.ToString(CultureInfo.InvariantCulture) : $"{first} {last}");
+        }
+        finally
+        {
+            if (serial == _studioPaletteSelectionSerial)
+            {
+                _studioPaletteSelectionPending = false;
+                if (ReferenceEquals(_studioBridge, bridge))
+                {
+                    // Read only authoritative palette state, not the timeline or preview export.
+                    try
+                    {
+                        using var snapshot = JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(System.IO.Path.Combine(bridge.DirectoryPath,"interface.json")));
+                        var previous = _studioUiSync; _studioUiSync = true;
+                        try
+                        {
+                            SyncStudioPaletteEditor(snapshot.RootElement);
+                            state.ForegroundHex = snapshot.RootElement.GetProperty("color").GetString() ?? "#000000";
+                            ApplyStudioForegroundState();
+                        }
+                        finally { _studioUiSync = previous; }
+                    }
+                    catch (Exception ex) when (ex is System.IO.IOException or JsonException or InvalidOperationException) { }
+                }
+            }
+        }
     }
 
     private async Task<bool> PromptStudioPaletteRangeAsync()
@@ -124,6 +179,60 @@ public partial class MainWindow
             SetStudioStatusMessage($"调色板已调整为 {(int)number.Value.Value} 色。");
         }
     }
+    private async Task LoadStudioPaletteFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "打开调色板", AllowMultiple = false,
+            FileTypeFilter = new[] { new FilePickerFileType("调色板文件") { Patterns = new[] { "*.ase", "*.aseprite", "*.gpl", "*.pal", "*.col", "*.png" } } }
+        });
+        string? path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (path != null && await StudioCommandAsync("palette-load", Convert.ToHexString(Encoding.UTF8.GetBytes(path))))
+            await PollStudioAsync();
+    }
+
+    private async Task SaveStudioPaletteFileAsync()
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "保存调色板", SuggestedFileName = "Palette.ase", DefaultExtension = "ase",
+            FileTypeChoices = new[] { new FilePickerFileType("ASE（保留透明度）") { Patterns = new[] { "*.ase" } },
+                new FilePickerFileType("GIMP 调色板") { Patterns = new[] { "*.gpl" } },
+                new FilePickerFileType("PAL 调色板") { Patterns = new[] { "*.pal" } } }
+        });
+        string? path = file?.TryGetLocalPath();
+        if (path != null && await StudioCommandAsync("palette-save", Convert.ToHexString(Encoding.UTF8.GetBytes(path))))
+            SetStudioStatusMessage("调色板已保存。");
+    }
+
+    private async Task ShowStudioPaletteQuantizationAsync()
+    {
+        int count = _studioUiState.PaletteColors.Count;
+        if (count < 1) return;
+        bool hasRange = _studioUiState.HasPaletteRange && _studioUiState.PaletteSelection.Count > 1;
+        var mode = new ComboBox { ItemsSource = hasRange ? new[] { "新建调色板", "替换当前调色板", "填充所选色段" } : new[] { "新建调色板", "替换当前调色板" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var number = new NumericUpDown { Minimum = 1, Maximum = _studioUiState.PaletteLimit, Value = Math.Min(256, _studioUiState.PaletteLimit), HorizontalAlignment = HorizontalAlignment.Stretch, FormatString = "0" };
+        var alpha = new CheckBox { Content = "保留透明通道", IsChecked = true };
+        var window = new Window { Title = "从当前精灵图生成调色板", Width = 410, SizeToContent = SizeToContent.Height, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        DialogUiStyles.Apply(window);
+        var ok = new Button { Content = "生成", IsDefault = true, Background = Brush("#252A34"), Foreground = Brushes.White };
+        var cancel = new Button { Content = "取消", IsCancel = true };
+        var quantity = new StackPanel { Spacing = 6, Children = { new TextBlock { Text = "颜色数量" }, number } };
+        mode.SelectionChanged += (_, _) => quantity.IsVisible = mode.SelectedIndex == 0;
+        ok.Click += (_, _) => window.Close(true);
+        cancel.Click += (_, _) => window.Close(false);
+        window.Content = new StackPanel { Margin = new Thickness(20), Spacing = 12, Children = {
+            new TextBlock { Text = "从工程实际像素提取颜色，支持撤销。", TextWrapping = TextWrapping.Wrap },
+            mode, quantity, alpha,
+            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } }
+        }};
+        if (!await window.ShowDialog<bool>(this)) return;
+        int first = hasRange ? _studioUiState.PaletteRangeStart + 1 : 1;
+        int last = hasRange ? _studioUiState.PaletteRangeEnd + 1 : 1;
+        if (await StudioCommandAsync("color-quantization", $"{mode.SelectedIndex} {(int)(number.Value ?? 256)} {(alpha.IsChecked == true ? 1 : 0)} {Math.Min(first,last)} {Math.Max(first,last)}"))
+            await PollStudioAsync();
+    }
+
     private void AddStudioPaletteOperations(ContextMenu menu, bool wrap = true)
     {
         var operations = new MenuItem { Header = "色段操作" };

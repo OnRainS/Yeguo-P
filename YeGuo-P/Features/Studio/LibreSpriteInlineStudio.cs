@@ -71,22 +71,28 @@ public partial class MainWindow
             _studioTimer.Stop();
             if (_studioBridge is { } bridge)
             {
-                await SaveStudioWorkspaceForExitAsync(bridge);
-                // Save every document before closing any of them; never discard a dirty tab.
-                await CloseStudioDocumentAsync(all: true, automatic: true);
-                if (_studioBridge == bridge)
-                {
-                    using var closeState = ReadStudioCloseState(bridge);
+                // Save every document before closing any of them; the native batch
+                // validates the entire saved generation set before destroying a tab.
+                string savedDocuments = await SaveStudioWorkspaceForExitAsync(bridge);
+                host.BeginOwnedShutdown(deferSessionCleanup: true);
+                await bridge.SendAsync("exit-close-saved", savedDocuments);
+                using (var closeState = ReadStudioExitState(bridge))
                     if (closeState.RootElement.GetProperty("documents").GetArrayLength() != 0)
                         throw new InvalidOperationException("仍有打开的绘图工程，已取消退出。");
-                }
+                await ShutdownEmptyStudioAsync(bridge, host);
             }
-            await host.ShutdownOwnedEditorAsync();
+            else await host.ShutdownOwnedEditorAsync();
             _studioExitCleanupComplete = true;
         }
         catch (Exception ex)
         {
-            if (_studioBridge != null && host.HasRunningEditor) _studioTimer.Start();
+            if (_studioBridge is { } failedBridge && host.HasRunningEditor)
+            {
+                try { await failedBridge.SendAsync("exit-cancel"); }
+                catch (Exception cancelError) { CrashLog.Write("Studio exit recovery", cancelError); }
+                host.CancelOwnedShutdown();
+                _studioTimer.Start();
+            }
             CrashLog.Write("Studio shutdown", ex);
             SetStudioStatusMessage("关闭前保存绘图工程失败，YeGuo 已取消退出：" + ex.Message, 15000);
             try { await ShowStudioExitSaveFailureAsync(); }
@@ -463,7 +469,7 @@ public partial class MainWindow
             if (command == "document") await PollStudioAsync();
             if (command == "frame") await FocusStudioPoseFrameAsync(bridge);
             if (command == "save") LibreSpriteStatus.Text = "工程已保存。入库时请点击「保存并加入自制服装」。";
-            if (_studioUiState.StudioMode && !IsStudioInteractionPopupOpen() && command is ("tool" or "view" or "zoom" or "undo" or "redo" or "transform-commit" or "transform-cancel"))
+            if (_studioUiState.StudioMode && !IsStudioInteractionPopupOpen() && command is ("view" or "zoom" or "undo" or "redo" or "transform-commit" or "transform-cancel"))
             {
                 if (IsYeGuoNativeCanvasMode) StudioNativeCanvas.Focus();
                 else _studioHost?.FocusEditor();

@@ -125,6 +125,34 @@
       <Setter Property="MinHeight" Value="24"/>
       <Setter Property="Padding" Value="0"/>
     </Style>
+    <Style Selector="ToggleButton.studio-context">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="6,0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="Foreground" Value="#303642"/>
+      <Setter Property="BorderBrush" Value="#DCE2EA"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="ToggleButton.studio-context:checked">
+      <Setter Property="Background" Value="#DCEAFF"/>
+      <Setter Property="Foreground" Value="#174E9B"/>
+      <Setter Property="BorderBrush" Value="#4384E6"/>
+    </Style>
+    <Style Selector="ComboBox.studio-context">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ComboBox.studio-context /template/ ContentControl">
+      <Setter Property="Margin" Value="4,0,0,0"/>
+    </Style>
+    <Style Selector="ComboBox.studio-context /template/ ToggleButton#toggle">
+      <Setter Property="Padding" Value="4,0"/>
+      <Setter Property="Margin" Value="4,0,0,0"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="MinWidth" Value="24"/>
+    </Style>
     <Style Selector="ComboBox">
       <Setter Property="Background" Value="#FFFFFF"/>
       <Setter Property="Foreground" Value="#303642"/>
@@ -478,7 +506,7 @@
                 </Button>
               </Grid>
               </Grid>
-              <Border x:Name="StudioToolOptionsBar" IsVisible="False" Height="32" MinHeight="32" Background="#F7F8FA" BorderBrush="#E4E8EE" BorderThickness="0" CornerRadius="8" Padding="0">
+              <Border x:Name="StudioToolOptionsBar" IsVisible="False" MinHeight="46" Background="#F7F8FA" BorderBrush="#E4E8EE" BorderThickness="0" CornerRadius="8" Padding="0">
                 <Grid x:Name="StudioToolOptionsGrid" ColumnDefinitions="128,4,*">
                   <Border x:Name="StudioPaletteHeader" Grid.Column="0" Width="128" HorizontalAlignment="Left" Background="#F7F8FA">
                     <Grid x:Name="StudioPaletteHeaderGrid" ColumnDefinitions="22,22,22,22,*,24" Margin="4,0" VerticalAlignment="Center">
@@ -490,28 +518,28 @@
                     </Grid>
                   </Border>
                   <ScrollViewer x:Name="StudioToolOptionsScroll" Grid.Column="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalAlignment="Stretch" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                  <TextBlock x:Name="StudioToolName" IsVisible="False" Text="" FontSize="12" MinWidth="0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="StudioToolName" IsVisible="True" Text="" FontSize="12" MinWidth="0" VerticalAlignment="Center"/>
                 <StackPanel x:Name="StudioBrushControls" Orientation="Horizontal" Spacing="8">
                   <StackPanel x:Name="StudioBrushSizeControls" Orientation="Horizontal" Spacing="8">
                     <TextBlock x:Name="StudioBrushSizeLabel" Text="大小" FontSize="12" VerticalAlignment="Center"/>
-                    <NumericUpDown Classes="studio-normal-number" x:Name="StudioBrushSize" Minimum="1" Maximum="256" Value="1" Width="72" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioBrush_Changed"/>
+                    <NumericUpDown Classes="studio-normal-number" x:Name="StudioBrushSize" Minimum="1" Maximum="256" Value="1" Width="84" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioBrush_Changed"/>
                   </StackPanel>
 
                 </StackPanel>
                 <StackPanel x:Name="StudioBrushExtraOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
 
-                  <Button Classes="studio-compact" x:Name="StudioBrushShapeButton" Width="28" Height="28" Padding="0" Click="StudioBrushShapeButton_Click" ToolTip.Tip="笔形 · 点击选择圆形、方形或线形"><Image x:Name="StudioBrushShapeIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/brush_circle.png"/></Button><ComboBox x:Name="StudioBrushShape" IsVisible="False" Tag="brush-shape" Width="112" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="原版 LibreSprite 笔刷形状">
+                  <Button Classes="studio-compact" x:Name="StudioBrushShapeButton" Width="34" Height="34" Padding="0" Click="StudioBrushShapeButton_Click" ToolTip.Tip="笔形 · 点击选择圆形、方形或线形"><Image x:Name="StudioBrushShapeIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/brush_circle.png"/></Button><ComboBox Classes="studio-context" x:Name="StudioBrushShape" IsVisible="False" Tag="brush-shape" Width="112" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="原版 LibreSprite 笔刷形状">
                     <ComboBoxItem Content="圆形"/>
                     <ComboBoxItem Content="方形"/>
                     <ComboBoxItem Content="线形"/>
                   </ComboBox>
                   <TextBlock x:Name="StudioBrushAngleLabel" Text="角度" FontSize="12" VerticalAlignment="Center"/>
-                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioBrushAngle" Tag="brush-angle" Width="72" Minimum="0" Maximum="180" Value="0" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
+                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioBrushAngle" Tag="brush-angle" Width="84" Minimum="0" Maximum="180" Value="0" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
                 </StackPanel>
                 <StackPanel x:Name="StudioInkPanel" IsVisible="False" Orientation="Horizontal" Spacing="8">
-                  <Button Classes="studio-compact" x:Name="StudioInkIconButton" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioContextMenu_Click" ToolTip.Tip="墨水模式 · 点击打开原版墨水菜单"><Image x:Name="StudioInkIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/ink_simple.png"/></Button>
-                  <Button Classes="studio-compact" x:Name="StudioShadeTopButton" IsVisible="False" Content="色阶" Height="28" MinHeight="28" Padding="8,0" Click="StudioShadeTopButton_Click" ToolTip.Tip="明暗色阶" AutomationProperties.Name="明暗色阶"/>
-                  <ComboBox x:Name="StudioInkType" IsVisible="False" Tag="ink" Width="112" Height="28" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="原版墨水绘画模式">
+                  <Button Classes="studio-compact" x:Name="StudioInkIconButton" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioContextMenu_Click" ToolTip.Tip="墨水模式 · 点击打开原版墨水菜单"><Image x:Name="StudioInkIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/ink_simple.png"/></Button>
+                  <Button Classes="studio-compact" x:Name="StudioShadeTopButton" IsVisible="False" Content="色阶" Height="36" MinHeight="36" Padding="8,0" Click="StudioShadeTopButton_Click" ToolTip.Tip="明暗色阶" AutomationProperties.Name="明暗色阶"/>
+                  <ComboBox Classes="studio-context" x:Name="StudioInkType" IsVisible="False" Tag="ink" Width="112" Height="36" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="原版墨水绘画模式">
                     <ComboBoxItem Content="普通"/>
                     <ComboBoxItem Content="透明混合"/>
                     <ComboBoxItem Content="覆盖颜色"/>
@@ -521,28 +549,29 @@
                 </StackPanel>
                 <StackPanel x:Name="StudioOpacityControls" Orientation="Horizontal" Spacing="8">
                     <TextBlock Text="不透明度" FontSize="12" VerticalAlignment="Center"/>
-                    <NumericUpDown Classes="studio-normal-number" x:Name="StudioInkOpacity" Minimum="0" Maximum="100" Value="100" Width="72" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioOpacity_Changed" ToolTip.Tip="0–100%"/>
+                    <NumericUpDown Classes="studio-normal-number" x:Name="StudioInkOpacity" Minimum="0" Maximum="100" Value="100" Width="84" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioOpacity_Changed" ToolTip.Tip="0–100%"/>
                   </StackPanel>
-                <CheckBox x:Name="StudioPixelPerfect" IsVisible="False" Height="28" MinHeight="28" Padding="8,0" Content="像素完美" Click="StudioDrawingOption_Click" Tag="pixel-perfect" ToolTip.Tip="与原版像素完美选项一致" AutomationProperties.Name="像素完美"/>
-                <ToggleButton x:Name="StudioSymmetryEnabled" IsVisible="False" Width="28" Height="28" MinHeight="28" Padding="0" Tag="symmetry-enabled" Click="StudioContextToggle_Click" ToolTip.Tip="对称绘画 · 点击启用或关闭" AutomationProperties.Name="对称绘画"><Image x:Name="StudioSymmetryEnabledIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
+                <CheckBox x:Name="StudioPixelPerfect" IsVisible="False" Height="36" MinHeight="36" Padding="8,0" Content="像素完美" Click="StudioDrawingOption_Click" Tag="pixel-perfect" ToolTip.Tip="与原版像素完美选项一致" AutomationProperties.Name="像素完美"/>
+                <ToggleButton Classes="studio-context" x:Name="StudioSymmetryEnabled" IsVisible="False" Width="42" Height="36" MinHeight="36" Padding="4,0" Content="对称" Tag="symmetry-enabled" Click="StudioContextToggle_Click" ToolTip.Tip="对称绘画 · 点击启用或关闭" AutomationProperties.Name="对称绘画"/>
                                 <StackPanel x:Name="StudioSymmetryOptions" IsVisible="False" Orientation="Horizontal" Spacing="0">
-                  <ToggleButton x:Name="StudioSymmetryNone" Tag="0" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="无对称" AutomationProperties.Name="无对称"><Image x:Name="StudioSymmetryNoneIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_off.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryHorizontal" Tag="1" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="水平对称" AutomationProperties.Name="水平对称"><Image x:Name="StudioSymmetryHorizontalIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_horizontal.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryVertical" Tag="2" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="垂直对称" AutomationProperties.Name="垂直对称"><Image x:Name="StudioSymmetryVerticalIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_vertical.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryDiagonal45" Tag="4" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="45度对角对称" AutomationProperties.Name="45度对角对称"><Image Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" x:Name="StudioSymmetryDiagonal45Icon" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_diagonal_45.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryDiagonal135" Tag="8" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="135度对角对称" AutomationProperties.Name="135度对角对称"><Image x:Name="StudioSymmetryDiagonal135Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_diagonal_135.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryRotate180" Tag="16" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="180度旋转对称" AutomationProperties.Name="180度旋转对称"><Image x:Name="StudioSymmetryRotate180Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_rotation_180.png"/></ToggleButton>
-                  <ToggleButton x:Name="StudioSymmetryRotate90" Tag="32" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="90度旋转对称" AutomationProperties.Name="90度旋转对称"><Image x:Name="StudioSymmetryRotate90Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_rotation_90.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryNone" Tag="0" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="无对称" AutomationProperties.Name="无对称"><Image x:Name="StudioSymmetryNoneIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_off.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryHorizontal" Tag="1" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="水平对称" AutomationProperties.Name="水平对称"><Image x:Name="StudioSymmetryHorizontalIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_horizontal.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryVertical" Tag="2" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="垂直对称" AutomationProperties.Name="垂直对称"><Image x:Name="StudioSymmetryVerticalIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_vertical.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryDiagonal45" Tag="4" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="45度对角对称" AutomationProperties.Name="45度对角对称"><Image Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" x:Name="StudioSymmetryDiagonal45Icon" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_diagonal_45.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryDiagonal135" Tag="8" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="135度对角对称" AutomationProperties.Name="135度对角对称"><Image x:Name="StudioSymmetryDiagonal135Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_diagonal_135.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryRotate180" Tag="16" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="180度旋转对称" AutomationProperties.Name="180度旋转对称"><Image x:Name="StudioSymmetryRotate180Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_rotation_180.png"/></ToggleButton>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSymmetryRotate90" Tag="32" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSymmetryModeIcon_Click" ToolTip.Tip="90度旋转对称" AutomationProperties.Name="90度旋转对称"><Image x:Name="StudioSymmetryRotate90Icon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" Source="avares://YeGuo.P/Assets/LibreSpriteUI/symmetry_rotation_90.png"/></ToggleButton>
+                  <Button Classes="studio-compact" x:Name="StudioSymmetryAxisButton" Content="轴位置" Width="60" Height="34" MinHeight="34" Padding="4,0" Margin="4,0,0,0" Click="StudioSymmetryAxis_Click" ToolTip.Tip="设置对称轴位置或旋转中心，也可直接拖动画布上的轴线控制点" AutomationProperties.Name="设置对称轴位置"/>
                 </StackPanel>
-                <Button Classes="studio-compact" x:Name="StudioInkMoreButton" IsVisible="False" Content="⋯" Width="28" Height="28" MinHeight="28" Padding="0" FontSize="18" Click="StudioContextMenu_Click" ToolTip.Tip="原版墨水的更多绘画模式" AutomationProperties.Name="墨水模式更多选项"/>
+                <Button Classes="studio-compact" x:Name="StudioInkMoreButton" IsVisible="False" Content="⋯" Width="34" Height="34" MinHeight="34" Padding="0" FontSize="18" Click="StudioContextMenu_Click" ToolTip.Tip="原版墨水的更多绘画模式" AutomationProperties.Name="墨水模式更多选项"/>
                 <StackPanel x:Name="StudioFillOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="容差" FontSize="12" VerticalAlignment="Center"/>
-                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioFillTolerance" Minimum="0" Maximum="255" Value="0" Width="80" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioFillTolerance_Changed" ToolTip.Tip="0 只选完全相同的颜色；增大可包含相近颜色"/>
-                  <ToggleButton x:Name="StudioFillContiguous" Content="连续区域" Height="28" MinHeight="28" Tag="contiguous" Click="StudioDrawingOption_Click" ToolTip.Tip="开启只处理相连区域；关闭可处理当前层所有相同颜色。填色和魔棒分别记忆设置"/>
+                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioFillTolerance" Minimum="0" Maximum="255" Value="0" Width="88" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioFillTolerance_Changed" ToolTip.Tip="0 只选完全相同的颜色；增大可包含相近颜色"/>
+                  <ToggleButton Classes="studio-context" x:Name="StudioFillContiguous" Content="连续区域" Height="36" MinHeight="36" MinWidth="92" Padding="8,0" Tag="contiguous" Click="StudioDrawingOption_Click" ToolTip.Tip="开启只处理相连区域；关闭可处理当前层所有相同颜色。填色和魔棒分别记忆设置"/>
                 </StackPanel>
                 <StackPanel x:Name="StudioEyedropperOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="采样通道" FontSize="12" VerticalAlignment="Center"/>
-                  <ComboBox x:Name="StudioEyeChannel" Width="128" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" Tag="eye-channel" ToolTip.Tip="与原版吸色器的取样通道一致">
+                  <ComboBox Classes="studio-context" x:Name="StudioEyeChannel" Width="184" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" Tag="eye-channel" ToolTip.Tip="与原版吸色器的取样通道一致">
                     <ComboBoxItem Content="颜色＋透明度"/>
                     <ComboBoxItem Content="颜色"/>
                     <ComboBoxItem Content="透明度"/>
@@ -555,44 +584,44 @@
                     <ComboBoxItem Content="最接近的索引"/>
                   </ComboBox>
                   <TextBlock Text="采样图层" FontSize="12" VerticalAlignment="Center"/>
-                  <ComboBox x:Name="StudioEyeSample" Width="96" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" Tag="eye-sample" ToolTip.Tip="与原版吸色器的取样范围设置一致">
+                  <ComboBox Classes="studio-context" x:Name="StudioEyeSample" Width="152" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" Tag="eye-sample" ToolTip.Tip="与原版吸色器的取样范围设置一致">
                     <ComboBoxItem Content="全部图层"/>
                     <ComboBoxItem Content="当前图层"/>
                   </ComboBox>
                 </StackPanel>
-                <ToggleButton x:Name="StudioAutoLayer" IsVisible="False" Content="自动选择图层" Height="28" MinHeight="28" Padding="8,0" Tag="auto-layer" Click="StudioContextToggle_Click" ToolTip.Tip="移动工具：直接选中鼠标下方的图层，与 LibreSprite 原版一致"/>
+                <ToggleButton Classes="studio-context" x:Name="StudioAutoLayer" IsVisible="False" Content="自动选择图层" Height="36" MinHeight="36" Padding="8,0" Tag="auto-layer" Click="StudioContextToggle_Click" ToolTip.Tip="移动工具：直接选中鼠标下方的图层，与 LibreSprite 原版一致"/>
                 <StackPanel x:Name="StudioSelectionOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
                                     <StackPanel Orientation="Horizontal" Spacing="0">
-                    <ToggleButton x:Name="StudioSelectionReplace" Tag="0" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="替换选区" AutomationProperties.Name="替换选区"><Image x:Name="StudioSelectionReplaceIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
-                    <ToggleButton x:Name="StudioSelectionAdd" Tag="1" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="添加选区（Shift）" AutomationProperties.Name="添加选区（Shift）"><Image x:Name="StudioSelectionAddIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
-                    <ToggleButton x:Name="StudioSelectionSubtract" Tag="2" Width="28" Height="28" MinHeight="28" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="减去选区（Shift+Alt）" AutomationProperties.Name="减去选区（Shift+Alt）"><Image x:Name="StudioSelectionSubtractIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
+                    <ToggleButton Classes="studio-context" x:Name="StudioSelectionReplace" Tag="0" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="替换选区" AutomationProperties.Name="替换选区"><Image x:Name="StudioSelectionReplaceIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
+                    <ToggleButton Classes="studio-context" x:Name="StudioSelectionAdd" Tag="1" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="添加选区（Shift）" AutomationProperties.Name="添加选区（Shift）"><Image x:Name="StudioSelectionAddIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
+                    <ToggleButton Classes="studio-context" x:Name="StudioSelectionSubtract" Tag="2" Width="34" Height="34" MinHeight="34" Padding="0" Click="StudioSelectionModeIcon_Click" ToolTip.Tip="减去选区（Shift+Alt）" AutomationProperties.Name="减去选区（Shift+Alt）"><Image x:Name="StudioSelectionSubtractIcon" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/></ToggleButton>
                   </StackPanel>
-                  <ComboBox x:Name="StudioSelectionMode" IsVisible="False" Width="104" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" Tag="selection-mode" ToolTip.Tip="与 LibreSprite 原版选区模式一致">
+                  <ComboBox Classes="studio-context" x:Name="StudioSelectionMode" IsVisible="False" Width="144" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" Tag="selection-mode" ToolTip.Tip="与 LibreSprite 原版选区模式一致">
                     <ComboBoxItem Content="新建"/>
                     <ComboBoxItem Content="添加"/>
                     <ComboBoxItem Content="减去"/>
                   </ComboBox>
-                  <ToggleButton x:Name="StudioSelectionOpaque" Content="不透明" Height="28" MinHeight="28" Tag="selection-opaque" Click="StudioContextToggle_Click" ToolTip.Tip="不透明选区；关闭后使用透明色遮罩"/>
-                  <ToggleButton x:Name="StudioSelectionAutoOpaque" Content="自动" Height="28" MinHeight="28" Tag="selection-auto-opaque" Click="StudioContextToggle_Click" ToolTip.Tip="根据当前图层类型自动决定不透明/透明模式"/>
-                  <Button Classes="studio-compact" x:Name="StudioSelectionTransparentColor" Content="透明色" Height="28" MinHeight="28" Padding="8,0" Tag="selection-transparent-color" Click="StudioAction_Click" ToolTip.Tip="将当前前景色设为透明色"/>
-                  <ToggleButton x:Name="StudioSelectionPivot" Content="显示轴心" Height="28" MinHeight="28" Tag="pivot-visible" Click="StudioContextToggle_Click" ToolTip.Tip="显示旋转缩放变换轴心"/>
-                  <Button Classes="studio-compact" x:Name="StudioPivotPositionButton" Content="轴心：中心" Height="28" MinHeight="28" Padding="8,0" PointerPressed="StudioPivotPosition_PointerPressed" Click="StudioPivotPosition_Click" ToolTip.Tip="选择旋转缩放轴心的默认位置" AutomationProperties.Name="选择轴心位置"/>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSelectionOpaque" Content="不透明" Height="36" MinHeight="36" Tag="selection-opaque" Click="StudioContextToggle_Click" ToolTip.Tip="不透明选区；关闭后使用透明色遮罩"/>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSelectionAutoOpaque" Content="自动" Height="36" MinHeight="36" Tag="selection-auto-opaque" Click="StudioContextToggle_Click" ToolTip.Tip="根据当前图层类型自动决定不透明/透明模式"/>
+                  <Button Classes="studio-compact" x:Name="StudioSelectionTransparentColor" Content="透明色" Height="36" MinHeight="36" Padding="8,0" Tag="selection-transparent-color" Click="StudioAction_Click" ToolTip.Tip="将当前前景色设为透明色"/>
+                  <ToggleButton Classes="studio-context" x:Name="StudioSelectionPivot" Content="显示轴心" Height="36" MinHeight="36" Tag="pivot-visible" Click="StudioContextToggle_Click" ToolTip.Tip="显示旋转缩放变换轴心"/>
+                  <Button Classes="studio-compact" x:Name="StudioPivotPositionButton" Content="轴心：中心" Height="36" MinHeight="36" Padding="8,0" PointerPressed="StudioPivotPosition_PointerPressed" Click="StudioPivotPosition_Click" ToolTip.Tip="选择旋转缩放轴心的默认位置" AutomationProperties.Name="选择轴心位置"/>
                 </StackPanel>
 
                 <StackPanel x:Name="StudioSprayOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="喷洒宽度" FontSize="12" VerticalAlignment="Center"/>
-                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioSprayWidth" Tag="spray-width" Width="72" Minimum="1" Maximum="128" Value="8" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
+                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioSprayWidth" Tag="spray-width" Width="84" Minimum="1" Maximum="128" Value="8" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
                   <TextBlock Text="速度" FontSize="12" VerticalAlignment="Center"/>
-                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioSpraySpeed" Tag="spray-speed" Width="72" Minimum="1" Maximum="100" Value="25" Height="28" MinHeight="28" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
+                  <NumericUpDown Classes="studio-normal-number" x:Name="StudioSpraySpeed" Tag="spray-speed" Width="84" Minimum="1" Maximum="100" Value="25" Height="36" MinHeight="36" FormatString="0" ValueChanged="StudioContextNumber_Changed"/>
                 </StackPanel>
                 <StackPanel x:Name="StudioFloodExtraOptions" IsVisible="False" Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="参考" FontSize="12" VerticalAlignment="Center"/>
-                  <ComboBox x:Name="StudioFillReference" Tag="fill-reference" Width="96" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="决定填色依据当前层还是所有可见层">
+                  <ComboBox Classes="studio-context" x:Name="StudioFillReference" Tag="fill-reference" Width="152" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="决定填色依据当前层还是所有可见层">
                     <ComboBoxItem Content="当前图层"/>
                     <ComboBoxItem Content="可见图层"/>
                   </ComboBox>
                   <TextBlock Text="遇网格" FontSize="12" VerticalAlignment="Center"/>
-                  <ComboBox x:Name="StudioFillGrid" Tag="fill-grid" Width="96" Height="28" MinHeight="28" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="填色遇网格时停止的规则">
+                  <ComboBox Classes="studio-context" x:Name="StudioFillGrid" Tag="fill-grid" Width="152" Height="36" MinHeight="36" SelectionChanged="StudioContextSetting_Changed" ToolTip.Tip="填色遇网格时停止的规则">
                     <ComboBoxItem Content="不停"/>
                     <ComboBoxItem Content="显示时停"/>
                     <ComboBoxItem Content="始终停止"/>
@@ -603,12 +632,12 @@
               <Border x:Name="StudioTransformOptions" IsVisible="False" Background="Transparent" BorderThickness="0" Padding="0">
                 <Grid ColumnDefinitions="Auto,184,Auto,Auto,240" ColumnSpacing="8">
                 <TextBlock Text="选区变换" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <ComboBox x:Name="StudioTransformAlgorithm" Grid.Column="1" Height="28" MinHeight="28" HorizontalAlignment="Stretch" SelectionChanged="StudioTransformAlgorithm_Changed" ToolTip.Tip="用于选区旋转和缩放；像素保形算法尽量保留像素轮廓，细节仍可能需要手动修正。不会更改模板画布尺寸">
+                <ComboBox Classes="studio-context" x:Name="StudioTransformAlgorithm" Grid.Column="1" Height="36" MinHeight="36" HorizontalAlignment="Stretch" SelectionChanged="StudioTransformAlgorithm_Changed" ToolTip.Tip="用于选区旋转和缩放；像素保形算法尽量保留像素轮廓，细节仍可能需要手动修正。不会更改模板画布尺寸">
                   <ComboBoxItem Content="快速 · 硬边变换"/>
                   <ComboBoxItem Content="像素保形"/>
                 </ComboBox>
-                <Button Classes="studio-compact" Grid.Column="2" Content="确认" Tag="transform-commit" Click="StudioAction_Click" Height="28" MinHeight="28" ToolTip.Tip="放下当前浮动像素并完成变换"/>
-                <Button Classes="studio-compact" Grid.Column="3" Content="取消" Tag="transform-cancel" Click="StudioAction_Click" Height="28" MinHeight="28" ToolTip.Tip="取消当前浮动像素变换并恢复原位置"/>
+                <Button Classes="studio-compact" Grid.Column="2" Content="确认" Tag="transform-commit" Click="StudioAction_Click" Height="36" MinHeight="36" ToolTip.Tip="放下当前浮动像素并完成变换"/>
+                <Button Classes="studio-compact" Grid.Column="3" Content="取消" Tag="transform-cancel" Click="StudioAction_Click" Height="36" MinHeight="36" ToolTip.Tip="取消当前浮动像素变换并恢复原位置"/>
                 <TextBlock x:Name="StudioTransformHelp" IsVisible="False" Grid.Column="4" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="拖动浮动像素进行移动、缩放或旋转；确认后可继续撤销。"/>
                 </Grid>
               </Border>

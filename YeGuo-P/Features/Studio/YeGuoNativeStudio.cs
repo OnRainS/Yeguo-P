@@ -37,7 +37,7 @@ public partial class MainWindow
             StudioNativeCanvas.IsVisible = false;
             StudioNativeCanvas.IsHitTestVisible = false;
             StudioEditorSlot.IsVisible = true;
-            _studioHost?.FocusEditor();
+            // Polling must never steal focus from Avalonia toolbar, palette or text input.
             return;
         }
         bool nativeOwns = _studioNativeDocument != null && YeGuoNativeTools.Contains(tool);

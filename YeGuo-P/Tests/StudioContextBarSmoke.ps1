@@ -115,7 +115,7 @@ Require ($sync.Contains('bool isFreehand = tool is')) 'pixel-perfect visibility 
 Require ($sync.Contains('state.PixelPerfectVisible = isFreehand && supportsOpacity')) 'freehand options do not leak into hand, zoom and selection tools'
 Require ($sync.Contains('state.MovingPixels = root.TryGetProperty("movingPixels"') -and $sync.Contains('StudioTransformOptions.IsVisible = state.MovingPixels')) 'transform controls follow the native moving-pixels state'
 Require ($sync.Contains('state.FloodOptionsVisible = isFlood')) 'bucket and magic wand share original floodfill controls'
-Require ($sync.Contains('StudioSymmetryEnabled.IsVisible = state.SymmetryCapable && state.SymmetryEnabled')) 'native ContextBar hides symmetry until enabled'
+Require ($sync.Contains('StudioSymmetryEnabled.IsVisible = state.SymmetryCapable;')) 'symmetry enable button remains accessible when disabled'
 Require ($sync.Contains('StudioSymmetryOptions.IsVisible = state.SymmetryCapable && state.SymmetryEnabled')) 'symmetry options do not clutter unrelated tools'
 $settingCatalog = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioSettingCatalog.cs'))
 Require ($settingCatalog.Contains('"symmetry-enabled"')) 'inspector still offers enabling and disabling symmetry'

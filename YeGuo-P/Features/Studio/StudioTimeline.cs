@@ -43,6 +43,9 @@ public partial class MainWindow
         if (id == "FrameProperties") { await ShowStudioFramePropertiesAsync(); return; }
         if (id == "PaletteEditor") { await ShowStudioPaletteEditorAsync(); return; }
         if (id == "PaletteSize") { await ShowStudioPaletteSizeAsync(); return; }
+        if (id == "ColorQuantization") { await ShowStudioPaletteQuantizationAsync(); return; }
+        if (id == "LoadPalette") { await LoadStudioPaletteFileAsync(); return; }
+        if (id == "SavePalette") { await SaveStudioPaletteFileAsync(); return; }
         if (id == "SpriteSize") { await ShowStudioSpriteSizeAsync(); return; }
         if (id == "CanvasSize") { await ShowStudioCanvasSizeAsync(); return; }
         if (!_studioNamedCommands.TryGetValue(id,out var command) || !command.Enabled) {

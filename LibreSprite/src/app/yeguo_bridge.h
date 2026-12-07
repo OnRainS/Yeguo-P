@@ -114,6 +114,7 @@ class YeGuoBridge final : public ui::Timer {
     bool previewLastPlaying = false;
     std::chrono::steady_clock::time_point previewNextFrameAt{};
     bool first = true, busy = false, live = true, embedded = true;
+    bool closingWorkspace = false;
     int fastTickCount = 4; // 50ms command checks, 250ms normal UI/preview refresh
     bool paletteEditorCanImplant = false;
     std::chrono::steady_clock::time_point paletteEditorLastChange{};
@@ -708,6 +709,35 @@ class YeGuoBridge final : public ui::Timer {
         previewLastFrame = frame;
         previewLastPlaying = previewPlaying;
     }
+    // Exit acknowledgement needs only document identities, paths and edit stamps.
+    // Do not build menus, palette, cel matrices or preview pixels while saving.
+    void exitState(UIContext* ctx) {
+        auto active = ctx->activeDocument();
+        std::string out = "{\"documentId\":" + std::to_string(active ? active->id() : 0) +
+            ",\"editGeneration\":" + std::to_string(active ? editGeneration(active) : 0) +
+            ",\"project\":" + quote(active ? active->filename() : "") + ",\"documents\":[";
+        bool comma = false;
+        for (auto item : ctx->documents()) {
+            auto document = static_cast<Document*>(item);
+            if (comma) out += ',';
+            comma = true;
+            out += "{\"id\":" + std::to_string(document->id()) +
+                ",\"dirty\":" + (document->isModified() ? "true" : "false") +
+                ",\"generation\":" + std::to_string(editGeneration(document)) + "}";
+        }
+        out += "],\"views\":[";
+        comma = false;
+        if (auto workspace = App::instance()->workspace()) {
+            for (auto view : *workspace) {
+                auto documentView = dynamic_cast<DocumentView*>(view);
+                if (!documentView || documentView->isPreview() || !documentView->document()) continue;
+                if (comma) out += ',';
+                comma = true;
+                out += "{\"documentId\":" + std::to_string(documentView->document()->id()) + "}";
+            }
+        }
+        atomic(root / "exit-state.json", out + "]}");
+    }
     void state(UIContext* ctx) {
         auto doc = ctx->activeDocument();
         std::string layer = ctx->activeEditor() && ctx->activeEditor()->layer() ? ctx->activeEditor()->layer()->name() : "";
@@ -736,7 +766,7 @@ public:
                 App::instance()->mainWindow()->setMenuBarVisibility(false);
                 App::instance()->mainWindow()->setTimelineVisibility(false);
             }
-            if (slowRefresh || first) interfaceState(ctx);
+            if (!closingWorkspace && (slowRefresh || first)) interfaceState(ctx);
             if (first && doc) {
                 App::instance()->mainWindow()->setMode(MainWindow::EditorOnlyMode);
                 App::instance()->mainWindow()->setTimelineVisibility(false);
@@ -757,7 +787,65 @@ public:
                 lastRequest = request[0]; error.clear();
                 std::string arg = request.size() > 2 ? request[2] : "";
                 const auto& action = request[1];
-                if (action == "save") {
+                if (action == "exit-prepare" || action == "exit-select") {
+                    closingWorkspace = true;
+                    if (action == "exit-select") {
+                        auto target = ctx->documents().getById(doc::ObjectId(std::stoul(arg)));
+                        if (!target) throw std::runtime_error("Document no longer exists");
+                        if (ctx->activeDocument() != target) {
+                            auto view = ctx->getFirstDocumentView(target);
+                            if (!view) throw std::runtime_error("Document view unavailable");
+                            ctx->setActiveView(view);
+                        }
+                    }
+                    if (auto editor = ctx->activeEditor()) {
+                        if (editor->isPlaying()) editor->stop();
+                        if (editor->isMovingPixels()) editor->dropMovingPixels();
+                    }
+                }
+                else if (action == "exit-cancel") {
+                    closingWorkspace = false;
+                    force = true;
+                }
+                else if (action == "exit-close-saved") {
+                    if (!closingWorkspace) throw std::runtime_error("Workspace exit not prepared");
+                    std::map<doc::ObjectId, uint64_t> expected;
+                    std::istringstream input(arg);
+                    unsigned long id; uint64_t generation;
+                    while (input >> id) {
+                        if (!(input >> generation) || !id || !expected.emplace(doc::ObjectId(id), generation).second)
+                            throw std::runtime_error("Invalid workspace close request");
+                    }
+                    if (!input.eof() || expected.size() != ctx->documents().size())
+                        throw std::runtime_error("Workspace changed; close cancelled");
+                    if (ctx->activeEditor() && ctx->activeEditor()->isMovingPixels())
+                        throw std::runtime_error("Finish the selection transform before closing");
+                    std::vector<doc::ObjectId> targets;
+                    auto active = ctx->activeDocument();
+                    auto validate = [&](Document* document) {
+                        if (!document || !expected.count(document->id()) || document->isModified() ||
+                            editGeneration(document) != expected.at(document->id()))
+                            throw std::runtime_error("Document changed; close was cancelled");
+                    };
+                    // Validate every saved document before destroying any. Close inactive
+                    // documents first to avoid rebuilding the active native editor for each tab.
+                    for (auto item : ctx->documents()) {
+                        auto document = static_cast<Document*>(item);
+                        validate(document);
+                        if (document != active) targets.push_back(document->id());
+                    }
+                    if (active) targets.push_back(active->id());
+                    for (auto target : targets) {
+                        auto document = static_cast<Document*>(ctx->documents().getById(target));
+                        validate(document);
+                        DocumentDestroyer destroyer(ctx, document, 500);
+                        destroyer.destroyDocument();
+                        editStamps.erase(target);
+                    }
+                    sessionDocumentId=0; pinnedProject.clear(); paintLayerIds.clear(); names.clear();
+                    lastDocument=nullptr; lastState=nullptr; live=false;
+                }
+                else if (action == "save") {
                     command(ctx, CommandId::SaveFile);
                     doc = ctx->activeDocument();
                     if (doc && doc->isModified()) throw std::runtime_error("Save did not finish");
@@ -1917,13 +2005,18 @@ public:
                 reply = lastRequest;
             }
             doc = ctx->activeDocument();
-            if ((slowRefresh || force) && live && doc && doc->filename()==pinnedProject && (revision == 0 || force || doc != lastDocument || doc->undoHistory()->currentState() != lastState || ctx->activeEditor()->frame() != lastFrame)) {
+            if (!closingWorkspace && (slowRefresh || force) && live && doc && doc->filename()==pinnedProject && (revision == 0 || force || doc != lastDocument || doc->undoHistory()->currentState() != lastState || ctx->activeEditor()->frame() != lastFrame)) {
                 snapshot(doc,ctx->activeEditor()->frame());
                 lastDocument = doc; lastState = doc->undoHistory()->currentState(); lastFrame = ctx->activeEditor()->frame();
             }
             if (slowRefresh || handledRequest || force) {
-                updatePreview(ctx);
-                interfaceState(ctx);
+                if (closingWorkspace) {
+                    // Write the lightweight state before publishing the acknowledgement.
+                    if (handledRequest) exitState(ctx);
+                } else {
+                    updatePreview(ctx);
+                    interfaceState(ctx);
+                }
                 state(ctx);
             }
         }

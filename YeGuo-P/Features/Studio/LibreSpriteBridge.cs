@@ -32,7 +32,7 @@ internal sealed class LibreSpriteBridge
         // Native bridge replacement briefly removes the old state file before
         // renaming its complete successor. A missing file in that gap is not
         // a failed save or export. Retry only these transient protocol reads.
-        bool protocol = Path.GetFileName(path) is "interface.json" or "state.txt";
+        bool protocol = Path.GetFileName(path) is "interface.json" or "state.txt" or "exit-state.json";
         for (int attempt = 0; ; attempt++)
         {
             try
@@ -143,7 +143,7 @@ internal sealed class LibreSpriteBridge
             string target = Path.Combine(DirectoryPath, "request.txt");
             await AtomicTextFile.WriteProtocolAsync(target, id + "\n" + command + "\n" + argument + "\n").ConfigureAwait(false);
             // Tool selection should not wait up to 100ms after native acknowledgement.
-            int pollDelayMs = command is "tool" or "open-document" or "bind-template" or "layer-index" or "zoom" or "document" or "stop" or "transform-commit" or "save-document-as" or "close-document" or "shutdown-empty" ? 25 : 100;
+            int pollDelayMs = command is "tool" or "palette-pick" or "palette-range" or "color" or "background-color" or "open-document" or "bind-template" or "layer-index" or "zoom" or "document" or "stop" or "transform-commit" or "save-document-as" or "close-document" or "shutdown-empty" or "exit-prepare" or "exit-select" or "exit-close-saved" or "exit-cancel" ? 25 : 100;
             int maxPolls = command == "menu" ? 6000 : 15000 / pollDelayMs;
             for (int i = 0; i < maxPolls; i++) {
                 await Task.Delay(pollDelayMs).ConfigureAwait(false);

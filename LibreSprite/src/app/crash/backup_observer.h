@@ -14,6 +14,8 @@
 #include "doc/documents_observer.h"
 
 #include <vector>
+#include <mutex>
+#include <condition_variable>
 
 namespace doc {
   class Context;
@@ -43,6 +45,8 @@ namespace crash {
     base::mutex m_mutex;
     doc::Context* m_ctx;
     std::vector<app::Document*> m_documents;
+    std::mutex m_stopMutex;
+    std::condition_variable m_stopWake;
     bool m_done;
     base::thread m_thread;
   };

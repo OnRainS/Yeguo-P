@@ -37,6 +37,8 @@ internal sealed class StudioUiState
     public int PivotPosition { get; set; } = 4;
     public int BrushPattern { get; set; }
     public int SymmetryFlags { get; set; }
+    public int SymmetryX { get; set; }
+    public int SymmetryY { get; set; }
     public bool MovingPixels { get; set; }
     public bool BrushSizeAvailable { get; set; }
     public bool BrushTypeAvailable { get; set; }

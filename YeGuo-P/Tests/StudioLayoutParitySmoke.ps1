@@ -53,9 +53,9 @@ Assert ($documentBar.GetAttribute('Margin') -eq '8,0') 'document tabs retain acc
 $tabs=Element 'StudioDocumentScroll'
 $toolOptions=Element 'StudioToolOptionsBar'
 $brushSize=Element 'StudioBrushSize'
-Assert ($brushSize.GetAttribute('Width') -eq '72' -and $brushSize.GetAttribute('Height') -eq '28') 'compact brush size uses native-like 28px input height'
+Assert ($brushSize.GetAttribute('Width') -eq '84' -and $brushSize.GetAttribute('Height') -eq '36') 'brush input has readable 36px height'
 Assert ($toolOptions.GetAttribute('Padding') -eq '0') 'native context bar does not waste height on padding'
-Assert ($toolOptions.GetAttribute('Height') -eq '32' -and $toolOptions.GetAttribute('MinHeight') -eq '32') 'shared palette/context row keeps a permanent 32px strip'
+Assert (-not $toolOptions.HasAttribute('Height') -and $toolOptions.GetAttribute('MinHeight') -eq '46') 'context row measures its children without clipping'
 $paletteHeader=Element 'StudioPaletteHeader'
 $toolbarColor=Element 'StudioToolbarColor'
 $paletteToggle=Element 'StudioPaletteDockToggle'
@@ -105,24 +105,24 @@ Assert ($workspaceCode.Contains('if (MainColumns.Bounds.Width < 1120) FloatStudi
 $studioEntryCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/DiyStudioInline.cs'))
 Assert (-not $studioEntryCode.Contains('if (!_studioPreviewAutoFloatPending) FloatStudioPreview();')) 'drawing workspace opens with unobstructed canvas'
 Assert ($studioEntryCode.Contains('if (IsStudioPreviewFloating) DockStudioPreview();') -and $studioEntryCode.Contains('SelectStudioInspector(_studioUiState.InspectorTab)')) 'studio entry restores existing inspector preference without forcing an obstructing preview'
-Assert ((Element 'StudioSymmetryEnabled').GetAttribute('Width') -eq '28') 'native symmetry icon uses one compact 28px tool slot'
-Assert ((Element 'StudioPixelPerfect').GetAttribute('Height') -eq '28' -and (Element 'StudioPixelPerfect').GetAttribute('Tag') -eq 'pixel-perfect') 'pixel-perfect remains a compact 28px native setting control'
+Assert ((Element 'StudioSymmetryEnabled').GetAttribute('Width') -eq '42') 'symmetry toggle is compact'
+Assert ((Element 'StudioPixelPerfect').GetAttribute('Height') -eq '36' -and (Element 'StudioPixelPerfect').GetAttribute('Tag') -eq 'pixel-perfect') 'pixel-perfect remains a readable 36px setting control'
 $origSprites = @('symmetry_off.png','symmetry_vertical.png','check_off.png','check_on.png','brush_circle.png','brush_square.png','brush_line.png')
 foreach ($sprite in $origSprites) { Assert (Test-Path (Join-Path $ProjectRoot "Assets/LibreSpriteUI/$sprite")) "original LibreSprite sprite resource: $sprite" }
-foreach ($id in @('StudioSymmetryEnabled')) {
-    $control = Element $id
-    Assert ($control.SelectSingleNode('./*[local-name()="Image"]') -ne $null) "context toggle has native image instead of text: $id"
-    Assert (-not $control.HasAttribute('Content')) "no redundant context label: $id"
-}
+$symmetryToggle = Element 'StudioSymmetryEnabled'
+Assert ($symmetryToggle.GetAttribute('Content') -eq ([string][char]0x5BF9+[char]0x79F0) -and $symmetryToggle.SelectSingleNode('.//*[local-name()="Image"]') -eq $null) 'compact symmetry toggle has no redundant icon'
+Assert ((Element 'StudioSymmetryAxisButton').GetAttribute('Click') -eq 'StudioSymmetryAxis_Click') 'axis setting is exposed directly in symmetry context'
 $styles = $host.SelectNodes('//*[local-name()="Style"]')
 $drawingState = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioDrawingOptions.cs'))
 $toolbarCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioWorkspace.cs'))
-Assert ($toolbarCode.Contains('StudioSymmetryEnabledIcon.Source = StudioIcons.GetBitmap("part:symmetry_options")') -and $drawingState.Contains('ApplyStudioOptionToggle(StudioSymmetryEnabled, state.SymmetryEnabled)')) 'symmetry glyph and native checked state are initialized by current code'
+Assert ($drawingState.Contains('ApplyStudioOptionToggle(StudioSymmetryEnabled, state.SymmetryEnabled)')) 'native symmetry checked state is initialized by current code'
 Assert ((Element 'StudioPixelPerfect').LocalName -eq 'CheckBox' -and (Element 'StudioPixelPerfect').HasAttribute('AutomationProperties.Name') -and $drawingState.Contains('ApplyStudioOptionToggle(StudioPixelPerfect, state.PixelPerfect)')) 'labelled pixel-perfect checkbox remains accessible and reflects native checked state'
+Assert ($drawingState.Contains('bridge.SendAsync("setting", $"symmetry-x=') -and $drawingState.Contains('bridge.SendAsync("setting", $"symmetry-y=')) 'axis edits use native document coordinates'
+Assert ($drawingState.Contains('x.Value = width / 2; y.Value = height / 2;')) 'axis reset uses the real canvas center'
 $brushShape = Element 'StudioBrushShape'
 Assert ($brushShape.GetAttribute('Width') -eq '112') 'original brush sprite and readable name occupy the compact brush row'
 Assert ((Element 'StudioBrushShapeIcon').GetAttribute('Source').Contains('brush_circle.png')) 'original brush pictogram appears alongside selected brush name'
-Assert ((Element 'StudioBrushShapeButton').GetAttribute('Width') -eq '28') 'brush type uses compact 28px icon control'
+Assert ((Element 'StudioBrushShapeButton').GetAttribute('Width') -eq '34') 'brush type uses 34px icon control'
 Assert ((Element 'StudioBrushShape').GetAttribute('IsVisible') -eq 'False') 'redundant 112px brush type dropdown hidden'
 $brushOptions = $brushShape.SelectNodes('./*[local-name()="ComboBoxItem"]')
 Assert ($brushOptions.Count -eq 3) 'all three native brush shapes remain selectable'
@@ -142,7 +142,7 @@ $nativeSymmetryNames = @('None','Horizontal','Vertical','Diagonal45','Diagonal13
 for ($i=0; $i -lt $nativeSymmetryValues.Count; $i++) {
     $btn = Element ("StudioSymmetry" + $nativeSymmetryNames[$i])
     Assert ($btn.GetAttribute('Tag') -eq $nativeSymmetryValues[$i]) "symmetry native bit value preserved for $($nativeSymmetryNames[$i])"
-    Assert ($btn.GetAttribute('Width') -eq '28' -and $btn.GetAttribute('Click') -eq 'StudioSymmetryModeIcon_Click') 'all symmetry pictograms are real working actions'
+    Assert ($btn.GetAttribute('Width') -eq '34' -and $btn.GetAttribute('Click') -eq 'StudioSymmetryModeIcon_Click') 'all symmetry pictograms are real working actions'
     Assert ($btn.SelectSingleNode('./*[local-name()="Image"]') -ne $null) 'native symmetry glyph is used'
 }
 foreach ($name in @('Replace','Add','Subtract')) {

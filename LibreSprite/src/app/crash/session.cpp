@@ -27,6 +27,8 @@
 #include "base/process.h"
 #include "base/split_string.h"
 #include "base/string.h"
+#include <cstdlib>
+#include <filesystem>
 
 namespace app {
 namespace crash {
@@ -152,8 +154,26 @@ void Session::removeDocument(app::Document* doc)
     // Delete document backup directory
     std::string dir = base::join_path(m_path,
       base::convert_to<std::string>(doc->id()));
-    if (base::is_directory(dir))
+    if (base::is_directory(dir)) {
+      // A saved YeGuo document needs no recovery copy. Move its backup
+      // atomically into the owned bridge session instead of deleting thousands
+      // of small files on the editor thread. The host already cleans completed
+      // PID-marked bridge sessions (on next startup for application exit).
+      // Never defer an unsaved backup, or data outside the explicit bridge.
+      if (!doc->isModified()) {
+        if (const char* bridge = std::getenv("YEGUO_SESSION_DIR")) {
+          auto root = std::filesystem::u8path(bridge);
+          std::error_code ec;
+          if (std::filesystem::is_regular_file(root / "owner.pid", ec) && !ec) {
+            auto retired = root / ("retired-recovery-" + std::to_string(doc->id()));
+            std::filesystem::rename(std::filesystem::u8path(dir), retired, ec);
+            if (!ec) return;
+          }
+        }
+      }
+      // Standalone sessions and failed/cross-volume moves keep old behavior.
       deleteDirectory(dir);
+    }
   }
   catch (const std::exception& ex) {
     TRACE("Session document backup cannot be removed\nError: '%s'\n",

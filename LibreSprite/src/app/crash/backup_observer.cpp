@@ -20,6 +20,7 @@
 #include "base/remove_from_container.h"
 #include "base/scoped_lock.h"
 #include "doc/context.h"
+#include <chrono>
 
 namespace app {
 namespace crash {
@@ -36,6 +37,7 @@ BackupObserver::BackupObserver(Session* session, doc::Context* ctx)
 
 BackupObserver::~BackupObserver()
 {
+  stop();
   m_thread.join();
   m_ctx->documents().removeObserver(this);
   m_ctx->removeObserver(this);
@@ -43,7 +45,11 @@ BackupObserver::~BackupObserver()
 
 void BackupObserver::stop()
 {
-  m_done = true;
+  {
+    std::lock_guard<std::mutex> hold(m_stopMutex);
+    m_done = true;
+  }
+  m_stopWake.notify_all();
 }
 
 void BackupObserver::onAddDocument(doc::Document* document)
@@ -75,7 +81,11 @@ void BackupObserver::backgroundThread()
   int waitUntil = normalPeriod;
   int seconds = 0;
 
-  while (!m_done) {
+  for (;;) {
+    {
+      std::lock_guard<std::mutex> hold(m_stopMutex);
+      if (m_done) break;
+    }
     seconds++;
     if (seconds >= waitUntil) {
       TRACE("DataRecovery: Start backup process for %d documents\n", m_documents.size());
@@ -100,7 +110,10 @@ void BackupObserver::backgroundThread()
 
       TRACE("DataRecovery: Backup process done (%.16g)\n", chrono.elapsed());
     }
-    base::this_thread::sleep_for(1.0);
+    // Keep the regular backup cadence, but let shutdown wake the worker immediately.
+    std::unique_lock<std::mutex> hold(m_stopMutex);
+    if (m_stopWake.wait_for(hold, std::chrono::seconds(1), [this] { return m_done; }))
+      break;
   }
 }
 

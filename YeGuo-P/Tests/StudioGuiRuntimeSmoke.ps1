@@ -72,12 +72,12 @@ Require ($toolCode.Contains('draggedTool = null;')) 'new tool-strip opening rese
 Require ($toolCode.Contains('Placement = PlacementMode.LeftEdgeAlignedTop')) 'subgroup expands to left of the rail'
 Require ($toolCode.Contains('if (_studioUiState.ActiveToolId != selected')) 'selected-group tool is reused without duplicate native commands'
 Require ($toolCode.Contains('if (rawText != _studioLayerSignature)')) 'layer metadata reconciliation uses changed-layer signature'
-Require ($bridgeCode.Contains('command == "tool" ? 25 : 100')) 'tool switch polls native command acknowledgement at 25ms instead of 100ms'
+Require ($bridgeCode.Contains('command is "tool" or "palette-pick" or "palette-range"')) 'interactive tool and palette commands use fast acknowledgement polling'
 Require ($session.Contains('if (command == "tool" && ReferenceEquals(_studioBridge, bridge)) SyncStudioToolContext(bridge);')) 'tool switch refreshes native ContextBar immediately after command acknowledgement'
 Require ($toolCode.Contains('private void SyncStudioToolContext(LibreSpriteBridge bridge)')) 'tool switch has a dedicated lightweight interface reader'
 Require ($toolCode.Contains('SyncStudioActiveToolContext(rootElement, syncInspector: true)')) 'full poll and lightweight path share one active-tool renderer'
 Require ($toolCode.Contains('SyncStudioDrawingOptions(rootElement, active);')) 'lightweight tool path updates native ContextBar options'
-Require ($toolCode.Contains('_studioInterfaceText = text;')) 'lightweight tool sync marks the interface snapshot consumed so next poll does not repeat full UI work'
+Require ($toolCode.Contains('_studioInterfaceText = text;')) 'full interface sync acknowledges its snapshot'
 Require (-not $session.Contains('command == "tool" && ReferenceEquals(_studioBridge, bridge)) SyncStudioInterface(bridge)')) 'tool command never re-enters the full menu palette timeline interface sync'
 Require ($nativeHost.Contains('public event Action? EditorResized;')) 'native SDL host reports actual client size changes'
 Require ($nativeHost.Contains('EditorResized?.Invoke();')) 'SDL resize event fires after real MoveWindow, not on every polling tick'
@@ -91,7 +91,17 @@ Require ($runtime.Contains('Path.Combine(runtime, "InProcessDeps", "yeguo-editor
 Require (-not $session.Contains('await Task.Delay(400);')) 'native startup no longer incurs an unconditional 400ms post-embed pause'
 Require ($nativeHost.Contains('TotalMilliseconds < 300')) 'embedded SDL window is observed stable before reparenting'
 Require ($nativeHost.Contains('process.WaitForExit(250)')) 'embedded SDL closing does not wait 1200ms after a confirmed SaveFile'
-Require ($session.Contains('await SaveStudioWorkspaceForExitAsync(bridge);') -and $session.Contains('CloseStudioDocumentAsync(all: true, automatic: true)')) 'host saves all documents before ending the owned native editor'
+Require ($session.Contains('await SaveStudioWorkspaceForExitAsync(bridge);') -and $session.Contains('SendAsync("exit-close-saved", savedDocuments)')) 'host saves all documents before ending the owned native editor'
+Require ($engine.Contains('void exitState(UIContext* ctx)') -and $engine.Contains('if (!closingWorkspace && (slowRefresh || force) && live && doc')) 'exit uses lightweight state and skips snapshot rendering'
+Require ($engine.Contains('expected.size() != ctx->documents().size()') -and $engine.Contains('editGeneration(document) != expected.at(document->id())')) 'native batch verifies every saved document identity and edit generation'
+$ownerCode = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/YeGuoNativeStudio.cs'))
+$pollOwnership = $ownerCode.Substring($ownerCode.IndexOf('private void ApplyYeGuoNativeToolOwnership'), $ownerCode.IndexOf('bool nativeOwns')-$ownerCode.IndexOf('private void ApplyYeGuoNativeToolOwnership'))
+Require (-not $pollOwnership.Contains('FocusEditor()')) 'native ownership polling never steals focus from host controls'
+Require ($toolCode.Contains('PaintStudioToolSelection(active);') -and $toolCode.Contains('if (_studioToolSelectionPending) return;') -and $toolCode.Contains('serial == _studioToolSelectionSerial')) 'optimistic tool selection is protected from stale acknowledgement'
+$paletteOps = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioPaletteOperations.cs'))
+$paletteDrag = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'Features/Studio/StudioPaletteDrag.cs'))
+Require ($paletteDrag.Contains('await SelectStudioPaletteEntryAsync(source);') -and $paletteOps.Contains('serial == _studioPaletteSelectionSerial')) 'palette selects immediately and reconciles only the latest acknowledgement'
+Require ($paletteOps.Contains('ApplyStudioForegroundState();') -and $paletteOps.Contains('SyncStudioPaletteEditor(snapshot.RootElement);')) 'palette acknowledgement refreshes color only, without preview export'
 $uiExe=Join-Path $ManagedOutput 'YeGuo.P.exe'
 $hostExe=Join-Path $ManagedOutput 'ThirdParty\LibreSprite\libresprite.exe'
 $nativeExe=Join-Path $NativeOutput 'libresprite.exe'

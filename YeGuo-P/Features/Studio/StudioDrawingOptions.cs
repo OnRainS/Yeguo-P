@@ -125,6 +125,8 @@ public partial class MainWindow
         state.SymmetryCapable = supportsOpacity || supportsSelection;
         state.SymmetryEnabled = nativeSettings.GetProperty("symmetry-enabled").GetInt32() != 0;
         state.SymmetryFlags = nativeSettings.GetProperty("symmetry-mode").GetInt32();
+        if (nativeSettings.TryGetProperty("symmetry-x", out var axisX)) state.SymmetryX = axisX.GetInt32();
+        if (nativeSettings.TryGetProperty("symmetry-y", out var axisY)) state.SymmetryY = axisY.GetInt32();
         state.EyedropperOptionsVisible = tool == "eyedropper";
         state.AutoLayerVisible = tool == "move";
         state.SelectionOptionsVisible = supportsSelection && !state.MovingPixels;
@@ -189,8 +191,10 @@ public partial class MainWindow
         StudioBrushAngle.IsVisible = state.AngledBrushVisible;
 
         ApplyStudioOptionToggle(StudioSymmetryEnabled, state.SymmetryEnabled);
-        StudioSymmetryEnabled.IsVisible = state.SymmetryCapable && state.SymmetryEnabled;
+        StudioSymmetryEnabled.IsVisible = state.SymmetryCapable;
         StudioSymmetryOptions.IsVisible = state.SymmetryCapable && state.SymmetryEnabled;
+        ToolTip.SetTip(StudioSymmetryEnabled, state.SymmetryEnabled ? "对称绘画已开启，点击关闭" : "对称绘画已关闭，点击开启");
+        ToolTip.SetTip(StudioSymmetryAxisButton, $"当前对称轴：X = {state.SymmetryX}，Y = {state.SymmetryY} · 点击精确设置；也可拖动画布上的控制点");
         StudioSymmetryNone.IsChecked = state.SymmetryFlags == 0;
         StudioSymmetryHorizontal.IsChecked = (state.SymmetryFlags & 1) != 0;
         StudioSymmetryVertical.IsChecked = (state.SymmetryFlags & 2) != 0;
@@ -228,8 +232,8 @@ public partial class MainWindow
                      StudioSelectionPivot, StudioSymmetryEnabled
                  })
         {
-            contextToggle.Background = Brush(contextToggle.IsChecked == true ? "#252A34" : "#FFFFFF");
-            contextToggle.Foreground = Brush(contextToggle.IsChecked == true ? "#FFFFFF" : "#303642");
+            contextToggle.Background = Brush(contextToggle.IsChecked == true ? "#DCEAFF" : "#FFFFFF");
+            contextToggle.Foreground = Brush(contextToggle.IsChecked == true ? "#174E9B" : "#303642");
         }
 
         StudioSprayOptions.IsVisible = state.SprayOptionsVisible;
@@ -255,8 +259,8 @@ public partial class MainWindow
         ApplyStudioOptionToggle(StudioOnionSkin, state.OnionSkin);
         foreach (var option in new[] { StudioFillContiguous, StudioPixelGrid, StudioOnionSkin })
         {
-            option.Background = Brush(option.IsChecked == true ? "#252A34" : "#FFFFFF");
-            option.Foreground = Brush(option.IsChecked == true ? "#FFFFFF" : "#303642");
+            option.Background = Brush(option.IsChecked == true ? "#DCEAFF" : "#FFFFFF");
+            option.Foreground = Brush(option.IsChecked == true ? "#174E9B" : "#303642");
         }
     }
     private void StudioShadeTopButton_Click(object? sender, RoutedEventArgs e)
@@ -354,6 +358,82 @@ public partial class MainWindow
             id + "=" + setting.SelectedIndex.ToString(CultureInfo.InvariantCulture));
     }
 
+    private async void StudioSymmetryAxis_Click(object? sender, RoutedEventArgs e)
+    {
+        var bridge = _studioBridge;
+        if (bridge == null) return;
+        try
+        {
+            using var snapshot = JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(System.IO.Path.Combine(bridge.DirectoryPath, "interface.json")));
+            var root = snapshot.RootElement;
+            var sprite = root.GetProperty("sprite");
+            if (sprite.ValueKind != JsonValueKind.Object) return;
+            long documentId = root.GetProperty("documentId").GetInt64();
+            int width = Math.Clamp(sprite.GetProperty("width").GetInt32(), 1, 4096);
+            int height = Math.Clamp(sprite.GetProperty("height").GetInt32(), 1, 4096);
+            var settings = root.GetProperty("settings");
+            var x = new NumericUpDown { Minimum = 0, Maximum = width, Value = Math.Clamp(settings.GetProperty("symmetry-x").GetInt32(), 0, width), Increment = 1, FormatString = "0", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            var y = new NumericUpDown { Minimum = 0, Maximum = height, Value = Math.Clamp(settings.GetProperty("symmetry-y").GetInt32(), 0, height), Increment = 1, FormatString = "0", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            var window = new Window { Title = "对称轴位置", Width = 390, SizeToContent = SizeToContent.Height, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            DialogUiStyles.Apply(window);
+            var center = new Button { Content = "画布中心", Padding = new Avalonia.Thickness(12, 4) };
+            var cancel = new Button { Content = "取消", IsCancel = true, Padding = new Avalonia.Thickness(12, 4) };
+            var apply = new Button { Content = "应用", IsDefault = true, Background = Brush("#252A34"), Foreground = Avalonia.Media.Brushes.White, Padding = new Avalonia.Thickness(14, 4) };
+            var message = new TextBlock { Text = "", Foreground = Brush("#B45309"), TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
+            bool applying = false;
+            center.Click += (_, _) => { x.Value = width / 2; y.Value = height / 2; };
+            cancel.Click += (_, _) => window.Close();
+            window.Closing += (_, closing) => { if (applying) closing.Cancel = true; };
+            bool StillCurrent()
+            {
+                if (!ReferenceEquals(bridge, _studioBridge)) return false;
+                using var current = JsonDocument.Parse(LibreSpriteBridge.ReadTextShared(System.IO.Path.Combine(bridge.DirectoryPath, "interface.json")));
+                return current.RootElement.GetProperty("documentId").GetInt64() == documentId;
+            }
+            apply.Click += async (_, _) =>
+            {
+                if (applying) return;
+                if (x.Value == null || y.Value == null) return;
+                int newX = Math.Clamp((int)x.Value.Value, 0, width);
+                int newY = Math.Clamp((int)y.Value.Value, 0, height);
+                applying = true;
+                apply.IsEnabled = cancel.IsEnabled = center.IsEnabled = x.IsEnabled = y.IsEnabled = false;
+                try
+                {
+                    if (!StillCurrent()) throw new InvalidOperationException("当前文档已改变，请重新打开轴位置设置。");
+                    // Use the native document preferences; the canvas guide and drawing
+                    // symmetry share these exact coordinates, not a second visual overlay.
+                    await bridge.SendAsync("setting", $"symmetry-x={newX.ToString(CultureInfo.InvariantCulture)}");
+                    if (!StillCurrent()) throw new InvalidOperationException("当前文档已改变，请重新检查轴位置。");
+                    await bridge.SendAsync("setting", $"symmetry-y={newY.ToString(CultureInfo.InvariantCulture)}");
+                    applying = false;
+                    window.Close();
+                    if (ReferenceEquals(_studioBridge, bridge)) SyncStudioToolContext(bridge);
+                }
+                catch (Exception ex)
+                {
+                    message.Text = "设置未完成：" + ex.Message;
+                    message.IsVisible = true;
+                }
+                finally
+                {
+                    applying = false;
+                    apply.IsEnabled = cancel.IsEnabled = center.IsEnabled = x.IsEnabled = y.IsEnabled = true;
+                }
+            };
+            window.Content = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 12, Children = {
+                new TextBlock { Text = $"画布 {width} × {height} px。坐标从左上角起算；也可拖动画布对称线上的控制点。", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = "X · 竖直对称轴（左右镜像）" }, x,
+                new TextBlock { Text = "Y · 水平对称轴（上下镜像）" }, y,
+                new TextBlock { Text = "对角和旋转对称以 (X, Y) 为共同中心。", FontSize = 12, Foreground = Brush("#64748B"), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                message,
+                new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Children = { center, cancel, apply } }
+            }};
+            await window.ShowDialog(this);
+        }
+        catch (Exception ex) { SetStudioStatusMessage("无法设置对称轴：" + ex.Message); }
+    }
+
     private async void StudioSymmetryModeIcon_Click(object? sender, RoutedEventArgs e)
     {
         if (_studioUiSync || _studioBridge == null || sender is not ToggleButton clicked ||
@@ -413,8 +493,8 @@ public partial class MainWindow
         if (toggle is CheckBox) return;
         bool enabled = toggle.IsChecked == true;
         if (stateLabel) toggle.Content = enabled ? "开启" : "关闭";
-        toggle.Background = Brush(enabled ? "#252A34" : "#FFFFFF");
-        toggle.Foreground = Brush(enabled ? "#FFFFFF" : "#303642");
+        toggle.Background = Brush(enabled ? "#DCEAFF" : "#FFFFFF");
+        toggle.Foreground = Brush(enabled ? "#174E9B" : "#303642");
     }
 
     private void ApplyStudioOptionToggle(ToggleButton toggle, bool value, bool stateLabel = false)

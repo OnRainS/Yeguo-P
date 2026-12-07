@@ -142,21 +142,43 @@ public partial class MainWindow
         }
     }
 
-    private void SyncStudioActiveToolContext(JsonElement rootElement, bool syncInspector)
+    private long _studioToolSelectionSerial;
+    private bool _studioToolSelectionPending;
+    private async System.Threading.Tasks.Task SelectStudioToolAsync(string active)
     {
-        string active = rootElement.GetProperty("tool").GetString() ?? "pencil";
-        _studioUiState.ActiveToolId = active;
+        var bridge = _studioBridge;
+        if (bridge == null) return;
+        long serial = ++_studioToolSelectionSerial;
+        _studioToolSelectionPending = true;
+        PaintStudioToolSelection(active);
+        try { await StudioCommandAsync("tool", active); }
+        finally
+        {
+            if (serial == _studioToolSelectionSerial)
+            {
+                _studioToolSelectionPending = false;
+                if (ReferenceEquals(_studioBridge, bridge)) SyncStudioToolContext(bridge);
+            }
+        }
+    }
+
+    private void PaintStudioToolSelection(string active)
+    {
         _studioUiState.ActiveToolId = active;
         _studioUiState.ActiveToolName = StudioToolLabel(active);
         StudioNativeCanvas.SetActiveTool(active);
-        ApplyYeGuoNativeToolOwnership(active);
-        if (_studioToolButtons.Count == 0) BuildStudioTools(rootElement.GetProperty("tools"));
+
         _studioToolButtons.TryGetValue(active, out Button? selectedButton);
         foreach (Button button in _studioToolButtons.Values.Distinct())
         {
             bool selected = ReferenceEquals(button, selectedButton);
-            button.Background = Brush(selected ? "#DCE4EE" : "#F7F8FA");
-            button.BorderThickness = new Thickness(0);
+            if (button.Classes.Contains("tool-selected") != selected)
+            {
+                if (selected) button.Classes.Add("tool-selected"); else button.Classes.Remove("tool-selected");
+                button.Background = Brush(selected ? "#DCEAFF" : "#F7F8FA");
+                button.BorderBrush = Brush(selected ? "#4384E6" : "#F7F8FA");
+                button.BorderThickness = new Thickness(1);
+            }
         }
         if (selectedButton != null && selectedButton.Tag?.ToString() != active)
         {
@@ -165,6 +187,16 @@ public partial class MainWindow
             ToolTip.SetTip(selectedButton, StudioToolLabel(active) + (_studioGroupedToolButtons.Contains(selectedButton) ? " · 右键展开同组工具" : ""));
             AutomationProperties.SetName(selectedButton, StudioToolLabel(active));
         }
+        StudioToolName.Text = _studioUiState.ActiveToolName;
+    }
+
+    private void SyncStudioActiveToolContext(JsonElement rootElement, bool syncInspector)
+    {
+        if (_studioToolSelectionPending) return;
+        string active = rootElement.GetProperty("tool").GetString() ?? "pencil";
+        if (_studioToolButtons.Count == 0) BuildStudioTools(rootElement.GetProperty("tools"));
+        PaintStudioToolSelection(active);
+        ApplyYeGuoNativeToolOwnership(active);
         _studioUiState.BrushSize = rootElement.GetProperty("size").GetInt32();
         _studioUiState.InkOpacityPercent = (int)Math.Round(rootElement.GetProperty("opacity").GetInt32() * 100.0 / 255.0);
         ApplyStudioToolState();
@@ -185,7 +217,17 @@ public partial class MainWindow
         StudioFrame.Maximum = state.FrameCount;
         StudioFrame.Value = state.Frame;
 
+        ApplyStudioForegroundState();
+        StudioBackgroundSample.Background = Brush(state.BackgroundHex);
+        if (!StudioBackgroundHex.IsKeyboardFocusWithin)
+            StudioBackgroundHex.Text = state.BackgroundHex.ToUpperInvariant();
+    }
+
+    private void ApplyStudioForegroundState()
+    {
+        StudioUiState state = _studioUiState;
         Color color = Color.Parse(state.ForegroundHex);
+        if (StudioColorCode.Text == state.ForegroundHex.ToUpperInvariant() && _studioLastColor == state.ForegroundHex) return;
         StudioSpectrum.SelectedColor = color;
         RememberStudioColor(state.ForegroundHex);
         IBrush foreground = new SolidColorBrush(color);
@@ -196,9 +238,6 @@ public partial class MainWindow
         StudioGreen.Value = color.G;
         StudioBlue.Value = color.B;
 
-        StudioBackgroundSample.Background = Brush(state.BackgroundHex);
-        if (!StudioBackgroundHex.IsKeyboardFocusWithin)
-            StudioBackgroundHex.Text = state.BackgroundHex.ToUpperInvariant();
     }
 
     private void ApplyStudioToolState()
@@ -360,7 +399,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 			SyncStudioContextInfo(rootElement);
 			_studioUiState.FrameCount = Math.Max(1, rootElement.GetProperty("frames").GetInt32());
             _studioUiState.Frame = Math.Max(1, rootElement.GetProperty("frame").GetInt32());
-            _studioUiState.ForegroundHex = rootElement.GetProperty("color").GetString() ?? "#000000";
+            if (!_studioPaletteSelectionPending) _studioUiState.ForegroundHex = rootElement.GetProperty("color").GetString() ?? "#000000";
             _studioUiState.BackgroundHex = rootElement.GetProperty("backgroundColor").GetString() ?? "#000000";
             ApplyStudioDocumentState();
 			JsonElement property = rootElement.GetProperty("layers");
@@ -722,6 +761,19 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
             };
             return menuItem;
         }
+        if (text2 == "ColorQuantization")
+        {
+            menuItem.Header = "从当前精灵图生成调色板…";
+            menuItem.Click += async (_, e) => { e.Handled = true; await ShowStudioPaletteQuantizationAsync(); };
+            return menuItem;
+        }
+        if ((text2 == "LoadPalette" || text2 == "SavePalette") &&
+            !normalizedHeader.Contains("Default", StringComparison.OrdinalIgnoreCase) && !normalizedHeader.Contains("默认"))
+        {
+            menuItem.Header = text2 == "LoadPalette" ? "打开调色板…" : "保存调色板…";
+            menuItem.Click += async (_, e) => { e.Handled = true; if (text2 == "LoadPalette") await LoadStudioPaletteFileAsync(); else await SaveStudioPaletteFileAsync(); };
+            return menuItem;
+        }
         if (text2 == "PaletteEditor" || text2 == "PaletteSize")
         {
             menuItem.Header = text2 == "PaletteEditor" ? "编辑调色板…" : "调色板大小…";
@@ -945,6 +997,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 				Width = _studioToolButtonSize,
 				Height = _studioToolButtonSize,
 				MinHeight = _studioToolButtonSize,
+                Transitions = null,
 				Padding = new Thickness(0.0),
 				HorizontalContentAlignment = HorizontalAlignment.Center
 			};
@@ -960,7 +1013,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                 var choice = new Button
                 {
                     Content = SizedStudioToolIcon("tool:" + selected), Tag = selected,
-                    Width = _studioToolButtonSize, Height = _studioToolButtonSize, MinHeight = _studioToolButtonSize, Padding = new Thickness(0),
+                    Width = _studioToolButtonSize, Height = _studioToolButtonSize, MinHeight = _studioToolButtonSize, Padding = new Thickness(0), Transitions = null,
                     CornerRadius = new CornerRadius(0)
                 };
                 ToolTip.SetTip(choice, StudioToolLabel(selected));
@@ -972,7 +1025,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                     if (draggedTool == selected || !e.GetCurrentPoint(choice).Properties.IsLeftButtonPressed) return;
                     draggedTool = selected;
                     if (_studioUiState.ActiveToolId != selected)
-                        await StudioCommandAsync("tool", selected);
+                        await SelectStudioToolAsync(selected);
                 };
                 choice.PointerReleased += (_, e) =>
                 {
@@ -984,7 +1037,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                     flyout.Hide();
                     if (activeToolFlyout == flyout) activeToolFlyout = null;
                     if (draggedTool != selected && _studioUiState.ActiveToolId != selected)
-                        await StudioCommandAsync("tool", selected);
+                        await SelectStudioToolAsync(selected);
                 };
                 strip.Children.Add(choice);
                 _studioToolChoiceButtons.Add(choice);
@@ -1024,7 +1077,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                     activeToolFlyout.Hide();
                     activeToolFlyout = null;
                 }
-                await StudioCommandAsync("tool", selected);
+                await SelectStudioToolAsync(selected);
             };
             if (ids.Length > 1) _studioGroupedToolButtons.Add(button);
             // Do not attach button.Flyout: Avalonia automatically opens attached flyouts
@@ -1054,7 +1107,6 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
         StudioPalettePresetsIcon.Source = StudioIcons.GetBitmap("part:pal_presets");
         StudioPaletteOptionsIcon.Source = StudioIcons.GetBitmap("part:pal_options");
 
-        StudioSymmetryEnabledIcon.Source = StudioIcons.GetBitmap("part:symmetry_options");
         StudioSymmetryNoneIcon.Source = StudioIcons.GetBitmap("part:no_symmetry");
         StudioSymmetryHorizontalIcon.Source = StudioIcons.GetBitmap("part:horizontal_symmetry");
         StudioSymmetryVerticalIcon.Source = StudioIcons.GetBitmap("part:vertical_symmetry");
@@ -1213,7 +1265,15 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 				MinHeight = swatchSize,
 				Padding = new Thickness(0.0),
 				Margin = new Thickness(0.0, 0.0, 2.0, 2.0),
-				Background = new SolidColorBrush(Color.FromArgb((byte)(_studioUiState.PaletteAlphas.Count > index ? _studioUiState.PaletteAlphas[index] : 255), Color.Parse(color).R, Color.Parse(color).G, Color.Parse(color).B))
+				Background = Brushes.Transparent,
+                BorderThickness = new Thickness(1),
+                BorderBrush = Brushes.Transparent,
+                CornerRadius = new CornerRadius(5),
+                Content = new Border { Width = swatchSize - 4, Height = swatchSize - 4, Background = new SolidColorBrush(Color.FromArgb((byte)(_studioUiState.PaletteAlphas.Count > index ? _studioUiState.PaletteAlphas[index] : 255), Color.Parse(color).R, Color.Parse(color).G, Color.Parse(color).B)), CornerRadius = new CornerRadius(3), IsHitTestVisible = false },
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Transitions = null,
+                Focusable = false
 			};
 			ToolTip.SetTip(button, $"{index + 1} · {color} · Shift 点击选择色段；右键设为背景色");
 			button.AddHandler(InputElement.PointerPressedEvent, async (object? _, PointerPressedEventArgs e) =>

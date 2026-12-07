@@ -2387,11 +2387,11 @@
     },
     {
       "path": "LibreSprite/src/app/crash/backup_observer.cpp",
-      "sha256": "bc1c1c81ebaa38401ca1e0beb034b725321aaf9a76c138174eda94694dfdbb88"
+      "sha256": "c62a40ffd9a6690d9a7822a1a6c9f14ae4914b6020629ad481b7a0c10f421033"
     },
     {
       "path": "LibreSprite/src/app/crash/backup_observer.h",
-      "sha256": "1ba083607a460ffc21c587dbb266bacd1ba4fe6c2e266d59d85f26d8a66f0ea7"
+      "sha256": "a54f6809653f1cbf4f12336aa6a9fdc8c782a90d287b49502a8849b004917a19"
     },
     {
       "path": "LibreSprite/src/app/crash/data_recovery.cpp",
@@ -2419,7 +2419,7 @@
     },
     {
       "path": "LibreSprite/src/app/crash/session.cpp",
-      "sha256": "ad900fcbf6de39f548d5e91fac556cd468dfa906960078c9099598eaa705ee4b"
+      "sha256": "7d337a89cb162381283cd2c0a97be55f04de103e06680e675ed19b094ecd6021"
     },
     {
       "path": "LibreSprite/src/app/crash/session.h",
@@ -4007,7 +4007,7 @@
     },
     {
       "path": "LibreSprite/src/app/yeguo_bridge.h",
-      "sha256": "919f275b6fa28cbf0d631a5e2dd383d78cc6df67562afa03489c980ade4a99b6"
+      "sha256": "073ec13851c098b682da8fc60629bddc7f7b912333616267f46124a69f00027d"
     },
     {
       "path": "LibreSprite/src/app/yeguo_dialogs.h",
@@ -7247,7 +7247,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteBridge.cs",
-      "sha256": "5aa05a258bcaa56e55b0e857e1b631edbee2a2ff7932ab95a70df8ff77a4b115"
+      "sha256": "434689310661833aef766794cd1eda5167d6551effe224190d2c86529ee21f8d"
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteExchange.cs",
@@ -7255,7 +7255,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteInlineStudio.cs",
-      "sha256": "5d6ddb19ee045a653456c327ad445846410b2482e4c6577b520dfe1ae540aa60"
+      "sha256": "f101000cbcdb1fae5eba57896146a6664aed9b93a81699b74757baa06edba5f1"
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteNativeHost.cs",
@@ -7323,11 +7323,11 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioDrawingOptions.cs",
-      "sha256": "d593dff0ee9b922350e589fe5b6327cca803c500b38a490b5527444d6008b2af"
+      "sha256": "809a288b83bc191f04a8ad55e60efdd021d0a517da4f9d7ed47f99f5c7341f96"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioErgonomics.cs",
-      "sha256": "01518a6be1ae5b5b2a34cfb05021b4ddefba318e0d57daac5954daac6cb1f676"
+      "sha256": "1e2928b74e6cd49cdbedb49f91ce863e441b7f637dd55ab6c3e30cf09e572166"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioFilterDialogs.cs",
@@ -7363,7 +7363,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioLayout.cs",
-      "sha256": "13465179218ef9bb51ecf42f1621ae979dcf7fa22e0217785fb42762c24b5c8e"
+      "sha256": "e80eb203fb5c9d4d74af1631ae583327b8dd3c2d0c93311fa16fafd396b39619"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioLivePreview.cs",
@@ -7379,15 +7379,15 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioPaletteDrag.cs",
-      "sha256": "0696c9e500d3fdf1c7b96b7511cb4ce2e8f1a31d54c3652cb3d782a9818ba181"
+      "sha256": "f9a71b8ba44b1442e3a88debe95458c7afadc97ae6bc85f813207728524753fe"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioPaletteEditor.cs",
-      "sha256": "fba04b013a11d4fd7f450885ae791dab10f8c074fd7beb39eafe78b942b123ae"
+      "sha256": "7594be2b176ba2c3d5ede7b3364971e5347528669e95a29a32f1622c1c78f724"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioPaletteOperations.cs",
-      "sha256": "6e14ea025f25543b597a8dbfe2c6af4bf1ce7dedeec3ef51579f30902915aea3"
+      "sha256": "aedd86f3f2f75afbf13998825d588cf73697b18d5a6e84fd0cb55f0ed0c9aaf6"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioPalettePresets.cs",
@@ -7411,7 +7411,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioProperties.cs",
-      "sha256": "b0893e6054cbf6baeb424169aa5fd7c2a6201d63ddb5b4a22522522fa6bfe806"
+      "sha256": "b20021f3ce9a890719a23996c84c86e4c336ea994d821d589899b96257876c3c"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioPyxel.cs",
@@ -7431,7 +7431,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioSessionRestore.cs",
-      "sha256": "fedec1cd483ae95bde0bacdc36a90f686f383d4aafdff5a5736f6bb8a883ea4f"
+      "sha256": "8578e1988204fbf0cd7621a01604d1940347edf3e156e3b9f12b2a8e64b43ea0"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioSessionState.cs",
@@ -7459,19 +7459,19 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioTimeline.cs",
-      "sha256": "49bf47532434a9a2301445abdd7779af59fd675eff115749303ba6c60e8ad24f"
+      "sha256": "41c94dff33719ec002496a551e1fe37c2a8188a1ff1ba44586552f1bf46b75ae"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioUiState.cs",
-      "sha256": "e26551a7272233c9ee67bb3d30979c6a20a410ac044e5365339750df48a1d5a0"
+      "sha256": "9a3e1d455e812091af5db403a64ae4dea828cf24d95d622ca17bf993bd30759a"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioWorkspace.cs",
-      "sha256": "139f512165526b5535066075226a047e0d276bf0085668e89828f9c849825d3a"
+      "sha256": "26c1dcfcc113b2ad95352a6c6caf856b34d4643084e8ad0a15caf6d3d0bf1f52"
     },
     {
       "path": "YeGuo-P/Features/Studio/YeGuoNativeStudio.cs",
-      "sha256": "4cd2c98f4408ffc4d763921445203d16c4a426df8dd8b772f7d5f20736c46111"
+      "sha256": "0f6270da59439f8202c55840abbde898d30822af1bdba1140855315878ce93cb"
     },
     {
       "path": "YeGuo-P/Features/Studio/YeGuoStudioCanvas.cs",
@@ -7539,7 +7539,7 @@
     },
     {
       "path": "YeGuo-P/MainWindow.axaml",
-      "sha256": "d92c7134e8bfaaf8a642f457709dfa99ab5ed02bec8548500ed9d76761ebd371"
+      "sha256": "0d938906cdaabbfe97840b1d144e2bb45ff9884e31a42921e65e55c668a2cc1f"
     },
     {
       "path": "YeGuo-P/MainWindow.axaml.cs",
@@ -7647,7 +7647,7 @@
     },
     {
       "path": "YeGuo-P/Tests/StudioContextBarSmoke.ps1",
-      "sha256": "6ca066dc2daf1c5767ae8770b0d203669e199c88c926519a4e06fefbf6fbe55b"
+      "sha256": "81c92582ee81e685aed1a8d55905f54a3b881a9d415fa2cd48b71984bdbb13f6"
     },
     {
       "path": "YeGuo-P/Tests/StudioEmptyWorkbenchSmoke.ps1",
@@ -7659,11 +7659,11 @@
     },
     {
       "path": "YeGuo-P/Tests/StudioGuiRuntimeSmoke.ps1",
-      "sha256": "ab8da49870c96c3d41a09f8cc05d5bba3ed86e3d7dfd947056fae3144a95d009"
+      "sha256": "d93772fcdb78398a7e3f3170a949d9b7464dcde0c24a9483e537d3647e130a25"
     },
     {
       "path": "YeGuo-P/Tests/StudioLayoutParitySmoke.ps1",
-      "sha256": "b31159cf5cd25541901c5dce03e17b9eba7cc76c2b3b8ee97c5ff600c5f57076"
+      "sha256": "984a185d4982188aeeb44e83e303881e067301d158c44eb4e71001bb8609847d"
     },
     {
       "path": "YeGuo-P/Tests/StudioPreviewStaticSmoke.ps1",
@@ -7671,7 +7671,7 @@
     },
     {
       "path": "YeGuo-P/Tests/StudioSessionRestoreSmoke.ps1",
-      "sha256": "2bf36b24fefbec2451e0de05570f64bb0f420d9e68ffc0ba61ecc0441173a853"
+      "sha256": "2ad9708e7d453bdeb9095e9b96555c371b8e5fa40c4198926d93a1f887545903"
     },
     {
       "path": "YeGuo-P/Tests/StudioSessionStateSmoke.cs",

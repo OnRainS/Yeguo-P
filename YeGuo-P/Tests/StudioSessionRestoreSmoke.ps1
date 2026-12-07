@@ -5,7 +5,8 @@ function Require([bool]$ok,[string]$label){if(!$ok){throw "FAIL: $label"}}
 $exitCode=[IO.File]::ReadAllText((Join-Path $studio 'LibreSpriteInlineStudio.cs'))
 $session=[IO.File]::ReadAllText((Join-Path $studio 'StudioSessionRestore.cs'))
 $close=[IO.File]::ReadAllText((Join-Path $studio 'StudioDocumentClose.cs'))
-Require ($exitCode.IndexOf('await SaveStudioWorkspaceForExitAsync(bridge);') -lt $exitCode.IndexOf('CloseStudioDocumentAsync(all: true, automatic: true)') -and $exitCode.Contains('await SaveStudioWorkspaceForExitAsync(bridge);')) 'save all precedes close'
+Require ($exitCode.IndexOf('await SaveStudioWorkspaceForExitAsync(bridge);') -lt $exitCode.IndexOf('SendAsync("exit-close-saved", savedDocuments)') -and $exitCode.Contains('await SaveStudioWorkspaceForExitAsync(bridge);')) 'save all precedes native batch close'
+Require ($exitCode.Contains('SendAsync("exit-cancel")') -and $session.Contains('ReadStudioExitState') -and $session.Contains('generations.TryGetValue')) 'fast exit checks saved generations and recovers normal refresh on failure'
 Require ($close.Contains('if (automatic && dirty)') -and $close.Contains('ConfirmStudioDocumentCloseAsync(name)')) 'automatic exit never asks to discard dirty tabs; manual tab close remains unchanged'
 Require ($session.Contains('Untitled_') -and $session.Contains('save-document-as') -and $session.Contains('AtomicTextFile.Write(StudioSessionPath')) 'unnamed projects are saved as real ASE and session written atomically'
 Require ($session.Contains('await OpenStudioProjectFileAsync(path)') -and $session.Contains('opened.TryGetValue(session.ActiveProject')) 'restore all saved documents and the active tab'

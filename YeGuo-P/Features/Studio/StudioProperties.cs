@@ -314,8 +314,12 @@ public partial class MainWindow
         {
             if (button.Tag is not int index) continue;
             bool selected = state.PaletteSelection.Contains(index);
-            button.BorderThickness = new Thickness(selected ? 3 : 1);
-            button.BorderBrush = Brush(selected ? "#3478F6" : "#E1E5EC");
+            if (button.Classes.Contains("palette-selected") != selected || button.BorderBrush == null || button.BorderThickness != new Thickness(1))
+            {
+                if (selected) button.Classes.Add("palette-selected"); else button.Classes.Remove("palette-selected");
+                button.BorderThickness = new Thickness(1);
+                button.BorderBrush = Brush(selected ? "#59616C" : "#00000000");
+            }
         }
         if (!StudioPaletteAlpha.IsKeyboardFocusWithin &&
             state.SelectedPaletteIndex >= 0 &&
@@ -335,27 +339,26 @@ public partial class MainWindow
         _studioUiState.PaletteColors.AddRange(root.GetProperty("palette").EnumerateArray().Select(x=>x.GetString() ?? "#000000"));
         _studioUiState.PaletteAlphas.Clear();
         _studioUiState.PaletteAlphas.AddRange(root.GetProperty("paletteAlpha").EnumerateArray().Select(x=>x.GetInt32()));
+        if (!_studioPaletteSelectionPending)
+        {
         _studioUiState.SelectedPaletteIndex=Math.Clamp(root.TryGetProperty("paletteSelectedEntry", out var entry) ? entry.GetInt32() : _studioUiState.SelectedPaletteIndex,0,Math.Max(0,_studioUiState.PaletteColors.Count-1));
         _studioUiState.PaletteSelection.Clear();
         if (root.TryGetProperty("paletteSelection", out var selection))
             foreach (var index in selection.EnumerateArray()) _studioUiState.PaletteSelection.Add(index.GetInt32());
         if (_studioUiState.PaletteSelection.Count <= 1) _studioUiState.PaletteAnchor = _studioUiState.SelectedPaletteIndex;
-        _studioUiState.BackgroundHex = root.GetProperty("backgroundColor").GetString() ?? "#000000";
         var picked=root.GetProperty("paletteRange");
         _studioUiState.HasPaletteRange = picked.GetArrayLength() == 2;
         _studioUiState.PaletteRangeStart = _studioUiState.HasPaletteRange ? picked[0].GetInt32() : 0;
         _studioUiState.PaletteRangeEnd = _studioUiState.HasPaletteRange ? picked[1].GetInt32() : 0;
+        }
+        _studioUiState.BackgroundHex = root.GetProperty("backgroundColor").GetString() ?? "#000000";
         ApplyStudioPaletteEditorState();
         SyncStudioPaletteEditorWindow(root);
     }
     private async void StudioPaletteIndex_Changed(object? sender,NumericUpDownValueChangedEventArgs e)
     {
         if(_studioUiSync || _studioUiState.PaletteColors.Count==0)return;
-        _studioUiState.SelectedPaletteIndex=Math.Clamp((int)(e.NewValue??1)-1,0,_studioUiState.PaletteColors.Count-1);
-        _studioUiState.PaletteAnchor = _studioUiState.SelectedPaletteIndex;
-        if (_studioUiState.SelectedPaletteIndex < _studioUiState.PaletteAlphas.Count)
-            StudioPaletteAlpha.Value=_studioUiState.PaletteAlphas[_studioUiState.SelectedPaletteIndex];
-        await StudioCommandAsync("palette-pick",_studioUiState.SelectedPaletteIndex.ToString(CultureInfo.InvariantCulture));
+        await SelectStudioPaletteEntryAsync(Math.Clamp((int)(e.NewValue??1)-1,0,_studioUiState.PaletteColors.Count-1));
     }
     private async Task ApplyStudioPaletteColor(bool append)
     {
