@@ -16,7 +16,7 @@ public partial class MainWindow
 
     private async Task ImportCatalogAssetAsync(Garment item)
     {
-        if (!File.Exists(item.Path) && !await EnsureOfficialGarmentReadyAsync(item))
+        if (!ResourcePaths.AssetExists(item.Path) && !await EnsureOfficialGarmentReadyAsync(item))
             return;
 
         string? source = FindCatalogAssetSource(item);
@@ -31,9 +31,10 @@ public partial class MainWindow
     private string? FindCatalogAssetSource(Garment item)
     {
         string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + item.Part + item.Serial.ToString("000");
-        string adjacent = Path.Combine(Path.GetDirectoryName(item.Path)!, "asset.zip");
-        string? source = File.Exists(adjacent) ? adjacent : ResourcePaths.FindCostumeFile(code, "asset.zip");
+        string? source = ResourcePaths.FindCostumeFile(code, "asset.zip");
+
         source ??= ResourcePaths.FindCostumeFile(code, "source.png");
+        source ??= ResourcePaths.FindCostumeFile(code, "00.png");
         source ??= FindDynamicAsset(code, "00.png");
         return source;
     }
@@ -46,7 +47,7 @@ public partial class MainWindow
         _catalogExportingPng = true;
         try
         {
-            if (!File.Exists(item.Path) && !await EnsureOfficialGarmentReadyAsync(item))
+            if (!ResourcePaths.AssetExists(item.Path) && !await EnsureOfficialGarmentReadyAsync(item))
                 return;
 
             string stem = string.Concat(item.Name.Select(c =>
@@ -54,12 +55,10 @@ public partial class MainWindow
             if (stem.Length == 0) stem = "素材";
             if (stem.Length > 80) stem = stem[..80].TrimEnd('.');
             string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + item.Part + item.Serial.ToString("000");
-            string folder = Path.GetDirectoryName(item.Path)!;
+
             string? Find(string filename)
             {
-                if (filename == "catalog.png" && File.Exists(item.Path)) return item.Path;
-                string adjacent = Path.Combine(folder, filename);
-                if (File.Exists(adjacent)) return adjacent;
+                if (filename == "catalog.png" && ResourcePaths.AssetExists(item.Path)) return ResourcePaths.MaterializeAsset(item.Path);
                 return ResourcePaths.FindCostumeFile(code, filename);
             }
 

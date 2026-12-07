@@ -71,9 +71,14 @@ namespace YeGuo.UI.Prototype
 
         public static void PrepareForImport(string code)
         {
+            CostumePackStore.WaitForMigrationAsync().GetAwaiter().GetResult();
             if (!IsValidCode(code)) throw new InvalidDataException("非法资源码");
             string target = Path.Combine(ResourcePaths.CostumeCache, code);
             string backup = Path.Combine(BackupRoot, code);
+            if (!Directory.Exists(target) && CostumePackStore.IsPacked(code) && !Directory.Exists(backup))
+            {
+                CopyDirectory(CostumePackStore.MaterializeDirectory(code), backup);
+            }
             if (Directory.Exists(target) &&
                 !File.Exists(Path.Combine(target, "player_override.flag")) &&
                 !Directory.Exists(backup))
@@ -176,7 +181,11 @@ namespace YeGuo.UI.Prototype
         {
             Directory.CreateDirectory(dest);
             foreach (string file in Directory.GetFiles(source))
+            {
+                if (Path.GetFileName(file).Equals(".pack-materialized", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 File.Copy(file, Path.Combine(dest, Path.GetFileName(file)), true);
+            }
             foreach (string folder in Directory.GetDirectories(source))
                 CopyDirectory(folder, Path.Combine(dest, Path.GetFileName(folder)));
         }

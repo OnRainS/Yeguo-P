@@ -229,20 +229,26 @@ public partial class MainWindow : Window
                     string code = Path.GetFileName(directory);
                     string catalog = Path.Combine(directory, "catalog.png");
                     bool primary = string.Equals(root, roots[0], StringComparison.OrdinalIgnoreCase);
+                    string resolvedCatalog = primary ? ResourcePaths.CostumeAssetUri(code, "catalog.png") : catalog;
                     if (primary && verified?.CanDownload(code) == true)
                     {
-                        // If absent, the primary path is also the download target.
-                        catalogByCode.TryAdd(code, catalog);
+                        // Official resources use a virtual path that remains valid
+                        // while the background pack migration replaces loose folders.
+                        catalogByCode.TryAdd(code, resolvedCatalog);
                         continue;
                     }
-                    if (catalogByCode.TryGetValue(code, out var preferred) && File.Exists(preferred))
+                    if (catalogByCode.TryGetValue(code, out var preferred) && ResourcePaths.AssetExists(preferred))
                         continue;
-                    if (File.Exists(catalog)) catalogByCode[code] = catalog;
+                    if (primary ? ResourcePaths.AssetExists(resolvedCatalog) : File.Exists(catalog))
+                        catalogByCode[code] = resolvedCatalog;
                 }
             }
             catch (IOException) { /* An offline legacy root must not prevent startup. */ }
             catch (UnauthorizedAccessException) { /* Keep available roots. */ }
         }
+        foreach (string code in CostumePackStore.GetPackedCodes())
+            catalogByCode.TryAdd(code, ResourcePaths.CostumeAssetUri(code, "catalog.png"));
+
         foreach (var item in items.EnumerateArray())
         {
             // Some historical rows in the original index are incomplete. Skip only
@@ -264,12 +270,12 @@ public partial class MainWindow : Window
             // The bundled/previous index is for browsing only. No online-resource
             // claim is made without a recent, successfully verified official manifest.
             bool hasOnlineResource = verified?.CanDownload(code) == true;
-            bool hasLocalCatalog = catalogByCode.TryGetValue(code, out string? localCatalog);
-            // For verified downloadable entries the path is sufficient here;
-            // Render and EnsureOfficialGarmentReadyAsync check actual existence.
-            // The local presence never determines the official download address.
+            bool hasPath = catalogByCode.TryGetValue(code, out string? localCatalog);
+            // The virtual path resolves from either the loose cache or the new pack.
+            // A missing file remains a valid target for the official download flow.
+            string file = hasPath ? localCatalog! : ResourcePaths.CostumeAssetUri(code, "catalog.png");
+            bool hasLocalCatalog = ResourcePaths.AssetExists(file);
             bool unverified = !hasLocalCatalog && verified == null;
-            string file = hasLocalCatalog ? localCatalog! : Path.Combine(ResourcePaths.CostumeCache, code, "catalog.png");
 
             string? name = item.TryGetProperty("name", out var nameElement) &&
                 nameElement.ValueKind == JsonValueKind.String ? nameElement.GetString() : null;
@@ -384,7 +390,8 @@ public partial class MainWindow : Window
         _relatedOutfits.Clear();
         _relatedOutfits.AddRange(RelatedOutfitCatalog.BuildFromCostumes(
             _all.Where(g => !_diyGarmentIds.Contains(g.Id))
-                .Select(g => new RelatedOutfitCatalog.Costume(g.Id, g.Serial, g.Sex, g.Part, g.Name, g.Path))));
+                .Select(g => new RelatedOutfitCatalog.Costume(g.Id, g.Serial, g.Sex, g.Part, g.Name, g.Path)),
+            c => ResourcePaths.AssetExists(c.Path)));
     }
     private static string? FindDynamicAsset(string code, string fileName)
     {
@@ -401,14 +408,15 @@ public partial class MainWindow : Window
     private SKBitmap? GetCachedRenderBitmap(string path)
     {
         string key;
-        try { key = Path.GetFullPath(path); }
+        try { key = ResourcePaths.IsCostumeAssetUri(path) ? path : Path.GetFullPath(path); }
         catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is NotSupportedException)
         { return null; }
 
         if (_renderBitmapCache.TryGetValue(key, out var cached)) return cached;
         try
         {
-            var decoded = SKBitmap.Decode(key);
+            using var stream = ResourcePaths.OpenAssetRead(path);
+            var decoded = SKBitmap.Decode(stream);
             if (decoded == null) return null;
             _renderBitmapCache[key] = decoded;
             return decoded;
@@ -471,7 +479,10 @@ public partial class MainWindow : Window
         if (!RenderEquipped.TryGetValue(part, out var item)) return null;
         // Resolve exactly the equipped item's directory. Do not borrow a
         // different-sex item sharing the same serial number.
-        string folder = Path.GetDirectoryName(item.Path)!;
+        string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + part + item.Serial.ToString("000");
+        string folder = ResourcePaths.TryParseCostumeAssetUri(item.Path, out _, out _)
+            ? ResourcePaths.MaterializeCostumeDirectory(code)
+            : Path.GetDirectoryName(item.Path)!;
         string key = smallLayer == null ? folder : folder + "|" + _previewDirection + "|" + smallLayer;
         if (!_dynamicFrameCache.TryGetValue(key, out var animation))
         {
@@ -537,21 +548,14 @@ public partial class MainWindow : Window
         foreach (string prefix in CostumePrefixes(slot))
         {
             string code = prefix + "_" + part + state.Slots[slot].ToString("000");
-            string[] candidates =
-            {
-                Path.Combine(ResourcePaths.CostumeCache, code, fileName),
-                Path.Combine(Original, "cache", "h5_costumes", code, fileName),
-                Path.Combine(AppContext.BaseDirectory, "cache", "h5_costumes", code, fileName),
-                Path.Combine(Original, "Assets", "CostumeSamples", code, fileName),
-                Path.Combine(AppContext.BaseDirectory, "Assets", "CostumeSamples", code, fileName)
-            };
-            foreach (var candidate in candidates)
-                if (File.Exists(candidate)) return candidate;
+            string? resolved = ResourcePaths.ResolveCostumeAsset(code, fileName);
+            if (resolved != null) return resolved;
         }
         if (RenderEquipped.TryGetValue(part, out var item))
         {
-            var fallback = Path.Combine(Path.GetDirectoryName(item.Path)!, fileName);
-            if (File.Exists(fallback)) return fallback;
+            string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + part + state.Slots[slot].ToString("000");
+            var fallback = ResourcePaths.ResolveCostumeAsset(code, fileName);
+            if (fallback != null) return fallback;
         }
         return null;
     }
@@ -643,7 +647,7 @@ public partial class MainWindow : Window
 
     private async Task<bool> EnsureOfficialGarmentReadyAsync(Garment item)
     {
-        if (File.Exists(item.Path)) return true;
+        if (ResourcePaths.AssetExists(item.Path)) return true;
         if (_diyGarmentIds.Contains(item.Id)) return false;
         ShowStatus("正在核验官方素材：" + item.Name);
         bool hadSnapshot = ResourceUpdateService.VerifiedSnapshot != null;
@@ -673,7 +677,7 @@ public partial class MainWindow : Window
     }
     private Image? LoadCatalogThumbnail(Garment item, int renderVersion)
     {
-        if (!File.Exists(item.Path)) return null;
+        if (!ResourcePaths.AssetExists(item.Path)) return null;
         var image = new Image { Width = 80, Height = 80, Stretch = Stretch.None };
         if (_catalogThumbnailCache.TryGetValue(item.Path, out var pngBytes))
         {
@@ -801,7 +805,7 @@ public partial class MainWindow : Window
                 BoxShadow = BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A")
             };
             _visibleCatalogCards[card] = item;
-            ToolTip.SetTip(card, item.Name + $" · ID {item.Id}" + (item.Unverified ? " · 待官方核验" : item.Unavailable ? " · 官方暂无在线资源" : !File.Exists(item.Path) ? " · 点击核验并下载" : " · 点击穿戴 / 脱下，右键导入工作台 / 导出 PNG"));
+            ToolTip.SetTip(card, item.Name + $" · ID {item.Id}" + (item.Unverified ? " · 待官方核验" : item.Unavailable ? " · 官方暂无在线资源" : !ResourcePaths.AssetExists(item.Path) ? " · 点击核验并下载" : " · 点击穿戴 / 脱下，右键导入工作台 / 导出 PNG"));
             var stack = new StackPanel { Spacing = 0, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
             var image = LoadCatalogThumbnail(item, renderVersion);
             if (image != null)
@@ -819,7 +823,7 @@ public partial class MainWindow : Window
                     Background = Brush("#F2F4F7"),
                     Child = new TextBlock
                     {
-                        Text = item.Unverified ? "待官方核验" : item.Unavailable ? "暂无在线资源" : File.Exists(item.Path) ? "预览异常" : "未下载",
+                        Text = item.Unverified ? "待官方核验" : item.Unavailable ? "暂无在线资源" : ResourcePaths.AssetExists(item.Path) ? "预览异常" : "未下载",
                         FontSize = 11,
                         Foreground = Brush("#98A2B3"),
                         HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
@@ -907,7 +911,7 @@ public partial class MainWindow : Window
                 int selectionVersion = ++_catalogSelectionVersion;
                 var outfitBeforeDownload = _history.Current;
 
-                if (!File.Exists(item.Path))
+                if (!ResourcePaths.AssetExists(item.Path))
                 {
                     card.IsEnabled = false;
                     try

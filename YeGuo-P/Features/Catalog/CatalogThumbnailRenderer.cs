@@ -13,7 +13,7 @@ internal static class CatalogThumbnailRenderer
     public static SKBitmap Build(string catalogPath, string part, int sex, string actorBasePath,
         int maxWidth = 80, int maxHeight = 80)
     {
-        using var original = SKBitmap.Decode(catalogPath) ?? throw new InvalidDataException("Missing costume PNG");
+        using var original = DecodeAsset(catalogPath) ?? throw new InvalidDataException("Missing costume PNG");
         using var composite = IsHead(part)
             ? TryCompositeHead(original, catalogPath, part, sex, actorBasePath)
             : null;
@@ -24,56 +24,86 @@ internal static class CatalogThumbnailRenderer
     private static bool IsHead(string part) => Array.Exists(HeadParts,
         item => string.Equals(item, part, StringComparison.OrdinalIgnoreCase));
 
+    private static string? ResolveSibling(string assetPath, string fileName)
+    {
+        if (ResourcePaths.TryParseCostumeAssetUri(assetPath, out var code, out _))
+            return ResourcePaths.CostumeAssetUri(code, fileName);
+        string? directory = Path.GetDirectoryName(assetPath);
+        return directory == null ? null : Path.Combine(directory, fileName);
+    }
+
+    private static bool Exists(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && ResourcePaths.AssetExists(path);
+
+    private static SKBitmap? DecodeAsset(string path)
+    {
+        try
+        {
+            using var stream = ResourcePaths.OpenAssetRead(path);
+            return SKBitmap.Decode(stream);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return null;
+        }
+    }
+
     private static SKBitmap? TryCompositeHead(SKBitmap catalog, string catalogPath, string part, int sex, string actorBasePath)
     {
-        var directory = Path.GetDirectoryName(catalogPath)!;
-        var backFile = Path.Combine(directory, "head_back.png");
-        var bodyFile = Path.Combine(directory, "body.png");
-        var frontFile = Path.Combine(directory, "head_front.png");
-        var backDirectionFile = Path.Combine(directory, "dir7_head.png");
-        var frontDirectionFile = Path.Combine(directory, "dir3_head.png");
-        bool hasBack = File.Exists(backFile) || File.Exists(backDirectionFile);
-        bool hasFront = File.Exists(frontFile) || File.Exists(frontDirectionFile);
-        bool hasLayers = hasBack || File.Exists(bodyFile) || hasFront;
+        string? backFile = ResolveSibling(catalogPath, "head_back.png");
+        string? bodyFile = ResolveSibling(catalogPath, "body.png");
+        string? frontFile = ResolveSibling(catalogPath, "head_front.png");
+        string? backDirectionFile = ResolveSibling(catalogPath, "dir7_head.png");
+        string? frontDirectionFile = ResolveSibling(catalogPath, "dir3_head.png");
+        bool hasBack = Exists(backFile) || Exists(backDirectionFile);
+        bool hasFront = Exists(frontFile) || Exists(frontDirectionFile);
+        bool hasLayers = hasBack || Exists(bodyFile) || hasFront;
         var prefix = sex == 1 ? "m" : "f";
         string headPath = Path.Combine(actorBasePath, "model_" + prefix + "head.png");
         string facePath = Path.Combine(actorBasePath, "face_default_" + prefix + ".png");
-        if (!File.Exists(headPath)) return null;
+        if (!Exists(headPath)) return null;
 
-        var code = Path.GetFileName(directory);
-        var assetsRoot = Directory.GetParent(actorBasePath)?.FullName;
-        var staticFrame = assetsRoot == null ? null :
-            Path.Combine(assetsRoot, "Dynamic", code, "00.png");
-        bool hasStaticFrame = staticFrame != null && File.Exists(staticFrame);
+        string? staticFrame = null;
+        if (ResourcePaths.TryParseCostumeAssetUri(catalogPath, out var costumeCode, out _))
+        {
+            string? assetsRoot = Directory.GetParent(actorBasePath)?.FullName;
+            if (assetsRoot != null)
+            {
+                string dynamicCandidate = Path.Combine(assetsRoot, "Dynamic", costumeCode, "00.png");
+                if (Exists(dynamicCandidate)) staticFrame = dynamicCandidate;
+            }
+        }
+        staticFrame ??= ResolveSibling(catalogPath, "00.png");
+        bool hasStaticFrame = Exists(staticFrame);
         bool usableCatalog = catalog.Width == 100 && catalog.Height == 150;
-        bool hasDirectionalFrame = File.Exists(frontDirectionFile);
+        bool hasDirectionalFrame = Exists(frontDirectionFile);
         if (!hasLayers && !hasStaticFrame && !usableCatalog && !hasDirectionalFrame) return null;
         bool eyeAccessory = part.Equals("glas", StringComparison.OrdinalIgnoreCase);
-        var animatedPortrait = Path.Combine(directory, "00.png");
+        string? animatedPortrait = ResolveSibling(catalogPath, "00.png");
         using var full = new SKBitmap(100, 150, SKColorType.Bgra8888, SKAlphaType.Premul);
         full.Erase(SKColors.Transparent);
         using (var canvas = new SKCanvas(full))
         {
             if (part.Equals("hair", StringComparison.OrdinalIgnoreCase))
-                DrawLayer(canvas, File.Exists(backFile) ? backFile : backDirectionFile);
+                DrawLayer(canvas, Exists(backFile) ? backFile : backDirectionFile);
             DrawLayer(canvas, headPath);
             DrawLayer(canvas, facePath);
-            if (File.Exists(animatedPortrait))
+            if (Exists(animatedPortrait))
             {
                 DrawLayer(canvas, animatedPortrait);
             }
             else if (hasLayers && !eyeAccessory)
             {
                 DrawLayer(canvas, bodyFile);
-                DrawLayer(canvas, File.Exists(frontFile) ? frontFile : frontDirectionFile);
+                DrawLayer(canvas, Exists(frontFile) ? frontFile : frontDirectionFile);
             }
-            else if (eyeAccessory && File.Exists(frontFile))
+            else if (eyeAccessory && Exists(frontFile))
             {
                 DrawLayer(canvas, frontFile);
             }
             else if (hasStaticFrame)
             {
-                DrawLayer(canvas, staticFrame!);
+                DrawLayer(canvas, staticFrame);
             }
             else if (usableCatalog)
             {
@@ -81,8 +111,6 @@ internal static class CatalogThumbnailRenderer
             }
             else if (hasDirectionalFrame)
             {
-                // Older cache versions have only 40x60 directional frames and a 160x160 catalog.
-                // Use the actual front-facing frame instead of showing a detached accessory.
                 DrawLayer(canvas, frontDirectionFile);
             }
             canvas.Flush();
@@ -98,10 +126,10 @@ internal static class CatalogThumbnailRenderer
         return cropped;
     }
 
-    private static void DrawLayer(SKCanvas canvas, string path)
+    private static void DrawLayer(SKCanvas canvas, string? path)
     {
-        if (!File.Exists(path)) return;
-        using var bitmap = SKBitmap.Decode(path);
+        if (!Exists(path)) return;
+        using var bitmap = DecodeAsset(path!);
         if (bitmap == null) return;
         if (bitmap.Width == 100 && bitmap.Height == 150)
         {

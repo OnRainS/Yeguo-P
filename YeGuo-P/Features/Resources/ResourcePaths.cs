@@ -70,6 +70,9 @@ internal static class ResourcePaths
             finally { foreach (var process in others) process.Dispose(); }
         }
         Ensure();
+        // Convert the old many-small-files official cache in the background.
+        // Resource update/import operations await this task before touching a costume.
+        CostumePackStore.StartBackgroundMigration();
     }
 
     internal static void SeedPortableDirectory(string root, string legacyRoot, Action<int, int>? progress = null)
@@ -293,19 +296,81 @@ internal static class ResourcePaths
         return File.Exists(original) ? original : Path.Combine(AppContext.BaseDirectory, "data", name);
     }
 
-    public static string? FindCostumeFile(string code, string fileName)
+    public static string CostumeAssetUri(string code, string fileName) =>
+        "ygcostume://" + code + "/" + Uri.EscapeDataString(fileName.Replace('\\', '/'));
+
+    public static bool IsCostumeAssetUri(string path) =>
+        Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
+        string.Equals(uri.Scheme, "ygcostume", StringComparison.OrdinalIgnoreCase);
+
+    public static bool TryParseCostumeAssetUri(string path, out string code, out string fileName)
     {
-        string[] candidates =
+        code = fileName = string.Empty;
+        if (!Uri.TryCreate(path, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme, "ygcostume", StringComparison.OrdinalIgnoreCase)) return false;
+        code = uri.Host;
+        fileName = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
+        return CostumePackStore.IsValidCode(code) && !string.IsNullOrWhiteSpace(fileName);
+    }
+
+    public static bool AssetExists(string path)
+    {
+        if (TryParseCostumeAssetUri(path, out var code, out var name))
+            return CostumePackStore.ContainsEntry(code, name);
+        return File.Exists(path);
+    }
+
+    public static Stream OpenAssetRead(string path)
+    {
+        if (TryParseCostumeAssetUri(path, out var code, out var name))
+            return CostumePackStore.OpenEntry(code, name) ?? throw new FileNotFoundException("找不到素材资源。", path);
+        return File.OpenRead(path);
+    }
+
+    public static string? MaterializeAsset(string path)
+    {
+        if (TryParseCostumeAssetUri(path, out var code, out var name))
+            return CostumePackStore.MaterializeFile(code, name);
+        return File.Exists(path) ? path : null;
+    }
+
+    public static string MaterializeCostumeDirectory(string code) =>
+        CostumePackStore.MaterializeDirectory(code);
+
+    public static string? ResolveCostumeAsset(string code, string fileName)
+    {
+        string current = Path.Combine(CostumeCache, code, fileName);
+        string currentFolder = Path.Combine(CostumeCache, code);
+        if (Directory.Exists(currentFolder) && File.Exists(Path.Combine(currentFolder, "player_override.flag")))
+            return File.Exists(current) ? current : null;
+        if (Directory.Exists(currentFolder) || CostumePackStore.IsPacked(code))
+            return CostumeAssetUri(code, fileName);
+
+        string[] legacy =
         {
-            Path.Combine(CostumeCache, code, fileName),
             Path.Combine(AppContext.BaseDirectory, "cache", "h5_costumes", code, fileName),
             Path.Combine(ResourceLocator.SourceRoot, "cache", "h5_costumes", code, fileName),
             Path.Combine(ResourceLocator.SourceRoot, "Assets", "CostumeSamples", code, fileName),
             Path.Combine(ResourceLocator.LegacyRoot ?? AppContext.BaseDirectory, "cache", "h5_costumes", code, fileName),
             Path.Combine(ResourceLocator.LegacyRoot ?? AppContext.BaseDirectory, "Assets", "CostumeSamples", code, fileName)
         };
-        foreach (string candidate in candidates)
+        return legacy.FirstOrDefault(File.Exists);
+    }
+
+    public static string? FindCostumeFile(string code, string fileName)
+    {
+        string current = Path.Combine(CostumeCache, code, fileName);
+        if (File.Exists(current)) return current;
+        string[] legacy =
+        {
+            Path.Combine(AppContext.BaseDirectory, "cache", "h5_costumes", code, fileName),
+            Path.Combine(ResourceLocator.SourceRoot, "cache", "h5_costumes", code, fileName),
+            Path.Combine(ResourceLocator.SourceRoot, "Assets", "CostumeSamples", code, fileName),
+            Path.Combine(ResourceLocator.LegacyRoot ?? AppContext.BaseDirectory, "cache", "h5_costumes", code, fileName),
+            Path.Combine(ResourceLocator.LegacyRoot ?? AppContext.BaseDirectory, "Assets", "CostumeSamples", code, fileName)
+        };
+        foreach (string candidate in legacy)
             if (File.Exists(candidate)) return candidate;
-        return null;
+        return CostumePackStore.MaterializeFile(code, fileName);
     }
 }

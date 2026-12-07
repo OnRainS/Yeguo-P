@@ -266,11 +266,12 @@ namespace YeGuo.UI.Prototype
         public static async Task<(bool Success, string Message, string CatalogPath)> EnsureOfficialCostumeAsync(
             int sex, string part, int serial, CancellationToken cancellationToken, IProgress<string> progress = null)
         {
+            await CostumePackStore.WaitForMigrationAsync(cancellationToken);
             ResourcePaths.Ensure();
             string code = CostumeCode(sex, part, serial);
             string folder = Path.Combine(ResourcePaths.CostumeCache, code);
-            string catalog = Path.Combine(folder, "catalog.png");
-            if (HasFile(catalog)) return (true, "本地素材可直接使用。", catalog);
+            string catalog = ResourcePaths.CostumeAssetUri(code, "catalog.png");
+            if (ResourcePaths.AssetExists(catalog)) return (true, "本地素材可直接使用。", catalog);
 
             OfficialResourceSnapshot snapshot;
             try
@@ -290,26 +291,28 @@ namespace YeGuo.UI.Prototype
             await gate.WaitAsync(cancellationToken);
             try
             {
-                if (HasFile(catalog)) return (true, "本地素材可直接使用。", catalog);
+                if (ResourcePaths.AssetExists(catalog)) return (true, "本地素材可直接使用。", catalog);
                 if (!Directory.Exists(folder))
                     await Task.Run(() => ResourcePaths.TryRestoreLegacyCostume(code), cancellationToken);
                 string archive = ResourcePaths.FindCostumeFile(code, "asset.zip");
                 var status = OfficialResourceSnapshot.Inspect(record, folder, archive);
                 if (status == OfficialCacheStatus.PlayerOverride)
                     return (false, "这是玩家覆盖素材，请在资源中心恢复官方版本。", catalog);
-                if (status == OfficialCacheStatus.Complete && HasFile(catalog))
+                if (status == OfficialCacheStatus.Complete && ResourcePaths.AssetExists(catalog))
                     return (true, "已从本地恢复并通过官方版本核验。", catalog);
                 if (status is OfficialCacheStatus.MissingPreview or OfficialCacheStatus.Complete)
                 {
                     var repaired = await ProcessPackageAsync(archive, code, part, folder, record.UseMask, cancellationToken);
-                    if (repaired.Success && HasFile(catalog))
+                    if (repaired.Success && HasFile(Path.Combine(folder, "catalog.png")))
                     {
                         File.WriteAllText(Path.Combine(folder, "source_hash.txt"), record.Hash);
+                        CostumePackStore.PackDirectory(code, folder, removeSource: true);
                         return (true, "已使用本地同版本 ZIP 修复预览。", catalog);
                     }
                 }
                 progress?.Report("官方清单已确认，等待下载队列…");
                 await DownloadAndProcessAsync(record.Url, code, part, folder, record.UseMask, record.Hash, progress, cancellationToken, priority: true);
+                CostumePackStore.PackDirectory(code, folder, removeSource: true);
                 return (true, "官方素材已恢复。", catalog);
             }
             catch (OperationCanceledException) { throw; }
@@ -418,6 +421,7 @@ namespace YeGuo.UI.Prototype
             IProgress<(int Done, int Total, string Status)> counts = null, bool observeOnly = false,
             bool automatic = false, bool fullAudit = true)
         {
+            await CostumePackStore.WaitForMigrationAsync(cancellationToken);
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -791,6 +795,7 @@ namespace YeGuo.UI.Prototype
                             if (repaired.Success && HasFile(Path.Combine(folder, "catalog.png")))
                             {
                                 File.WriteAllText(hashFile, hash);
+                                CostumePackStore.PackDirectory(code, folder, removeSource: true);
                                 Interlocked.Increment(ref repairedCount);
                                 succeeded = true;
                                 return;
@@ -800,6 +805,7 @@ namespace YeGuo.UI.Prototype
                         if (Volatile.Read(ref completed) < 5)
                             progress?.Report("正在下载 " + code + "…");
                         await DownloadAndProcessAsync(url, code, part, folder, item.UseMask, hash, null, token);
+                        CostumePackStore.PackDirectory(code, folder, removeSource: true);
                         if (existingAsset == null) Interlocked.Increment(ref newCount);
                         else Interlocked.Increment(ref updatedCount);
                         downloadedThisItem = true;

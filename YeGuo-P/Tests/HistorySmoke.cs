@@ -263,6 +263,7 @@ if (args.Contains("--import-performance")) { VerifyImportPerformance(); return; 
 if (args.Contains("--free-image-import")) { VerifyFreeImageImport(); return; }
 VerifyFreeImageImport();
 VerifyPortableStartup();
+CostumePackStoreSmoke.Run();
 static void VerifyPortablePaths()
 {
     string project = Path.Combine(PortableData.Projects, "sample.ase");
@@ -939,8 +940,8 @@ try
             Console.WriteLine("PASS: all 20 beginner drawn exercise projects export and cover required H5 regions");
         }
     }
-    var inferred = DiyBatchImport.Infer("漂亮_f_hair123.png");
-    Check(inferred.Part == "hair" && inferred.Sex == 2, "batch name inference from H5 filename");
+    var inferredBatch = DiyBatchImport.Infer("漂亮_f_hair123.png");
+    Check(inferredBatch.Part == "hair" && inferredBatch.Sex == 2, "batch name inference from H5 filename");
     var unrecognized = DiyBatchImport.Infer("random-picture.png");
     Check(unrecognized.Part == null, "unknown files do not get assigned a guessed part");
     string batchDir = Path.Combine(processorRoot, "batch");

@@ -7,6 +7,7 @@
  </PropertyGroup>
  <ItemGroup>
   <Compile Include="HistorySmoke.cs"/>
+  <Compile Include="CostumePackStoreSmoke.cs"/>
   <Compile Include="CatalogPngRoundtripVerification.cs"/>
   <Compile Include="LegacyPicaLayerExporter.cs"/>
   <Compile Include="SnapshotExportSmoke.cs"/>
@@ -18,6 +19,7 @@
   <Compile Include="../Features/ImportExport/StudioPoseImporter.cs" Link="StudioPoseImporter.cs"/>
   <Compile Include="../Features/Studio/LibreSpriteBridge.cs" Link="LibreSpriteBridge.cs"/>
   <Compile Include="../Features/Resources/ResourcePaths.cs" Link="ResourcePaths.cs"/>
+  <Compile Include="../Features/Resources/CostumePackStore.cs" Link="CostumePackStore.cs"/>
   <Compile Include="../Features/Resources/PortableData.cs" Link="PortableData.cs"/>
   <Compile Include="../Features/Resources/UserDataLocation.cs" Link="UserDataLocation.cs"/>
   <Compile Include="../Features/Resources/StoragePreferences.cs" Link="StoragePreferences.cs"/>

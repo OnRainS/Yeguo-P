@@ -137,6 +137,28 @@ internal sealed class OfficialResourceSnapshot
     {
         if (File.Exists(Path.Combine(portableFolder, "player_override.flag"))) return OfficialCacheStatus.PlayerOverride;
         if (!record.Downloadable) return OfficialCacheStatus.NoOnlineResource;
+        if (CostumePackStore.IsPacked(record.Code))
+        {
+            if (!CostumePackStore.ContainsEntry(record.Code, "asset.zip"))
+                return OfficialCacheStatus.MissingArchive;
+            using var stampStream = CostumePackStore.OpenEntry(record.Code, "source_hash.txt");
+            string? packedStamp = null;
+            if (stampStream != null)
+            {
+                using var reader = new StreamReader(stampStream);
+                packedStamp = reader.ReadToEnd().Trim();
+            }
+            bool packedSame = string.Equals(packedStamp, record.Hash, StringComparison.OrdinalIgnoreCase);
+            if (!packedSame)
+            {
+                using var packedArchive = CostumePackStore.OpenEntry(record.Code, "asset.zip");
+                if (packedArchive == null) return OfficialCacheStatus.MissingArchive;
+                packedSame = string.Equals(Convert.ToHexString(MD5.HashData(packedArchive)), record.Hash, StringComparison.OrdinalIgnoreCase);
+            }
+            if (!packedSame) return OfficialCacheStatus.OutdatedArchive;
+            return CostumePackStore.ContainsEntry(record.Code, "catalog.png")
+                ? OfficialCacheStatus.Complete : OfficialCacheStatus.MissingPreview;
+        }
         if (string.IsNullOrEmpty(archive) || !NonEmpty(archive)) return OfficialCacheStatus.MissingArchive;
         string directory = Path.GetDirectoryName(archive)!;
         string stamp = Path.Combine(directory, "source_hash.txt");

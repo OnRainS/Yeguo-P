@@ -150,6 +150,18 @@ internal static class ManagedCache
         {
             try
             {
+                if (CostumePackStore.IsPacked(record.Code))
+                {
+                    string packedDigest;
+                    using (var packedZip = CostumePackStore.OpenEntry(record.Code, "asset.zip"))
+                    {
+                        if (packedZip == null) continue;
+                        packedDigest = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(packedZip));
+                    }
+                    if (packedDigest.Equals(record.Hash, StringComparison.OrdinalIgnoreCase) &&
+                        CostumePackStore.RemoveEntry(record.Code, "asset.zip")) removed++;
+                    continue;
+                }
                 string folder = Path.Combine(cache, record.Code);
                 if (!Directory.Exists(folder) || IsLink(folder) ||
                     File.Exists(Path.Combine(folder, "player_override.flag"))) continue;
