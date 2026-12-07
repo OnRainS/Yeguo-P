@@ -49,6 +49,7 @@ internal static class CatalogThumbnailRenderer
         bool hasDirectionalFrame = File.Exists(frontDirectionFile);
         if (!hasLayers && !hasStaticFrame && !usableCatalog && !hasDirectionalFrame) return null;
         bool eyeAccessory = part.Equals("glas", StringComparison.OrdinalIgnoreCase);
+        var animatedPortrait = Path.Combine(directory, "00.png");
         using var full = new SKBitmap(100, 150, SKColorType.Bgra8888, SKAlphaType.Premul);
         full.Erase(SKColors.Transparent);
         using (var canvas = new SKCanvas(full))
@@ -57,10 +58,18 @@ internal static class CatalogThumbnailRenderer
                 DrawLayer(canvas, File.Exists(backFile) ? backFile : backDirectionFile);
             DrawLayer(canvas, headPath);
             DrawLayer(canvas, facePath);
-            if (hasLayers && !eyeAccessory)
+            if (File.Exists(animatedPortrait))
+            {
+                DrawLayer(canvas, animatedPortrait);
+            }
+            else if (hasLayers && !eyeAccessory)
             {
                 DrawLayer(canvas, bodyFile);
                 DrawLayer(canvas, File.Exists(frontFile) ? frontFile : frontDirectionFile);
+            }
+            else if (eyeAccessory && File.Exists(frontFile))
+            {
+                DrawLayer(canvas, frontFile);
             }
             else if (hasStaticFrame)
             {

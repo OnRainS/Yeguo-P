@@ -679,6 +679,20 @@ var relatedState = new OutfitState { Sex = 1, Slots = new[] { 21, 31, 0, 0, 0, 0
 Check(relatedCatalog[0].Matches(relatedState) == 2, "related outfit match count");
 Check(RelatedOutfitCatalog.Recommend(relatedCatalog, relatedState, false).Count == 1, "related outfit matching recommendations");
 Check(RelatedOutfitCatalog.Recommend(relatedCatalog, relatedState, true).Count == 2, "related outfit show all");
+
+var inferred = RelatedOutfitCatalog.BuildFromCostumes(new[]
+{
+    new RelatedOutfitCatalog.Costume(100, 1, 0, "cset", "星河女装", ""),
+    new RelatedOutfitCatalog.Costume(101, 2, 0, "hair", "星河女发", ""),
+    new RelatedOutfitCatalog.Costume(102, 3, 0, "glas", "星河女瞳", ""),
+    new RelatedOutfitCatalog.Costume(103, 4, 0, "hair", "星河男发", ""),
+    new RelatedOutfitCatalog.Costume(104, 5, 0, "clot", "星河女上衣", ""),
+    new RelatedOutfitCatalog.Costume(200, 6, 1, "clot", "月光男上衣", ""),
+    new RelatedOutfitCatalog.Costume(201, 7, 1, "hair", "月光男发", ""),
+    new RelatedOutfitCatalog.Costume(202, 8, 1, "pant", "月光男裤子", "")
+}, _ => true);
+Check(inferred.Count == 2 && inferred[0].Ids.SequenceEqual(new[] { 100, 101, 102 }) &&
+    inferred[1].Ids.SequenceEqual(new[] { 201, 200, 202 }), "current catalog rebuild uses gender, series and exclusive clothing slots");
 Console.WriteLine("PASS: related outfit catalog and recommendations");
 var processorRoot = Path.Combine(Path.GetTempPath(), "YeGuoProcessorSmoke-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(processorRoot);
@@ -1460,6 +1474,37 @@ using (var motionDocument = System.Text.Json.JsonDocument.Parse(File.ReadAllText
     Check(frameContents.Count >= 2, "real blink frames differ");
 }
 Console.WriteLine("PASS: real dynamic costume frames and timing");
+var slowBlink = MotionFrameSelector.PreviewSteps("blink8", Enumerable.Range(1, 8).ToArray(), null, false);
+Check(slowBlink.Count == 8 && slowBlink.All(x => x.duration == 750), "all eight eye frames play at a slower cadence");
+var blinkDwell = MotionFrameSelector.PreviewSteps("blink4", Enumerable.Range(1, 4).ToArray(), null, false);
+Check(blinkDwell[0].duration == 12500, "blink holds its neutral pose rather than looping rapidly");
+var sparseMotion = MotionFrameSelector.PreviewSteps(null, new[] { 1, 3, 5 }, null, false);
+Check(sparseMotion.Count == 3 && MotionFrameSelector.SelectFrame(sparseMotion, 800) == 5, "motion works even with missing metadata or frame numbers");
+var authoredMotion = MotionFrameSelector.PreviewSteps("authored", new[] { 1, 2 },
+    new[] { new MotionFrameStep { frame = 1, duration = 200 }, new MotionFrameStep { frame = 2, duration = 500 } }, true);
+Check(authoredMotion[0].duration == 200 && authoredMotion[1].duration == 500, "DIY animation durations are not slowed");
+var localMotionRoot = Environment.GetEnvironmentVariable("YEGUO_MOTION_TEST_ROOT");
+if (Directory.Exists(localMotionRoot))
+{
+    foreach (var (code, part, bigFrames, smallFrames) in new[]
+    {
+        ("u_glas163", "glas", 8, 8), ("u_glas164", "glas", 8, 8), ("f_glas119", "glas", 6, 6),
+        ("u_hats1617", "hats", 8, 8), ("u_mask1342", "mask", 4, 4),
+        ("u_cset4740", "cset", 0, 4), ("u_cset3833", "cset", 0, 10), ("u_cset4389", "cset", 4, 4)
+    })
+    {
+        var zip = Path.Combine(localMotionRoot!, code, "asset.zip");
+        if (!File.Exists(zip)) continue;
+        var target = Path.Combine(Path.GetTempPath(), "yg-motion-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Check(CostumePackageProcessor.ProcessOfficialZip(zip, code, part, target).Success, code + " parses");
+            Check(Directory.EnumerateFiles(target, "*.png").Count(x => int.TryParse(Path.GetFileNameWithoutExtension(x), out _)) == bigFrames, code + " large animation count");
+            Check(Directory.EnumerateFiles(target, "small_dir3_*.png").Count() == smallFrames, code + " small animation count");
+        }
+        finally { if (Directory.Exists(target)) Directory.Delete(target, true); }
+    }
+}
 var suitFrameFolder = Path.Combine(assetRoot, "Assets", "Dynamic", "u_cset4388");
 using (var suitMeta = System.Text.Json.JsonDocument.Parse(
     File.ReadAllText(Path.Combine(suitFrameFolder, "meta.json"))))

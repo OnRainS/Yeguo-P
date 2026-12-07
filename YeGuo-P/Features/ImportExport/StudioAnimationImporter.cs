@@ -59,17 +59,26 @@ internal static class StudioAnimationImporter
                     }
                     if (strip.Width > 8192 || strip.Height > 8192 || (long)strip.Width * strip.Height > 16_000_000) throw new InvalidDataException("动画图集尺寸超限。");
                     int cellWidth = strip.Height == 150 ? 100 : strip.Height == 840 ? 700 : 0;
-                    if (cellWidth == 0 || strip.Width % cellWidth != 0) throw new InvalidDataException("动画图集帧尺寸尚未识别，未截取第一帧导入。");
-                    available = strip.Width / cellWidth;
+                    if (cellWidth == 0 || (cellWidth == 700 && strip.Width % cellWidth != 0) ||
+                        ((strip.Width + cellWidth - 1) / cellWidth * cellWidth - strip.Width > 10))
+                        throw new InvalidDataException("动画图集帧尺寸尚未识别，未截取第一帧导入。");
+                    available = (strip.Width + cellWidth - 1) / cellWidth;
                 }
             }
-            if (strip == null && cachedMeta == null && string.IsNullOrWhiteSpace(motion)) return false;
-            if (string.IsNullOrWhiteSpace(motion) || available < 1 || available > 256)
-                throw new InvalidDataException("动态素材缺少有效帧或时长信息，请更新完整资源。");
+            if (strip == null && cachedMeta == null) return false;
+            if (available < 1 || available > 256)
+                throw new InvalidDataException("动态素材缺少有效帧，请更新完整资源。");
+            motion = string.IsNullOrWhiteSpace(motion) ? "local-frames" : motion;
             string? timingFile = Find(Path.Combine("data", "costume_motion_timing.json"));
-            using var timing = JsonDocument.Parse(File.ReadAllText(timingFile ?? throw new InvalidDataException("缺少动画时长表。")));
-            if (!timing.RootElement.TryGetProperty(motion, out var sequence)) throw new InvalidDataException("未找到动画时长：" + motion);
-            var steps = sequence.EnumerateArray().Select(x => (Frame: x.GetProperty("frame").GetInt32(), Duration: x.GetProperty("duration").GetInt32())).ToArray();
+            List<MotionFrameStep>? known = null;
+            if (timingFile != null)
+            {
+                using var timing = JsonDocument.Parse(File.ReadAllText(timingFile));
+                if (timing.RootElement.TryGetProperty(motion, out var sequence))
+                    known = JsonSerializer.Deserialize<List<MotionFrameStep>>(sequence.GetRawText());
+            }
+            var steps = MotionFrameSelector.PreviewSteps(motion, Enumerable.Range(1, available).ToArray(), known, authored: true)
+                .Select(x => (Frame: x.frame, Duration: x.duration)).ToArray();
             if (steps.Length is < 1 or > 256 || steps.Any(x => x.Frame < 1 || x.Frame > available || x.Duration is < 10 or > 65535))
                 throw new InvalidDataException("动画时序引用缺失帧或时长超出范围，未部分导入。");
             var aseFrames = new List<byte[]>(); var originals = new JsonArray();
@@ -152,7 +161,9 @@ internal static class StudioAnimationImporter
         if (strip != null) {
             int width = strip.Height == 150 ? 100 : 700;
             var result = new SKBitmap(width, strip.Height); using var canvas = new SKCanvas(result);
-            canvas.Clear(SKColors.Transparent); canvas.DrawBitmap(strip, new SKRect(frame * width, 0, (frame + 1) * width, strip.Height), new SKRect(0, 0, width, strip.Height));
+            canvas.Clear(SKColors.Transparent);
+            int actualWidth = Math.Min(width, strip.Width - frame * width);
+            canvas.DrawBitmap(strip, new SKRect(frame * width, 0, frame * width + actualWidth, strip.Height), new SKRect(0, 0, actualWidth, strip.Height));
             return result;
         }
         string path = Path.Combine(Path.GetDirectoryName(cachedMeta!)!, frame.ToString("00") + ".png");
@@ -168,6 +179,9 @@ internal static class StudioAnimationImporter
         else if (primary.Width == 160 && primary.Height == 60 && part is "hair" or "hats" or "bear" or "glas" or "mask") {
             canvas.DrawBitmap(primary, new SKRect(40, 0, 80, 60), new SKRect(0, 0, 40, 60));
             canvas.DrawBitmap(primary, new SKRect(120, 0, 160, 60), new SKRect(0, 420, 40, 480));
+        } else if (primary.Height == 60 && primary.Width >= 40 && primary.Width % 40 == 0 &&
+                   part is "hair" or "hats" or "bear" or "glas" or "mask") {
+            canvas.DrawBitmap(primary, new SKRect(0, 0, 40, 60), new SKRect(0, 0, 40, 60));
         } else if (primary.Width != 100 || primary.Height != 150) {
             atlas.Dispose(); throw new InvalidDataException("未识别动态素材的静态方向图集。");
         }

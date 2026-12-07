@@ -7067,7 +7067,7 @@
     },
     {
       "path": "YeGuo-P/Features/Catalog/CatalogThumbnailRenderer.cs",
-      "sha256": "10b12885e0f7e285bf46c9d0c626b91b7bfa8ca13f1bd869a2241ded62a77539"
+      "sha256": "02563fd54ee48c38581cf438aaba7673043c7859e0ed1984f77c3c717a9bb333"
     },
     {
       "path": "YeGuo-P/Features/Catalog/CategoryStrip.cs",
@@ -7083,7 +7083,7 @@
     },
     {
       "path": "YeGuo-P/Features/Catalog/RelatedOutfitCatalog.cs",
-      "sha256": "9c875f04004fc1e7507d7c91503a7b1fa85c740a853df6565b213c5282fe01b9"
+      "sha256": "2ed9798ed4873d1d94a72cb9fe7555893ffb49c3a5afa88086eec2d0c9503d00"
     },
     {
       "path": "YeGuo-P/Features/Guides/BeginnerGuideView.cs",
@@ -7103,7 +7103,7 @@
     },
     {
       "path": "YeGuo-P/Features/ImportExport/CostumePackageProcessor.cs",
-      "sha256": "34e1a494634f8409460ff90db3313421ee63bc1d7e0ddc9fb0043352183a52eb"
+      "sha256": "d2310dc4d59b920d86bf52f45e4c1747088c83fe5df2f4a774db94227189f679"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/H5CostumePackageCodec.cs",
@@ -7119,7 +7119,7 @@
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioAnimationImporter.cs",
-      "sha256": "086adc5c11b852ed13a5ac1771a0a7955d4133064eb129b5f8329f10a33d0e8f"
+      "sha256": "f4a8fc8d323d9cc78b9ea599eabd84d99a92cb504413f92ba5d3182375ad381d"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioAssetImport.cs",
@@ -7199,7 +7199,7 @@
     },
     {
       "path": "YeGuo-P/Features/Resources/ResourceUpdateService.cs",
-      "sha256": "14326ca37db58c3c60f35306331105a5f8a060da5f80f3ec1aaeb390ff0f2259"
+      "sha256": "28261ee32ca937a09109bb504fca87d8bb7052d8777edf3a3d96433e12ec859a"
     },
     {
       "path": "YeGuo-P/Features/Resources/SoftwareUpdateService.cs",
@@ -7271,7 +7271,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/MotionFrameSelector.cs",
-      "sha256": "c2310f14814cc7b97a7f40ef31ceeaa61711c86c8ea286cb6a70143b0bb0542d"
+      "sha256": "565992fa70150f40a6a821b81708d10cca27cd185e193630b8f3765f24182ce0"
     },
     {
       "path": "YeGuo-P/Features/Studio/SidebarIcons.cs",
@@ -7543,7 +7543,7 @@
     },
     {
       "path": "YeGuo-P/MainWindow.axaml.cs",
-      "sha256": "e5d50fb8ba097c7d83e4ac2ff4c2030474ee876e66d17ab8c8efb6752d2da233"
+      "sha256": "c0b25f90d19c3f3d9d57db0301068b4999d097ea1040ab28dd7ef892e1b3cc08"
     },
     {
       "path": "YeGuo-P/Program.cs",
@@ -7587,7 +7587,7 @@
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.cs",
-      "sha256": "da4206894e4e2aa584e613d85c2a60b7a18018612f1ebc2826bd2a1981b609b7"
+      "sha256": "cd7753b9bed3fdfa82f889ffb7cb59ea325e50126e09fe2713a71b8ffb5961c5"
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.csproj",

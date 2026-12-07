@@ -86,43 +86,85 @@ internal static class CostumePackageProcessor
                         combined = ApplyAlpha(source, alpha);
                         outputSource = combined;
                     }
+                    foreach (var oldSmallFrame in Directory.EnumerateFiles(outputFolder, "small_dir*_*.png"))
+                        File.Delete(oldSmallFrame);
                     ProcessImageOutputs(outputSource, part, outputFolder, useMask);
-                    // The native 160x60 sprite contains four *directional* frames, not full-size
-                    // static preview frames. H5 eye accessories can also provide a distinct
-                    // 400x150 animation atlas with four correctly positioned 100x150 poses.
-                    // Use that native full-size art for the main preview and catalog instead
-                    // of scaling the 40x60 sprite (which puts the eyes below the face).
-                    if (part == "glas" && outputSource.Width == 160 && outputSource.Height == 60)
+                    // Standard suit atlases can contain a body animation even
+                    // without a separate large portrait animation symbol.
+                    if (part == "cset" && outputSource.Width >= 600 && outputSource.Height >= 780)
                     {
-                        var animated = symbols.OfType<JObject>().FirstOrDefault(item =>
-                            string.Equals((string?)item["className"],
-                                (sourceSymbolCode ?? code) + "_Animate", StringComparison.OrdinalIgnoreCase)
-                            && item["path"] != null);
-                        if (animated != null)
+                        int frontCount = CountBodyMotionCells(outputSource, 60);
+                        if (frontCount > 1)
                         {
-                            var animEntry = archive.GetEntry((string)animated["path"]!);
-                            if (animEntry != null)
+                            SaveSmallMotion(outputSource, outputFolder, 60, frontCount, "body", 3, 5);
+                            int backCount = CountBodyMotionCells(outputSource, 480);
+                            if (backCount > 1)
+                                SaveSmallMotion(outputSource, outputFolder, 480, backCount, "body", 7, 1);
+                        }
+                    }
+                    // A separate animation symbol is authoritative, regardless of the
+                    // primary atlas dimensions or costume category.
+                    string symbolCode = sourceSymbolCode ?? code;
+                    var animated = symbols.OfType<JObject>().FirstOrDefault(item =>
+                        string.Equals((string?)item["className"], symbolCode + "_Animate", StringComparison.OrdinalIgnoreCase)
+                        && item["path"] != null);
+                    if (animated != null && archive.GetEntry((string)animated["path"]!) is { } animEntry)
+                    {
+                        using var animSource = LoadBitmap(animEntry);
+                        using var animAlpha = animated["alpha"] is JValue alphaValue &&
+                            archive.GetEntry(alphaValue.ToString()) is { } animAlphaEntry ? LoadBitmap(animAlphaEntry) : null;
+                        using var animCombined = animAlpha != null ? ApplyAlpha(animSource, animAlpha) : null;
+                        var strip = animCombined ?? animSource;
+                        // A few old 6-frame strips are trimmed by a few pixels at
+                        // the right edge. Pad only the incomplete last cell.
+                        int count = (strip.Width + 99) / 100;
+                        if (strip.Height == 150 && count >= 2 && count <= 80 && count * 100 - strip.Width <= 10)
+                        {
+                            // Remove only generated frame files, never source ZIP or DIY data.
+                            foreach (var file in Directory.EnumerateFiles(outputFolder, "*.png"))
                             {
-                                using var animSource = LoadBitmap(animEntry);
-                                if (animSource.Width >= 100 && animSource.Height == 150 &&
-                                    animSource.Width % 100 == 0)
+                                string name = Path.GetFileNameWithoutExtension(file);
+                                if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^(?:\d{2,3}|head_front_eye_\d+)$"))
+                                    File.Delete(file);
+                            }
+                            for (int i = 0; i < count; i++)
+                            {
+                                using var frame = new SKBitmap(100, 150, SKColorType.Bgra8888, SKAlphaType.Premul);
+                                frame.Erase(SKColors.Transparent);
+                                using (var canvas = new SKCanvas(frame))
                                 {
-                                    int eyeFrameCount = Math.Min(4, animSource.Width / 100);
-                                    for (int eyeFrame = 0; eyeFrame < eyeFrameCount; eyeFrame++)
-                                    {
-                                        using var frameImage = Crop(animSource, eyeFrame * 100, 0, 100, 150);
-                                        SavePng(frameImage, Path.Combine(outputFolder,
-                                            $"head_front_eye_{eyeFrame}.png"));
-                                    }
-                                    using var firstFrame = Crop(animSource, 0, 0, 100, 150);
-                                    SavePng(firstFrame, Path.Combine(outputFolder, "catalog.png"));
-                                    SavePng(firstFrame, Path.Combine(outputFolder, "head_front.png"));
-                                    // Back-facing character should not show front-facing eyes.
-                                    using var emptyBack = new SKBitmap(100, 150,
-                                        SKColorType.Bgra8888, SKAlphaType.Premul);
-                                    emptyBack.Erase(SKColors.Transparent);
-                                    SavePng(emptyBack, Path.Combine(outputFolder, "head_back.png"));
+                                    int width = Math.Min(100, strip.Width - i * 100);
+                                    canvas.DrawBitmap(strip, new SKRect(i * 100, 0, i * 100 + width, 150),
+                                        new SKRect(0, 0, width, 150));
                                 }
+                                SavePng(frame, Path.Combine(outputFolder, i.ToString("00") + ".png"));
+                                if (part == "glas") SavePng(frame, Path.Combine(outputFolder, $"head_front_eye_{i}.png"));
+                                if (i != 0) continue;
+                                SavePng(frame, Path.Combine(outputFolder, "catalog.png"));
+                                SavePng(frame, Path.Combine(outputFolder, HeadParts.Contains(part) ? "head_front.png" : "body.png"));
+                            }
+                            // Compact primary strips for animations contain small
+                            // animation cells rather than four different directions.
+                            if (HeadParts.Contains(part) && outputSource.Height == 60 && outputSource.Width >= 40)
+                            {
+                                SaveSmallMotion(outputSource, outputFolder, 0, Math.Min(count, outputSource.Width / 40), "head", 3, 5);
+                                using var front = Crop(outputSource, 0, 0, 40, 60);
+                                using var left = FlipHorizontal(front);
+                                SavePng(front, Path.Combine(outputFolder, "dir3_head.png"));
+                                SavePng(left, Path.Combine(outputFolder, "dir5_head.png"));
+                                using var empty = new SKBitmap(40, 60, SKColorType.Bgra8888, SKAlphaType.Premul);
+                                empty.Erase(SKColors.Transparent);
+                                var back = symbols.OfType<JObject>().FirstOrDefault(item =>
+                                    string.Equals((string?)item["className"], symbolCode + "_back", StringComparison.OrdinalIgnoreCase) && item["path"] != null);
+                                using var backStrip = back != null && archive.GetEntry((string)back["path"]!) is { } backEntry ? LoadBitmap(backEntry) : null;
+                                if (backStrip is { Width: >= 80, Height: 60 })
+                                    SaveSmallMotion(backStrip, outputFolder, 0, Math.Min(count, backStrip.Width / 40), "head", 7, 1);
+                                using var backCell = backStrip is { Width: >= 40, Height: 60 } ? Crop(backStrip, 0, 0, 40, 60) : empty.Copy();
+                                using var mirror = FlipHorizontal(backCell);
+                                using var backFull = ScaleToSizeNearest(backCell, 100, 150);
+                                SavePng(backCell, Path.Combine(outputFolder, "dir7_head.png"));
+                                SavePng(mirror, Path.Combine(outputFolder, "dir1_head.png"));
+                                SavePng(backFull, Path.Combine(outputFolder, "head_back.png"));
                             }
                         }
                     }
@@ -132,12 +174,59 @@ internal static class CostumePackageProcessor
             string savedZip = Path.Combine(outputFolder, "asset.zip");
             if (!string.Equals(Path.GetFullPath(zipPath), Path.GetFullPath(savedZip), StringComparison.OrdinalIgnoreCase))
                 File.Copy(zipPath, savedZip, true);
-            File.WriteAllText(Path.Combine(outputFolder, "preview_schema.txt"), "2");
+            File.WriteAllText(Path.Combine(outputFolder, "preview_schema.txt"), "3");
             File.WriteAllText(Path.Combine(outputFolder, "done.json"),
-                System.Text.Json.JsonSerializer.Serialize(new { processor = "avalonia-skia-v1", code }));
+                System.Text.Json.JsonSerializer.Serialize(new { processor = "avalonia-skia-v3", code }));
             return new PackageProcessResult { Success = true, Code = code, Part = part, OutputFolder = outputFolder, Message = "已解析 " + code };
         }
         catch (Exception ex) { return Fail(code, part, outputFolder, ex.Message); }
+    }
+
+    private static int CountBodyMotionCells(SKBitmap atlas, int y)
+    {
+        int first = 0, count = 0;
+        for (int index = 0; index < 15; index++)
+        {
+            int visible = 0;
+            for (int row = y; row < y + 60; row++)
+                for (int column = index * 40; column < index * 40 + 40; column++)
+                    if (atlas.GetPixel(column, row).Alpha > 16) visible++;
+            if (index == 0) first = visible;
+            // Reject tiny spillover at the right of a normal pose.
+            if (visible < Math.Max(10, first / 10)) break;
+            count++;
+        }
+        return count;
+    }
+
+    private static void SaveSmallMotion(SKBitmap strip, string folder, int y, int count, string layer, int direction, int mirrorDirection)
+    {
+        if (count < 2) return;
+        for (int i = 0; i < count; i++)
+        {
+            using var frame = Crop(strip, i * 40, y, 40, 60);
+            using var mirror = FlipHorizontal(frame);
+            SavePng(frame, Path.Combine(folder, $"small_dir{direction}_{layer}_{i:00}.png"));
+            SavePng(mirror, Path.Combine(folder, $"small_dir{mirrorDirection}_{layer}_{i:00}.png"));
+        }
+    }
+
+    internal static bool NeedsAnimationPreviewRepair(string zipPath, string folder, string code, string? motionName = null)
+    {
+        if (File.Exists(Path.Combine(folder, "player_override.flag"))) return false;
+        string schema = Path.Combine(folder, "preview_schema.txt");
+        if (!File.Exists(schema) || !File.Exists(Path.Combine(folder, "catalog.png"))) return true;
+        if (File.ReadAllText(schema).Trim() == "3") return false;
+        if (code.Contains("_cset", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(motionName))
+            return true;
+        using var zip = ZipFile.OpenRead(zipPath);
+        var entry = zip.GetEntry("data.json");
+        if (entry == null || entry.Length > 4 * 1024 * 1024) return false;
+        using var reader = new StreamReader(entry.Open());
+        var symbols = JObject.Parse(reader.ReadToEnd())["symbols"] as JArray;
+        return symbols?.OfType<JObject>().Any(s =>
+            string.Equals((string?)s["className"], code + "_Animate", StringComparison.OrdinalIgnoreCase)
+            && s["path"] != null) == true;
     }
 
     private static void ProcessImageOutputs(SKBitmap source, string part, string folder, bool useMask)

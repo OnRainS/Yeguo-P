@@ -49,6 +49,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _animationTimer = new();
     private readonly DispatcherTimer _statusTimer = new();
     private long _animationClockMs;
+    private readonly Dictionary<string, (Dictionary<int, string> Files, IReadOnlyList<MotionFrameStep> Steps)> _dynamicFrameCache = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastDynamicFrameSignature;
     private sealed class CostumeMeta { public bool coverHead { get; set; } public bool displaytemplate { get; set; } public bool useMask { get; set; } public string? motionName { get; set; } }
     private Garment? _lastSelected;
@@ -156,11 +157,7 @@ public partial class MainWindow : Window
         _animationTimer.Tick += (_, _) =>
         {
             _animationClockMs += 100;
-            if (_showSmallDirection) return;
             var signature = GetDynamicFrameSignature();
-            string? eyeAnimation = FindCostumeFile(7, "head_front_eye_0.png");
-            if (eyeAnimation != null)
-                signature += "|eye:" + (_animationClockMs / 250 % 4).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (signature.Length > 0 && !string.Equals(signature, _lastDynamicFrameSignature, StringComparison.Ordinal))
             {
                 SetActorImageSource(RenderMainPreview());
@@ -385,11 +382,9 @@ public partial class MainWindow : Window
     private void LoadRelatedOutfits()
     {
         _relatedOutfits.Clear();
-        _relatedOutfits.AddRange(RelatedOutfitCatalog.Load(new[]
-        {
-            Path.Combine(Original, "data", "related_outfits.json"),
-            Path.Combine(AppContext.BaseDirectory, "data", "related_outfits.json")
-        }));
+        _relatedOutfits.AddRange(RelatedOutfitCatalog.BuildFromCostumes(
+            _all.Where(g => !_diyGarmentIds.Contains(g.Id))
+                .Select(g => new RelatedOutfitCatalog.Costume(g.Id, g.Serial, g.Sex, g.Part, g.Name, g.Path))));
     }
     private static string? FindDynamicAsset(string code, string fileName)
     {
@@ -435,6 +430,7 @@ public partial class MainWindow : Window
     private void ClearRenderBitmapCache()
     {
         _bakedWardrobePreviews.Clear();
+        _dynamicFrameCache.Clear();
         foreach (var bitmap in _renderBitmapCache.Values) bitmap.Dispose();
         _renderBitmapCache.Clear();
     }
@@ -466,25 +462,43 @@ public partial class MainWindow : Window
         ActorImage.Source = null;
         displayed?.Dispose();
     }
-    private string? FindDynamicFrame(int slot)
+    private string? FindDynamicFrame(int slot, string? smallLayer = null)
     {
         if (slot < 0 || slot >= WearParts.Length || RenderState.Slots[slot] <= 0) return null;
         string part = WearParts[slot];
-        CostumeMeta? meta = Meta(part);
-        if (meta == null || string.IsNullOrWhiteSpace(meta.motionName) ||
-            !_motionTiming.TryGetValue(meta.motionName, out var steps) || steps.Count == 0)
-            return null;
-
-        int serial = RenderState.Slots[slot];
-        int frame = MotionFrameSelector.SelectFrame(steps, _animationClockMs);
-        string fileName = MotionFrameSelector.GetFrameFileName(frame);
-        foreach (string prefix in CostumePrefixes(slot))
+        if (HasStudioDraft && part == _studioPart) return null;
+        var meta = Meta(part);
+        if (!RenderEquipped.TryGetValue(part, out var item)) return null;
+        // Resolve exactly the equipped item's directory. Do not borrow a
+        // different-sex item sharing the same serial number.
+        string folder = Path.GetDirectoryName(item.Path)!;
+        string key = smallLayer == null ? folder : folder + "|" + _previewDirection + "|" + smallLayer;
+        if (!_dynamicFrameCache.TryGetValue(key, out var animation))
         {
-            string code = prefix + "_" + part + serial.ToString("000");
-            string? framePath = FindDynamicAsset(code, fileName);
-            if (framePath != null) return framePath;
+            var files = new Dictionary<int, string>();
+            if (Directory.Exists(folder))
+            {
+                string prefix = smallLayer == null ? "" : $"small_dir{_previewDirection}_{smallLayer}_";
+                foreach (var path in Directory.EnumerateFiles(folder, prefix + "*.png"))
+                {
+                    string name = Path.GetFileNameWithoutExtension(path);
+                    if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name[prefix.Length..];
+                    if (name.Length is >= 2 and <= 3 && int.TryParse(name, out int index) && index >= 0)
+                        files[index + 1] = path;
+                }
+                if (smallLayer == null && files.Count == 0)
+                    foreach (var path in Directory.EnumerateFiles(folder, "head_front_eye_*.png"))
+                        if (int.TryParse(Path.GetFileNameWithoutExtension(path)[15..], out int index) && index >= 0)
+                            files[index + 1] = path;
+            }
+            _motionTiming.TryGetValue(meta?.motionName ?? "", out var known);
+            animation = (files, MotionFrameSelector.PreviewSteps(meta?.motionName,
+                files.Keys.OrderBy(i => i).ToArray(), known, _diyGarmentIds.Contains(item.Id)));
+            _dynamicFrameCache[key] = animation;
         }
-        return null;
+        if (animation.Files.Count <= 1) return null;
+        int frame = MotionFrameSelector.SelectFrame(animation.Steps, _animationClockMs);
+        return animation.Files.TryGetValue(frame, out var pathForFrame) ? pathForFrame : null;
     }
 
     private string GetDynamicFrameSignature()
@@ -493,7 +507,9 @@ public partial class MainWindow : Window
         for (int slot = 0; slot < WearParts.Length; slot++)
         {
             if (RenderState.Slots[slot] <= 0) continue;
-            var framePath = FindDynamicFrame(slot);
+            var framePath = _showSmallDirection
+                ? FindDynamicFrame(slot, slot == 0 ? "body" : "head")
+                : FindDynamicFrame(slot);
             if (framePath != null) frames.Add(slot.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + framePath);
         }
         return string.Join("|", frames);
@@ -946,30 +962,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private string? ResolveAnimatedEyeFrame()
-    {
-        const int slot = 7;
-        string? firstFrame = FindCostumeFile(slot, "head_front_eye_0.png");
-        if (firstFrame == null) return null;
-
-        string? motion = Meta("glas")?.motionName;
-        if (!string.IsNullOrWhiteSpace(motion) &&
-            _motionTiming.TryGetValue(motion, out var steps) && steps.Count > 0)
-        {
-            int frameIndex = MotionFrameSelector.SelectFrame(steps, _animationClockMs) - 1;
-            string? selected = FindCostumeFile(slot, "head_front_eye_" +
-                frameIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".png");
-            // Timing can reference a missing frame in a malformed third-party package.
-            // Fall back to the first valid frame instead of breaking the preview.
-            return selected ?? firstFrame;
-        }
-
-        // Compatibility for older local packages without a motionName entry.
-        int legacyIndex = (int)(_animationClockMs / 250 % 4);
-        return FindCostumeFile(slot, "head_front_eye_" +
-            legacyIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".png") ?? firstFrame;
-    }
-
     // Large 100x150 front sprite pipeline adapted from the verified WPF renderer.
     private Bitmap? RenderMainPreview()
     {
@@ -1035,7 +1027,7 @@ public partial class MainWindow : Window
             Draw(Costume("coat", "body"));
         }
         Draw(Costume("bear", "head_front"));
-        Draw(ResolveAnimatedEyeFrame() ?? Costume("glas", "head_front"));
+        Draw(Costume("glas", "head_front"));
         if (suit) Draw(Costume("cset", "body"));
         if (!suitHead) Draw(Costume("hair", "head_front"));
         Draw(Costume("mask", "head_front"));
@@ -1084,7 +1076,13 @@ public partial class MainWindow : Window
         string? Costume(string part, string layer)
         {
             int slot = Array.IndexOf(WearParts, part);
-            return slot < 0 ? null : FindCostumeFile(slot, "dir" + direction + "_" + layer + ".png");
+            if (slot < 0) return null;
+            if ((slot == 0 && layer == "body") || (slot != 0 && layer == "head"))
+            {
+                var dynamicLayer = FindDynamicFrame(slot, layer);
+                if (dynamicLayer != null) return dynamicLayer;
+            }
+            return FindCostumeFile(slot, "dir" + direction + "_" + layer + ".png");
         }
 
         bool suit = state.Slots[0] > 0;
@@ -1907,9 +1905,11 @@ public partial class MainWindow : Window
         _diyRenderMetadata.Clear();
         LoadGarments();
         LoadDiyGarments();
+        if (_relatedOutfitsLoaded) LoadRelatedOutfits();
         _meta.Clear();
         LoadRenderMetadata();
         _motionTiming.Clear();
+        _dynamicFrameCache.Clear();
         LoadMotionTiming();
         DrawCategories();
         Render();
@@ -1920,6 +1920,18 @@ public partial class MainWindow : Window
     {
         if (_startupResourceCheckStarted) return;
         _startupResourceCheckStarted = true;
+        if (_catalogClosed) return;
+        // Local preview repair is independent of server version checks and
+        // runs only after the main catalog has opened.
+        try
+        {
+            int repaired = await ResourceUpdateService.RepairCachedAnimationPreviewsAsync(
+                ResourceUpdateService.LastSnapshot, new Progress<string>(text => { if (!_catalogClosed) ShowStatus(text); }),
+                CancellationToken.None);
+            if (_catalogClosed) return;
+            if (repaired > 0) ReloadResourcesAfterChange();
+        }
+        catch (Exception ex) { CrashLog.Write("Animation preview migration", ex); }
         if (_catalogClosed) return;
         var settings = ResourceSettings.Load();
         bool hadSnapshot = ResourceUpdateService.VerifiedSnapshot != null;
@@ -1938,7 +1950,7 @@ public partial class MainWindow : Window
             var result = await ResourceUpdateService.CheckAndUpdateAsync(
                 settings.DownloadNewResourcesAutomatically, progress, CancellationToken.None, automatic: true);
             try { File.Delete(ResourcePaths.LastResourceErrorFile); } catch { }
-            if (!_catalogClosed && (result.CatalogChanged || !hadSnapshot)) ReloadResourcesAfterChange();
+            if (!_catalogClosed && (result.CatalogChanged || result.RepairedPreviews > 0 || !hadSnapshot)) ReloadResourcesAfterChange();
             if (!_catalogClosed) ShowStatus(result.Message);
             StartupProgress.Mark(result.CatalogChanged ? "automatic resource audit completed" : "automatic resource version unchanged");
         }

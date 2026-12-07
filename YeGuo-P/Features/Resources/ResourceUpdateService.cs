@@ -656,18 +656,7 @@ namespace YeGuo.UI.Prototype
                     return result;
                 }
 
-                string previewMigrationMarker = UserResourceDataFile("official_preview_migration_v2.ok");
-                if (!File.Exists(previewMigrationMarker))
-                {
-                    bool migrationComplete = true;
-                    if (Directory.EnumerateFileSystemEntries(ResourcePaths.CostumeCache).Any())
-                        result.RepairedPreviews = RepairIncrementalPreviews(
-                            snapshot.Records, progress, cancellationToken, out migrationComplete);
-                    if (migrationComplete)
-                        File.WriteAllText(previewMigrationMarker, DateTime.UtcNow.ToString("O"));
-                    else
-                        progress?.Report("部分旧预览迁移未完成，将在下次完整审计时继续。");
-                }
+                result.RepairedPreviews = await RepairCachedAnimationPreviewsAsync(snapshot, progress, cancellationToken);
 
                 if (!downloadResources)
                 {
@@ -1051,6 +1040,27 @@ namespace YeGuo.UI.Prototype
             catch { return false; }
         }
 
+        private static readonly SemaphoreSlim PreviewMigrationGate = new(1);
+        internal static async Task<int> RepairCachedAnimationPreviewsAsync(OfficialResourceSnapshot snapshot,
+            IProgress<string> progress, CancellationToken token)
+        {
+            if (snapshot == null) return 0;
+            string marker = UserResourceDataFile("official_preview_migration_v3.ok");
+            if (File.Exists(marker)) return 0;
+            await PreviewMigrationGate.WaitAsync(token);
+            try
+            {
+                if (File.Exists(marker)) return 0;
+                return await Task.Run(() =>
+                {
+                    int repaired = RepairIncrementalPreviews(snapshot.Records, progress, token, out bool complete);
+                    if (complete) File.WriteAllText(marker, DateTime.UtcNow.ToString("O"));
+                    return repaired;
+                }, token);
+            }
+            finally { PreviewMigrationGate.Release(); }
+        }
+
         // One-time migration for previously downloaded official resources produced by
         // the v1 processor. Only touch writable incremental cache: never rewrite the
         // 14k archival/development assets or a player's explicit override.
@@ -1061,6 +1071,9 @@ namespace YeGuo.UI.Prototype
             ResourcePaths.Ensure();
             int repaired = 0;
             complete = true;
+            JObject renderMetadata = null;
+            try { renderMetadata = JObject.Parse(File.ReadAllText(UserResourceDataFile("costume_render_meta.json"))); }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
             foreach (var record in records)
             {
                 token.ThrowIfCancellationRequested();
@@ -1071,10 +1084,16 @@ namespace YeGuo.UI.Prototype
                 gate.Wait(token);
                 try
                 {
-                    if (File.Exists(Path.Combine(folder, "player_override.flag")) ||
-                        (File.Exists(Path.Combine(folder, "preview_schema.txt")) && HasFile(Path.Combine(folder, "catalog.png")))) continue;
+                    if (File.Exists(Path.Combine(folder, "player_override.flag"))) continue;
                     string zip = Path.Combine(folder, "asset.zip");
                     if (!File.Exists(zip)) continue;
+                    try { if (!CostumePackageProcessor.NeedsAnimationPreviewRepair(zip, folder, code, (string)renderMetadata?[code]?["motionName"])) continue; }
+                    catch (Exception ex) when (ex is IOException or Newtonsoft.Json.JsonException or UnauthorizedAccessException)
+                    {
+                        complete = false;
+                        progress?.Report("预览检查失败：" + code + " " + ex.Message);
+                        continue;
+                    }
                     var processed = CostumePackageProcessor.ProcessOfficialZip(
                         zip, code, record.Part, folder, record.UseMask);
                     if (processed.Success && HasFile(Path.Combine(folder, "catalog.png")))
