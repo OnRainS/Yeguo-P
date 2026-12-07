@@ -133,14 +133,28 @@ internal sealed class OfficialResourceSnapshot
         return new OfficialResourceSnapshot(manifestName, result, verifiedUtc ?? DateTime.UtcNow);
     }
 
-    public static OfficialCacheStatus Inspect(OfficialCostumeRecord record, string portableFolder, string? archive)
+    internal const string PrunedArchiveMarker = "official_archive_pruned.flag";
+
+    public static OfficialCacheStatus Inspect(OfficialCostumeRecord record, string portableFolder, string? archive, bool requireArchive = false)
     {
         if (File.Exists(Path.Combine(portableFolder, "player_override.flag"))) return OfficialCacheStatus.PlayerOverride;
         if (!record.Downloadable) return OfficialCacheStatus.NoOnlineResource;
         if (CostumePackStore.IsPacked(record.Code))
         {
             if (!CostumePackStore.ContainsEntry(record.Code, "asset.zip"))
+            {
+                if (!requireArchive && CostumePackStore.ContainsEntry(record.Code, "catalog.png"))
+                {
+                    using var marker = CostumePackStore.OpenEntry(record.Code, PrunedArchiveMarker);
+                    if (marker != null)
+                    {
+                        using var reader = new StreamReader(marker);
+                        return string.Equals(reader.ReadToEnd().Trim(), record.Hash, StringComparison.OrdinalIgnoreCase)
+                            ? OfficialCacheStatus.Complete : OfficialCacheStatus.OutdatedArchive;
+                    }
+                }
                 return OfficialCacheStatus.MissingArchive;
+            }
             using var stampStream = CostumePackStore.OpenEntry(record.Code, "source_hash.txt");
             string? packedStamp = null;
             if (stampStream != null)
@@ -159,7 +173,14 @@ internal sealed class OfficialResourceSnapshot
             return CostumePackStore.ContainsEntry(record.Code, "catalog.png")
                 ? OfficialCacheStatus.Complete : OfficialCacheStatus.MissingPreview;
         }
-        if (string.IsNullOrEmpty(archive) || !NonEmpty(archive)) return OfficialCacheStatus.MissingArchive;
+        if (string.IsNullOrEmpty(archive) || !NonEmpty(archive))
+        {
+            string marker = Path.Combine(portableFolder, PrunedArchiveMarker);
+            if (!requireArchive && NonEmpty(Path.Combine(portableFolder, "catalog.png")) && NonEmpty(marker))
+                return string.Equals(File.ReadAllText(marker).Trim(), record.Hash, StringComparison.OrdinalIgnoreCase)
+                    ? OfficialCacheStatus.Complete : OfficialCacheStatus.OutdatedArchive;
+            return OfficialCacheStatus.MissingArchive;
+        }
         string directory = Path.GetDirectoryName(archive)!;
         string stamp = Path.Combine(directory, "source_hash.txt");
         bool same = File.Exists(stamp) && string.Equals(File.ReadAllText(stamp).Trim(), record.Hash, StringComparison.OrdinalIgnoreCase);

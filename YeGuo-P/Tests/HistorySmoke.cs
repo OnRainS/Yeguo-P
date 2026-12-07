@@ -29,6 +29,7 @@ static void VerifyBridgeTransientRead()
     }
     finally { Directory.Delete(temp, true); }
 }
+if (args.Contains("--costume-pack")) { CostumePackStoreSmoke.Run(); return; }
 if (args.Contains("--bridge-transient-read")) { VerifyBridgeTransientRead(); return; }
 if (args.Contains("--partial-diy")) { VerifyPartialDiy(); return; }
 // Startup migration fixtures are isolated from the user's real resource directories.
@@ -398,6 +399,12 @@ static void VerifyOfficialManifest()
         File.WriteAllBytes(archive, contents);
         Check(ManagedCache.ClearOfficialZipArchives(cache, snapshot) == 1 && !File.Exists(archive) &&
             File.Exists(Path.Combine(official, "catalog.png")), "only verified official ZIP removed; preview preserved");
+        Check(OfficialResourceSnapshot.Inspect(record!, official, archive) == OfficialCacheStatus.Complete,
+            "deliberately pruned archive remains valid for ordinary audit");
+        Check(OfficialResourceSnapshot.Inspect(record!, official, archive, requireArchive: true) == OfficialCacheStatus.MissingArchive,
+            "full import needs original archive");
+        Check(OfficialResourceSnapshot.Inspect(record! with { Hash = new string('0', 32) }, official, archive) == OfficialCacheStatus.OutdatedArchive,
+            "pruned preview invalidated by newer official hash");
         string cachedPath = Path.Combine(fixture, "snapshot.json"), statePath = Path.Combine(fixture, "state.json"),
             errorPath = Path.Combine(fixture, "error.txt");
         var now = snapshot.VerifiedUtc;

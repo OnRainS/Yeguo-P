@@ -174,10 +174,14 @@ def install_prepared():
     stage, archive = ready/name, ready/(name+".zip")
     final, finalzip = RELEASE/name, RELEASE/(name+".zip")
     ensure_closed()
-    if not (stage.is_dir() and archive.is_file() and final.is_dir() and finalzip.is_file()):
-        raise RuntimeError("Expected existing and prepared release directory/ZIP pairs")
+    if not (stage.is_dir() and archive.is_file()):
+        raise RuntimeError("Expected prepared release directory/ZIP pair")
+    fresh = not final.exists() and not finalzip.exists()
+    if not fresh and not (final.is_dir() and finalzip.is_file()):
+        raise RuntimeError("Incomplete existing release directory/ZIP pair; refusing replacement")
     verify_layout(stage)
-    verify_layout(final, installed=True)
+    if not fresh:
+        verify_layout(final, installed=True)
     with zipfile.ZipFile(archive) as z:
         actual = {n for n in z.namelist() if not n.endswith("/")}
         expected = {name+"/"+p.relative_to(stage).as_posix() for p in files(stage)}
@@ -187,6 +191,19 @@ def install_prepared():
             if sha(z.read(name+"/"+p.relative_to(stage).as_posix())) != digest(p):
                 raise RuntimeError("Prepared archive hash mismatch")
     ensure_closed()
+    if fresh:
+        # A user may have deliberately removed the previous installation.
+        # The prepared payload has already passed layout and ZIP hash checks.
+        stage.rename(final)
+        try:
+            archive.rename(finalzip)
+        except BaseException:
+            final.rename(stage)
+            raise
+        ready.rmdir()
+        print("Installed single-file release (fresh installation)", flush=True)
+        print("INSTALL_COMPLETE", flush=True)
+        return
     backup = Path(tempfile.mkdtemp(prefix="release-rollback-", dir=BUILD))
     old, oldzip = backup/name, backup/(name+".zip")
     carried = []

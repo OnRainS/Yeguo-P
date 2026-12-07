@@ -150,19 +150,13 @@ internal static class ManagedCache
         {
             try
             {
+                string folder = Path.Combine(cache, record.Code);
+                if (Directory.Exists(folder) && (IsLink(folder) || File.Exists(Path.Combine(folder, "player_override.flag")))) continue;
                 if (CostumePackStore.IsPacked(record.Code))
                 {
-                    string packedDigest;
-                    using (var packedZip = CostumePackStore.OpenEntry(record.Code, "asset.zip"))
-                    {
-                        if (packedZip == null) continue;
-                        packedDigest = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(packedZip));
-                    }
-                    if (packedDigest.Equals(record.Hash, StringComparison.OrdinalIgnoreCase) &&
-                        CostumePackStore.RemoveEntry(record.Code, "asset.zip")) removed++;
+                    if (CostumePackStore.RemoveEntry(record.Code, "asset.zip", record.Hash)) removed++;
                     continue;
                 }
-                string folder = Path.Combine(cache, record.Code);
                 if (!Directory.Exists(folder) || IsLink(folder) ||
                     File.Exists(Path.Combine(folder, "player_override.flag"))) continue;
                 string zip = Path.Combine(folder, "asset.zip");
@@ -171,10 +165,13 @@ internal static class ManagedCache
                 using (var stream = File.OpenRead(zip))
                     digest = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(stream));
                 if (!digest.Equals(record.Hash, StringComparison.OrdinalIgnoreCase)) continue;
+                string preview = Path.Combine(folder, "catalog.png");
+                string marker = Path.Combine(folder, OfficialResourceSnapshot.PrunedArchiveMarker);
+                if (!File.Exists(preview) || IsLink(preview) || new FileInfo(preview).Length == 0 ||
+                    (File.Exists(marker) && IsLink(marker))) continue;
+                AtomicTextFile.Write(marker, record.Hash);
                 File.Delete(zip);
                 removed++;
-                string stamp = Path.Combine(folder, "source_hash.txt");
-                if (File.Exists(stamp) && !IsLink(stamp)) File.Delete(stamp);
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

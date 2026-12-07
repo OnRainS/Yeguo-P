@@ -58,9 +58,13 @@ internal sealed class AdaptiveDownloadLimiter
     private int consecutiveSuccess;
     private int consecutiveFailures;
     private bool recoveringFromCongestion;
-    internal const int MinRequestIntervalMs = 25;
-    internal static int PacingIntervalMs(int concurrency) => Math.Max(MinRequestIntervalMs, (600 + concurrency - 1) / concurrency);
+    internal const int MinRequestIntervalMs = 8;
+    internal static int PacingIntervalMs(int concurrency) => Math.Max(MinRequestIntervalMs, (192 + concurrency - 1) / concurrency);
     internal int CurrentTarget { get { lock (sync) return target; } }
+    internal (int Active, int Target, double CooldownSeconds) State
+    {
+        get { lock (sync) return (active, target, Math.Max(0, (blockedUntilUtc - DateTime.UtcNow).TotalSeconds)); }
+    }
     private int priorityWaiters;
     private DateTime blockedUntilUtc;
     // Stagger the initial request across clients and pace every subsequent

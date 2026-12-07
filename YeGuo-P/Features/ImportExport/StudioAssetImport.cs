@@ -19,6 +19,15 @@ public partial class MainWindow
         if (!ResourcePaths.AssetExists(item.Path) && !await EnsureOfficialGarmentReadyAsync(item))
             return;
 
+        string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + item.Part + item.Serial.ToString("000");
+        if (!_diyGarmentIds.Contains(item.Id) &&
+            !File.Exists(Path.Combine(ResourcePaths.CostumeCache, code, "player_override.flag")) &&
+            !CostumePackStore.ContainsEntry(code, "asset.zip") &&
+            (CostumePackStore.ContainsEntry(code, OfficialResourceSnapshot.PrunedArchiveMarker) ||
+             ResourceUpdateService.LastSnapshot?.CanDownload(code) == true))
+        {
+            if (!await EnsureOfficialGarmentReadyAsync(item, requireArchive: true)) return;
+        }
         string? source = FindCatalogAssetSource(item);
         if (source == null) {
             DiyStudioInline_Click(null, new RoutedEventArgs());

@@ -158,7 +158,7 @@ internal sealed class StorageSettingsWindow : Window
             ("清理临时缓存", () => ClearAsync(() => ManagedCache.ClearTemporary(ResourcePaths.TempRoot))),
             ("清理失效会话", () => ClearAsync(() => ResourcePaths.CleanupStaleEmbeddedSessions(ResourcePaths.EmbeddedSessions))),
             ("清理日志", () => ClearAsync(ManagedCache.ClearLogs)),
-            ("清理官方 ZIP", QueueArchivesAsync)));
+            ("清理官方原始素材包", QueueArchivesAsync)));
         body.Children.Add(GroupHeading("高级管理"));
         body.Children.Add(Section("旧版覆盖资源", PathText(), PathText(),
             "仅用于恢复旧版导入时覆盖的官方素材；普通自制服装请从自制服装页面导入。",
@@ -172,7 +172,7 @@ internal sealed class StorageSettingsWindow : Window
         layout.Children.Add(new ScrollViewer { Content = body, Margin = new Thickness(0, 0, 0, 8) });
         Content = new Border { CornerRadius = new CornerRadius(16), ClipToBounds = true, Child = layout };
         UpdatePaths();
-        if (pending.ClearOfficialArchives) status.Text = "已安排下次启动清理官方 ZIP（再次点击可取消）。";
+        if (pending.ClearOfficialArchives) status.Text = "已安排下次启动清理官方原始素材包（再次点击可取消）。";
         Opened += (_, _) => _ = RefreshAsync();
     }
 
@@ -264,13 +264,13 @@ internal sealed class StorageSettingsWindow : Window
         {
             pending = pending with { ClearOfficialArchives = true };
             pending.Save();
-            status.Text = "已安排下次启动清理官方已核验 ZIP；保留预览和玩家素材。再次点击可取消。可能需要重新下载。";
+            status.Text = "已安排下次启动清理官方原始 ZIP；保留预览及玩家素材。普通检查不会重新下载，导入完整素材时按需下载。再次点击可取消。";
         }
         else
         {
             pending = pending with { ClearOfficialArchives = false };
             pending.Save();
-            status.Text = "已取消官方 ZIP 清理。";
+            status.Text = "已取消官方原始素材包清理。";
         }
         return Task.CompletedTask;
     }

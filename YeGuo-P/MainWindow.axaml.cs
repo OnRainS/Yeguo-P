@@ -645,9 +645,9 @@ public partial class MainWindow : Window
         catch { return null; }
     }
 
-    private async Task<bool> EnsureOfficialGarmentReadyAsync(Garment item)
+    private async Task<bool> EnsureOfficialGarmentReadyAsync(Garment item, bool requireArchive = false)
     {
-        if (ResourcePaths.AssetExists(item.Path)) return true;
+        if (!requireArchive && ResourcePaths.AssetExists(item.Path)) return true;
         if (_diyGarmentIds.Contains(item.Id)) return false;
         ShowStatus("正在核验官方素材：" + item.Name);
         bool hadSnapshot = ResourceUpdateService.VerifiedSnapshot != null;
@@ -655,7 +655,7 @@ public partial class MainWindow : Window
         {
             var progress = new Progress<string>(ShowStatus);
             var result = await ResourceUpdateService.EnsureOfficialCostumeAsync(
-                item.Sex, item.Part, item.Serial, CancellationToken.None, progress);
+                item.Sex, item.Part, item.Serial, CancellationToken.None, progress, requireArchive);
             if (!hadSnapshot && ResourceUpdateService.VerifiedSnapshot != null && !_catalogClosed)
                 ReloadResourcesAfterChange();
             if (!result.Success)

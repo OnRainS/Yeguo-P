@@ -46,14 +46,14 @@ for (int i=0;i<20;i++)
 }
 Check(true, "jitter bounds");
 var limiter = new AdaptiveDownloadLimiter(8,24);
-Check(limiter.CurrentTarget == 8 && AdaptiveDownloadLimiter.PacingIntervalMs(8) == 75, "initial concurrency and pacing");
+Check(limiter.CurrentTarget == 8 && AdaptiveDownloadLimiter.PacingIntervalMs(8) == 24, "initial concurrency and pacing");
 foreach (int target in new[] { 12,18,24 })
 {
     for (int i = 0; i < 24; i++) limiter.ReportSuccess();
     Check(limiter.CurrentTarget == target, "fast startup ramp " + target);
 }
 for (int i = 0; i < 32 * 20; i++) limiter.ReportSuccess();
-Check(limiter.CurrentTarget == 24 && AdaptiveDownloadLimiter.PacingIntervalMs(24) == 25, "ramp to 24, never exceed 40 starts/sec");
+Check(limiter.CurrentTarget == 24 && AdaptiveDownloadLimiter.PacingIntervalMs(24) == 8, "ramp to 24, approximately 125 theoretical starts/sec (OS timer-limited)");
 var integrityCongestion = new AdaptiveDownloadLimiter(12,12);
 integrityCongestion.ReportFailure(new ResourceIntegrityException("digest mismatch"));
 Check(integrityCongestion.CurrentTarget == 11, "integrity mismatch reduces concurrency");
@@ -79,7 +79,7 @@ var ticks = await Task.WhenAll(Enumerable.Range(0,41).Select(async _ =>
     return clock.Elapsed.TotalMilliseconds;
 }));
 Array.Sort(ticks);
-Check(ticks[^1] - ticks[0] >= 950 && ticks[^1] - ticks[0] < 5000, "41 admissions paced without bursting");
+Check(ticks[^1] - ticks[0] >= 300 && ticks[^1] - ticks[0] < 5000, "41 admissions paced without bursting");
 Console.WriteLine($"Synthetic admission rate: {40_000 / (ticks[^1]-ticks[0]):F1}/s");
 limiter.ReportThrottle(TimeSpan.FromSeconds(2));
 Check(limiter.CurrentTarget == 12, "429/503 reduces maximum window by half");

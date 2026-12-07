@@ -16,6 +16,10 @@ namespace YeGuo.UI.Prototype;
 
 public sealed class ResourceCenterWindow : Window
 {
+    private readonly TextBlock _ready = Metric(), _unavailable = Metric(), _failed = Metric(), _needsWork = Metric();
+    private readonly TextBlock _detail = new() { FontSize = 12, Foreground = Brush("#64748B"), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _summary = new() { FontSize = 12, Foreground = Brush("#64748B"), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _recentError = new() { FontSize = 12, Foreground = Brush("#B91C1C"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _log = new()
     {
@@ -49,7 +53,7 @@ public sealed class ResourceCenterWindow : Window
         ResourcePaths.Ensure();
 
         var root = new DockPanel { Margin = new Thickness(24), LastChildFill = true };
-        Content = root;
+        Content = new ScrollViewer { Content = root, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         var heading = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 16) };
         heading.Children.Add(new TextBlock { Text = legacyOverrides ? "旧版覆盖资源" : "资源中心", FontSize = 24, FontWeight = FontWeight.SemiBold, Foreground = Brush("#1E2430") });
@@ -131,6 +135,14 @@ public sealed class ResourceCenterWindow : Window
         DockPanel.SetDock(_status, Dock.Top);
         root.Children.Add(_status);
 
+        var metrics = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), ColumnSpacing = 8, Margin = new Thickness(0, 0, 0, 12) };
+        var cards = new[] { MetricCard("成功 / 可用", _ready, "#15803D", "#F0FDF4"),
+            MetricCard("无下载地址", _unavailable, "#A16207", "#FFFBEB"),
+            MetricCard("失败", _failed, "#B91C1C", "#FEF2F2"),
+            MetricCard("待补齐", _needsWork, "#475569", "#F1F5F9") };
+        for (int i = 0; i < cards.Length; i++) { Grid.SetColumn(cards[i], i); metrics.Children.Add(cards[i]); }
+        DockPanel.SetDock(metrics, Dock.Top);
+        if (!legacyOverrides) root.Children.Add(metrics);
         var progressRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Margin = new Thickness(0, 0, 0, 8) };
         _progress.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         progressRow.Children.Add(_progress);
@@ -139,9 +151,16 @@ public sealed class ResourceCenterWindow : Window
         DockPanel.SetDock(progressRow, Dock.Top);
         if (!legacyOverrides) root.Children.Add(progressRow);
 
+        foreach (var line in new[] { _detail, _recentError, _summary })
+        {
+            line.Margin = new Thickness(0, 0, 0, 8);
+            DockPanel.SetDock(line, Dock.Top);
+            root.Children.Add(line);
+        }
+
         var note = new TextBlock
         {
-            Text = legacyOverrides ? "恢复操作会归档玩家覆盖，不删除自制服装。已移除的覆盖资源可在历史归档中查看。" : "检查版本只访问官网版本信息；完整审计才扫描本地 ZIP；补齐资源会下载缺失或过期文件。",
+            Text = legacyOverrides ? "恢复操作会归档玩家覆盖，不删除自制服装。已移除的覆盖资源可在历史归档中查看。" : "检查版本只访问官网版本信息；完整审计检查本地缓存；补齐资源下载缺失或过期文件。已清理的原始包按需下载。",
             FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush("#758198"), Margin = new Thickness(0, 0, 0, 8)
         };
         DockPanel.SetDock(note, Dock.Top);
@@ -152,7 +171,10 @@ public sealed class ResourceCenterWindow : Window
         _log.FontFamily = new FontFamily("Consolas, Microsoft YaHei UI");
         _log.FontSize = 12;
         _log.Padding = new Thickness(12);
-        root.Children.Add(_log);
+        _log.Height = 160;
+        root.Children.Add(new Expander { Header = "详细日志（按需展开）", IsExpanded = legacyOverrides,
+            Content = _log, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top });
         _logTimer.Tick += (_, _) => FlushLog();
         Append("资源目录：" + ResourcePaths.Root);
         Opened += async (_, _) =>
@@ -161,8 +183,13 @@ public sealed class ResourceCenterWindow : Window
                 await RunUpdate(download, observeOnly: true, fullAudit: fullAudit);
             else
             {
-                string summary = await Task.Run(BuildStatusText);
-                if (!_closed && _cts == null) _status.Text = summary;
+                var summary = await Task.Run(BuildStatusText);
+                if (!_closed && _cts == null)
+                {
+                    _status.Text = "资源中心已就绪";
+                    _summary.Text = summary.Text;
+                    if (summary.HasCounts) SetMetrics(summary.Ready, summary.Unavailable, summary.Failed, summary.NeedsWork);
+                }
             }
         };
         // Closing the center just hides progress. Only the explicit Stop button
@@ -172,6 +199,24 @@ public sealed class ResourceCenterWindow : Window
 
     private static IBrush Brush(string color) => new SolidColorBrush(Color.Parse(color));
 
+    private static TextBlock Metric() => new() { Text = "—", FontSize = 26, FontWeight = FontWeight.SemiBold };
+    private static Border MetricCard(string label, TextBlock value, string color, string background)
+    {
+        value.Foreground = Brush(color);
+        var stack = new StackPanel { Spacing = 5 };
+        stack.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = Brush(color) });
+        stack.Children.Add(value);
+        return new Border { Padding = new Thickness(12), CornerRadius = new CornerRadius(10), Background = Brush(background), Child = stack };
+    }
+
+    private void SetMetrics(int ready, int unavailable, int failed, int needsWork)
+    {
+        _ready.Text = ready.ToString("N0");
+        _unavailable.Text = unavailable.ToString("N0");
+        _failed.Text = failed.ToString("N0");
+        _needsWork.Text = needsWork.ToString("N0");
+    }
+
     private async Task RunUpdate(bool download, bool observeOnly = false, bool fullAudit = true)
     {
         if (_cts != null) return;
@@ -179,20 +224,34 @@ public sealed class ResourceCenterWindow : Window
         SetBusy(true);
         _progress.Value = 0;
         _status.Text = "正在准备资源检查…";
+        _status.Foreground = Brush("#303642");
         bool hasCounts = false;
+        var currentRun = _cts;
+        _ready.Text = _unavailable.Text = _failed.Text = _needsWork.Text = "—";
+        _detail.Text = "";
+        _recentError.IsVisible = false;
         var progress = new Progress<string>(message =>
         {
-            if (_cts == null || _closed) return;
+            if (_cts != currentRun || _closed) return;
             Append(message);
-            if (!hasCounts) _status.Text = message;
+            if (message.Contains("失败") && !message.StartsWith("第"))
+            {
+                _recentError.Text = "最近异常：" + message;
+                _recentError.IsVisible = true;
+            }
+            if (!hasCounts) _status.Text = message.Length > 90 ? message[..90] + "…" : message;
         });
-        var counts = new Progress<(int Done, int Total, string Status)>(value =>
+        var counts = new Progress<ResourceUpdateProgress>(value =>
         {
-            if (_cts == null || _closed) return;
+            if (_cts != currentRun || _closed) return;
             hasCounts = true;
             _progress.IsIndeterminate = false;
             _progress.Value = value.Total == 0 ? 100 : value.Done * 100d / value.Total;
-            _status.Text = value.Status + $" · 剩余 {Math.Max(0, value.Total - value.Done)} 件";
+            _status.Text = $"{value.Status} · {value.Done:N0} / {value.Total:N0}（{_progress.Value:0}%）";
+            SetMetrics(value.Ready, value.Unavailable, value.Failed, value.NeedsWork);
+            _detail.Text = value.IsAudit ? $"剩余核验 {Math.Max(0, value.Total - value.Done):N0} 件" :
+                $"新增 {value.Downloaded:N0}   更新 {value.Updated:N0}   修复 {value.Repaired:N0}   速度 {value.Rate:0.0} 件/秒   网络 {value.Active}/{value.Target}   本地 {value.LocalActive}/{value.LocalTarget}   排队 {value.LocalWaiting}" +
+                (value.Cooldown > 0 ? $"   限流等待 {value.Cooldown:0}s" : "");
         });
         string outcome = "";
         try
@@ -204,7 +263,22 @@ public sealed class ResourceCenterWindow : Window
             var result = await Task.Run(() => ResourceUpdateService.CheckAndUpdateAsync(
                 download, progress, token, counts, observeOnly, fullAudit: fullAudit));
             outcome = result?.Message ?? "后台资源任务已结束。";
-            if (!_closed) { _progress.Value = 100; Append(outcome); }
+            if (!_closed)
+            {
+                _progress.Value = 100;
+                Append(outcome);
+                if (result != null && fullAudit)
+                {
+                    SetMetrics(result.Skipped + result.Downloaded + result.Updated + result.RepairedItems + result.PlayerOverrides,
+                        result.Unavailable, result.Failed, result.MissingArchives + result.OutdatedArchives + result.MissingPreviews);
+                    _detail.Text = download
+                        ? $"新增 {result.Downloaded:N0}   更新 {result.Updated:N0}   修复预览 {result.RepairedPreviews:N0}"
+                        : $"缺 ZIP {result.MissingArchives:N0}   版本过期 {result.OutdatedArchives:N0}   缺预览 {result.MissingPreviews:N0}   玩家覆盖 {result.PlayerOverrides:N0}";
+                }
+                outcome = result == null ? "后台任务已结束" :
+                    !fullAudit ? "版本检查完成" : result.Failed > 0 ? "任务结束，有失败项目" : download ? "资源补齐完成" : "完整审计完成";
+                if (result?.Failed == 0) _recentError.IsVisible = false;
+            }
         }
         catch (OperationCanceledException)
         {
@@ -214,17 +288,20 @@ public sealed class ResourceCenterWindow : Window
         catch (Exception ex)
         {
             outcome = "更新失败：" + ex.Message;
-            if (!_closed) Append(outcome);
+            if (!_closed) { Append(outcome); _recentError.Text = outcome; _recentError.IsVisible = true; }
         }
         finally
         {
-            string summary = _closed ? string.Empty : await Task.Run(BuildStatusText);
+            var summary = _closed ? default : await Task.Run(BuildStatusText);
             _cts.Dispose();
             _cts = null;
             if (!_closed)
             {
                 SetBusy(false);
-                _status.Text = outcome + Environment.NewLine + summary;
+                _status.Text = outcome;
+                _status.Foreground = Brush(outcome.Contains("失败") ? "#B91C1C" : "#303642");
+                _summary.Text = summary.Text;
+                if (!fullAudit && summary.HasCounts) SetMetrics(summary.Ready, summary.Unavailable, summary.Failed, summary.NeedsWork);
                 FlushLog();
             }
             ResourceDataChanged?.Invoke();
@@ -291,14 +368,18 @@ public sealed class ResourceCenterWindow : Window
         _progress.IsIndeterminate = busy;
     }
 
-    private string BuildStatusText()
+    private readonly record struct SavedStatus(string Text, bool HasCounts = false, int Ready = 0,
+        int Unavailable = 0, int Failed = 0, int NeedsWork = 0);
+
+    private SavedStatus BuildStatusText()
     {
         int imports = 0;
         try { imports = Directory.GetFiles(ResourcePaths.Imported).Length; } catch { }
         var verified = ResourceUpdateService.LastSnapshot;
         if (verified == null)
-            return $"尚无可用的官方版本快照 · 玩家导入文件 {imports} 个";
+            return new SavedStatus($"尚无可用的官方版本快照 · 玩家导入文件 {imports} 个");
 
+        string summary = $"官方目录 {verified.Count:N0} 件 · 玩家导入 {imports:N0} 个\n版本 {verified.ManifestName}";
         string auditText = "尚无本地完整审计记录";
         try
         {
@@ -314,12 +395,16 @@ public sealed class ResourceCenterWindow : Window
                     int outdated = state.Value<int?>("outdated") ?? 0;
                     int preview = state.Value<int?>("preview") ?? 0;
                     int failed = state.Value<int?>("failed") ?? 0;
-                    auditText = $"最近完整审计 {checkedAt}：完整 {complete:N0} · 缺 ZIP {missing:N0} · 过期 {outdated:N0} · 缺预览 {preview:N0} · 失败 {failed:N0}";
+                    if (state["complete"] != null)
+                        return new SavedStatus(summary + $"\n最近完整审计：{checkedAt}", true,
+                            complete + (state.Value<int?>("overrides") ?? 0), state.Value<int?>("unavailable") ?? 0,
+                            failed, missing + outdated + preview);
+                    auditText = $"最近任务：{checkedAt}（未保存完整分类统计）";
                 }
             }
         }
         catch { }
-        return $"官方目录 {verified.Count:N0} 件 · 版本 {verified.ManifestName} · {auditText} · 玩家导入文件 {imports} 个";
+        return new SavedStatus(summary + "\n" + auditText);
     }
 
     private void Append(string text)

@@ -12,10 +12,14 @@ namespace YeGuo.UI.Prototype;
 // One official costume becomes one container. Player overrides stay as editable folders.
 internal static class CostumePackStore
 {
-    private static readonly object Gate = new();
+    private static readonly object MigrationGate = new();
+    // Serialize writes for the same costume, not for the entire library.
+    private static readonly object[] PackGates = Enumerable.Range(0, 1024).Select(_ => new object()).ToArray();
+    private static object PackGate(string code) =>
+        PackGates[(int)((uint)StringComparer.OrdinalIgnoreCase.GetHashCode(code) % (uint)PackGates.Length)];
     private static Task _migrationTask = Task.CompletedTask;
     private static readonly Regex SafeCode = new(
-        @"^[mfu]_(cset|hair|clot|pant|coat|hats|bear|glas|mask|wing)[0-9]{3,}$",
+        @"^[mfu]_(cset|hair|clot|pant|coat|hats|bear|glas|mask|wing|ying)[0-9]{3,}$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     internal static string PackRoot => Path.Combine(ResourcePaths.Root, "CostumePacks");
@@ -138,13 +142,14 @@ internal static class CostumePackStore
 
     internal static bool PackDirectory(string code, string sourceDirectory, bool removeSource)
     {
-        if (!IsValidCode(code) || !Directory.Exists(sourceDirectory) ||
-            File.Exists(Path.Combine(sourceDirectory, "player_override.flag"))) return false;
-        var files = Directory.EnumerateFiles(sourceDirectory, "*", SearchOption.AllDirectories)
-            .Where(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0).ToArray();
-        if (files.Length == 0 || !files.Any(path => Path.GetFileName(path).Equals("catalog.png", StringComparison.OrdinalIgnoreCase))) return false;
-        lock (Gate)
+        if (!IsValidCode(code)) return false;
+        lock (PackGate(code))
         {
+            if (!Directory.Exists(sourceDirectory) ||
+                File.Exists(Path.Combine(sourceDirectory, "player_override.flag"))) return false;
+            var files = Directory.EnumerateFiles(sourceDirectory, "*", SearchOption.AllDirectories)
+                .Where(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0).ToArray();
+            if (files.Length == 0 || !files.Any(path => Path.GetFileName(path).Equals("catalog.png", StringComparison.OrdinalIgnoreCase))) return false;
             Directory.CreateDirectory(PackRoot);
             string target = PackPath(code), temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -172,9 +177,95 @@ internal static class CostumePackStore
         }
     }
 
+    // New official downloads never write individual preview files. The
+    // encoded PNGs are committed directly to the same validated YGC format.
+    internal static void CommitGeneratedPack(string code, string sourceZip, string hash,
+        IReadOnlyDictionary<string, byte[]> previews)
+    {
+        using var input = File.OpenRead(sourceZip);
+        CommitGeneratedPack(code, input, hash, previews);
+    }
+
+    internal readonly record struct PackIoTimings(double AssembleMs, double WriteMs, double RenameMs, double CleanupMs, double TotalMs);
+
+    internal static PackIoTimings CommitGeneratedPack(string code, Stream sourceZip, string hash,
+        IReadOnlyDictionary<string, byte[]> previews)
+    {
+        if (!IsValidCode(code) || !previews.TryGetValue("catalog.png", out var catalog) || catalog.Length == 0 ||
+            previews.Keys.Any(name => !IsSafeEntryName(name) ||
+                name.Equals("asset.zip", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("source_hash.txt", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("Invalid generated costume entries");
+        var total = System.Diagnostics.Stopwatch.StartNew();
+        lock (PackGate(code))
+        {
+            string loose = Path.Combine(ResourcePaths.CostumeCache, code);
+            if (File.Exists(Path.Combine(loose, "player_override.flag")))
+                throw new IOException("Player override must not be replaced");
+            Directory.CreateDirectory(PackRoot);
+            string target = PackPath(code), temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            bool committed = false;
+            try
+            {
+                var phase = System.Diagnostics.Stopwatch.StartNew();
+                double assembleMs;
+                var stamp = System.Text.Encoding.UTF8.GetBytes(hash ?? "");
+                long zipLength = sourceZip.Length;
+                sourceZip.Position = 0;
+                long estimatedSize = zipLength + previews.Sum(item => (long)item.Value.Length) + stamp.Length + (previews.Count + 2L) * 256;
+                // Assemble small containers in RAM; larger ones retain the bounded disk path.
+                bool inMemory = estimatedSize <= 4 * 1024 * 1024;
+                using (Stream stream = inMemory ? new MemoryStream((int)estimatedSize) :
+                    new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 128 * 1024))
+                {
+                    using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+                    {
+                        foreach (var item in previews)
+                        {
+                            using var entry = archive.CreateEntry(item.Key, CompressionLevel.NoCompression).Open();
+                            entry.Write(item.Value);
+                        }
+                        using (var entry = archive.CreateEntry("source_hash.txt", CompressionLevel.NoCompression).Open())
+                            entry.Write(stamp);
+                        using (var entry = archive.CreateEntry("asset.zip", CompressionLevel.NoCompression).Open())
+                            sourceZip.CopyTo(entry);
+                    }
+                    stream.Position = 0;
+                    using var verified = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+                    if (verified.Entries.Count != previews.Count + 2 ||
+                        verified.GetEntry("asset.zip")?.Length != zipLength ||
+                        verified.GetEntry("source_hash.txt")?.Length != stamp.Length ||
+                        previews.Any(item => verified.GetEntry(item.Key)?.Length != item.Value.Length))
+                        throw new InvalidDataException("Generated costume pack validation failed");
+                    assembleMs = phase.Elapsed.TotalMilliseconds;
+                    phase.Restart();
+                    if (stream is MemoryStream memory)
+                    {
+                        using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                        output.Write(memory.GetBuffer().AsSpan(0, (int)memory.Length));
+                    }
+                }
+                double writeMs = phase.Elapsed.TotalMilliseconds;
+                phase.Restart();
+                if (File.Exists(Path.Combine(loose, "player_override.flag")))
+                    throw new IOException("Player override must not be replaced");
+                File.Move(temp, target, true);
+                committed = true;
+                double renameMs = phase.Elapsed.TotalMilliseconds;
+                phase.Restart();
+                string materialized = Path.Combine(MaterializedRoot, code.ToLowerInvariant());
+                try { if (Directory.Exists(materialized)) Directory.Delete(materialized, true); } catch { }
+                if (Directory.Exists(loose) && !File.Exists(Path.Combine(loose, "player_override.flag")))
+                    Directory.Delete(loose, true);
+                return new PackIoTimings(assembleMs, writeMs, renameMs, phase.Elapsed.TotalMilliseconds, total.Elapsed.TotalMilliseconds);
+            }
+            finally { if (!committed) { try { File.Delete(temp); } catch { } } }
+        }
+    }
+
     internal static void StartBackgroundMigration()
     {
-        lock (Gate)
+        lock (MigrationGate)
         {
             if (!_migrationTask.IsCompleted) return;
             _migrationTask = Task.Run(() =>
@@ -191,7 +282,7 @@ internal static class CostumePackStore
     internal static Task WaitForMigrationAsync(CancellationToken token = default)
     {
         Task task;
-        lock (Gate) task = _migrationTask;
+        lock (MigrationGate) task = _migrationTask;
         return task.WaitAsync(token);
     }
 
@@ -239,12 +330,12 @@ internal static class CostumePackStore
         return packed;
     }
 
-    internal static bool RemoveEntry(string code, string relativePath)
+    internal static bool RemoveEntry(string code, string relativePath, string? prunedHash = null)
     {
         if (!IsValidCode(code) || !IsSafeEntryName(relativePath)) return false;
         string pack = PackPath(code);
         if (!File.Exists(pack)) return false;
-        lock (Gate)
+        lock (PackGate(code))
         {
             string temp = pack + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -252,13 +343,27 @@ internal static class CostumePackStore
                 using (var source = ZipFile.OpenRead(pack))
                 using (var target = ZipFile.Open(temp, ZipArchiveMode.Create))
                 {
+                    if (prunedHash != null)
+                    {
+                        var zip = source.GetEntry("asset.zip");
+                        if (zip == null || source.GetEntry("catalog.png") is not { Length: > 0 }) return false;
+                        using var input = zip.Open();
+                        if (!string.Equals(Convert.ToHexString(System.Security.Cryptography.MD5.HashData(input)),
+                            prunedHash, StringComparison.OrdinalIgnoreCase)) return false;
+                    }
                     foreach (var entry in source.Entries)
                     {
                         if (string.Equals(entry.FullName, relativePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)) continue;
+                        if (prunedHash != null && entry.FullName == OfficialResourceSnapshot.PrunedArchiveMarker) continue;
                         var created = target.CreateEntry(entry.FullName, CompressionLevel.NoCompression);
                         using var input = entry.Open();
                         using var output = created.Open();
                         input.CopyTo(output);
+                    }
+                    if (prunedHash != null)
+                    {
+                        using var writer = new StreamWriter(target.CreateEntry(OfficialResourceSnapshot.PrunedArchiveMarker).Open());
+                        writer.Write(prunedHash);
                     }
                 }
                 File.Move(temp, pack, true);
