@@ -4,7 +4,7 @@
     <AssemblyName>YeGuo.P</AssemblyName>
     <RootNamespace>YeGuo.UI.Prototype</RootNamespace>
     <Product>YeGuo P</Product>
-    <Version>0.1.1-preview</Version>
+    <Version>0.1.2</Version>
     <SoftwareUpdateRepository Condition="'$(SoftwareUpdateRepository)' == ''">OnRainS/Yeguo-P</SoftwareUpdateRepository>
     <AssemblyTitle>YeGuo P</AssemblyTitle>
     <Description>YeGuo P</Description>
@@ -33,6 +33,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Tools\UpdateInstaller.ps1" Link="UpdateInstaller.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\ai_client.py" Link="PyxelLab\ai_client.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\AI_INTERFACE.md" Link="PyxelLab\AI_INTERFACE.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\worker.py" Link="PyxelLab\worker.py" CopyToOutputDirectory="PreserveNewest" />

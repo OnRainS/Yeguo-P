@@ -47,22 +47,65 @@ internal sealed class StorageSettingsWindow : Window
         body.Children.Add(GroupHeading("软件更新"));
         var updateState = SoftwareUpdateService.Read();
         var updateText = PathText();
-        var releases = new Button { Content = "前往发布页" };
+        var releases = new Button { Content = "打开发布页" };
+        var download = new Button { Content = "下载更新", IsVisible = false };
+        var install = new Button { Content = "已下载，关闭软件后安装", IsVisible = false };
         void ShowUpdate(SoftwareUpdateService.State value)
         {
+            bool available = SoftwareUpdateService.IsAvailable(value);
+            bool prepared = SoftwareUpdateService.IsPrepared(value);
             updateText.Text = "当前版本：" + SoftwareUpdateService.Version +
-                (SoftwareUpdateService.IsAvailable(value) ? "  ·  新版本：" + value.Latest :
-                    value.Success != default ? "  ·  未发现新版本" : "") +
-                (value.Attempt == default ? "" : "\n上次检查：" + value.Attempt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")) +
-                (value.Error == null ? "" : "\n检查失败：" + value.Error);
+                (available ? "  ·  新版本：" + value.Latest :
+                    value.Success != default ? "  ·  已是最新版本" : "") +
+                (prepared ? "\\n更新包已下载并通过 SHA-256 校验；点击安装后，保存工程并正常关闭软件即可自动替换、重启。" :
+                    available && SoftwareUpdateService.CanDownload(value) ? "\\n发现可用更新，启动后会自动下载。" :
+                    available ? "\\nRelease 尚未提供带 SHA-256 的 Windows x64 安装包。" : "") +
+                (value.Attempt == default ? "" : "\\n上次检查：" + value.Attempt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")) +
+                (value.Error == null ? "" : "\\n检查失败：" + value.Error) +
+                (value.DownloadError == null ? "" : "\\n下载失败：" + value.DownloadError);
+            download.IsVisible = available && !prepared && SoftwareUpdateService.CanDownload(value);
+            install.IsVisible = prepared;
         }
         ShowUpdate(updateState);
         var check = new Button { Content = "检查更新" };
-        check.Click += async (_, _) => await RunAsync(async () =>
+        async Task CheckAndDownloadAsync()
         {
             updateText.Text = "正在检查 GitHub Release…";
-            ShowUpdate(await SoftwareUpdateService.CheckAsync(true));
+            var value = await SoftwareUpdateService.CheckAsync(true);
+            if (SoftwareUpdateService.IsAvailable(value) && SoftwareUpdateService.CanDownload(value) &&
+                !SoftwareUpdateService.IsPrepared(value))
+            {
+                var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
+                {
+                    updateText.Text = p.Total > 0
+                        ? $"正在下载更新：{p.Received / 1024d / 1024:N1} / {p.Total / 1024d / 1024:N1} MB"
+                        : $"正在下载更新：{p.Received / 1024d / 1024:N1} MB";
+                });
+                value = await SoftwareUpdateService.DownloadAsync(value, progress);
+            }
+            ShowUpdate(value);
+        }
+        check.Click += async (_, _) => await RunAsync(CheckAndDownloadAsync);
+        download.Click += async (_, _) => await RunAsync(async () =>
+        {
+            var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
+            {
+                updateText.Text = p.Total > 0
+                    ? $"正在下载更新：{p.Received / 1024d / 1024:N1} / {p.Total / 1024d / 1024:N1} MB"
+                    : $"正在下载更新：{p.Received / 1024d / 1024:N1} MB";
+            });
+            ShowUpdate(await SoftwareUpdateService.DownloadAsync(SoftwareUpdateService.Read(), progress));
         });
+        install.Click += (_, _) =>
+        {
+            try
+            {
+                int pid = SoftwareUpdateService.LaunchInstaller(SoftwareUpdateService.Read());
+                install.IsEnabled = false;
+                status.Text = $"更新安装器已启动（进程 {pid}）。请先保存工程，再正常关闭所有 YeGuo P 窗口；软件会自动替换并重新启动。";
+            }
+            catch (Exception ex) { status.Text = "无法启动更新：" + ex.Message; }
+        };
         releases.Click += (_, _) =>
         {
             try { Process.Start(new ProcessStartInfo("https://github.com/" + SoftwareUpdateService.Repository + "/releases") { UseShellExecute = true }); }
@@ -72,8 +115,8 @@ internal sealed class StorageSettingsWindow : Window
         {
             Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(16),
             Child = new StackPanel { Spacing = 8, Children = { updateText,
-                PathText("启动时每 24 小时最多检查一次；失败后下次启动可重试，不在使用期间轮询。"),
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { check, releases } } } }
+                PathText("启动时每 24 小时检查一次；发现新版后自动后台下载并校验。安装时保存工程并关闭所有软件窗口，更新器会替换程序文件、保留 UserData 后重新启动。"),
+                new WrapPanel { Children = { check, download, install, releases } } } }
         });
         body.Children.Add(GroupHeading("常规设置"));
         var resourcePrefs = ResourceSettings.Load();
@@ -130,7 +173,7 @@ internal sealed class StorageSettingsWindow : Window
         Content = new Border { CornerRadius = new CornerRadius(16), ClipToBounds = true, Child = layout };
         UpdatePaths();
         if (pending.ClearOfficialArchives) status.Text = "已安排下次启动清理官方 ZIP（再次点击可取消）。";
-        Opened += async (_, _) => await RunAsync(RefreshAsync);
+        Opened += (_, _) => _ = RefreshAsync();
     }
 
     private static TextBlock GroupHeading(string text) => new() { Text = text, FontSize = 16, FontWeight = FontWeight.SemiBold };
@@ -159,10 +202,9 @@ internal sealed class StorageSettingsWindow : Window
     {
         if (busy) return;
         busy = true;
-        body.IsEnabled = false;
         try { await action(); }
         catch (Exception ex) { status.Text = "操作失败：" + ex.Message; }
-        finally { body.IsEnabled = true; busy = false; }
+        finally { busy = false; }
     }
 
     private void UpdatePaths()
@@ -250,12 +292,26 @@ internal sealed class StorageSettingsWindow : Window
 
     private async Task RefreshAsync()
     {
-        var sizes = await Task.Run(() => new[]
+        dataSize.Text = "正在后台统计…";
+        cacheSize.Text = "正在后台统计…";
+        try
         {
-            ManagedCache.Size(PortableData.Root),
-            ManagedCache.Size(ResourcePaths.TempRoot) + ManagedCache.Size(ResourcePaths.EmbeddedSessions) + ManagedCache.Size(ResourcePaths.Logs)
-        });
-        dataSize.Text = Format(sizes[0]); cacheSize.Text = Format(sizes[1]);
+            var sizes = await Task.Run(() => new[]
+            {
+                ManagedCache.Size(PortableData.Root),
+                ManagedCache.Size(ResourcePaths.TempRoot) + ManagedCache.Size(ResourcePaths.EmbeddedSessions) + ManagedCache.Size(ResourcePaths.Logs)
+            });
+            if (!IsVisible) return;
+            dataSize.Text = Format(sizes[0]);
+            cacheSize.Text = Format(sizes[1]);
+        }
+        catch (Exception ex)
+        {
+            if (!IsVisible) return;
+            dataSize.Text = "统计失败";
+            cacheSize.Text = "统计失败";
+            status.Text = "目录占用统计失败：" + ex.Message;
+        }
     }
 
     private static string Format(long bytes) => bytes >= 1024L * 1024 * 1024

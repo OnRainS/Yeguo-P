@@ -1678,7 +1678,24 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(async () =>
             {
                 var state = await SoftwareUpdateService.CheckAsync(false);
-                if (!_catalogClosed) SoftwareUpdateDot.IsVisible = SoftwareUpdateService.IsAvailable(state);
+                if (SoftwareUpdateService.IsAvailable(state) && SoftwareUpdateService.CanDownload(state) &&
+                    !SoftwareUpdateService.IsPrepared(state))
+                {
+                    var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
+                    {
+                        if (!_catalogClosed)
+                            ShowStatus(p.Total > 0
+                                ? $"正在后台下载 YeGuo P 更新：{p.Received / 1024d / 1024:N1}/{p.Total / 1024d / 1024:N1} MB"
+                                : $"正在后台下载 YeGuo P 更新：{p.Received / 1024d / 1024:N1} MB");
+                    });
+                    state = await SoftwareUpdateService.DownloadAsync(state, progress);
+                }
+                if (!_catalogClosed)
+                {
+                    SoftwareUpdateDot.IsVisible = SoftwareUpdateService.IsAvailable(state);
+                    if (SoftwareUpdateService.IsPrepared(state))
+                        ShowStatus($"YeGuo P {state.Latest} 更新包已下载并校验；可在设置中安排安装。");
+                }
             }, DispatcherPriority.ApplicationIdle);
             Dispatcher.UIThread.Post(() => _ = CheckResourcesAtStartupAsync(), DispatcherPriority.ApplicationIdle);
         }, DispatcherPriority.Loaded);
