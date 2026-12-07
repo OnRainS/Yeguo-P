@@ -98,8 +98,8 @@ public partial class MainWindow
         var window = new Window
         {
             Title = "调色板编辑器",
-            Width = 610,
-            MinWidth = 520,
+            Width = 560,
+            MinWidth = 500,
             SizeToContent = SizeToContent.Height,
             CanResize = true,
             ShowInTaskbar = false,
@@ -174,7 +174,7 @@ public partial class MainWindow
 
         var channels = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("76,*,84"),
+            ColumnDefinitions = new ColumnDefinitions("60,*,84"),
             RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"),
             ColumnSpacing = 12,
             RowSpacing = 10
@@ -196,6 +196,9 @@ public partial class MainWindow
                 Maximum = 255,
                 SmallChange = 1,
                 LargeChange = 16,
+                Height = 30, MinWidth = 120, Width = double.NaN,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Foreground = Brush(new[] { "#DA5252", "#39A06B", "#4585D5", "#68788D" }[i]),
                 VerticalAlignment = VerticalAlignment.Center
             };
             var numeric = new NumericUpDown
@@ -264,10 +267,10 @@ public partial class MainWindow
             FontSize = 18,
             FontWeight = FontWeight.SemiBold
         });
-        body.Children.Add(top);
-        body.Children.Add(channels);
-        body.Children.Add(hexRow);
         body.Children.Add(_studioPaletteEditorSelectionText);
+        body.Children.Add(top);
+        body.Children.Add(hexRow);
+        body.Children.Add(channels);
         body.Children.Add(footer);
         window.Content = body;
 
@@ -310,8 +313,7 @@ public partial class MainWindow
         _studioPaletteEditorWorking = colors.ToList();
         _studioPaletteEditorLastApplied = colors.ToList();
         _studioPaletteEditorSelection = selection;
-        _studioPaletteEditorDisplayColor = ReadStudioPaletteEditorColor(root,
-            backgroundTarget ? "backgroundColor" : "color", selection.Length > 0 ? colors[selection[0]] : PackRgba(255, 255, 255, 255));
+        _studioPaletteEditorDisplayColor = selection.Length > 0 ? colors[selection[0]] : ReadStudioPaletteEditorColor(root, backgroundTarget ? "backgroundColor" : "color", PackRgba(255, 255, 255, 255));
         _studioPaletteEditorDisplayBaseColor = _studioPaletteEditorDisplayColor;
         _studioPaletteEditorDocumentId = documentId;
         _studioPaletteEditorFrame = frame;
@@ -326,8 +328,7 @@ public partial class MainWindow
         uint fallback = _studioPaletteEditorSelection.Length > 0
             ? _studioPaletteEditorWorking[_studioPaletteEditorSelection[0]]
             : _studioPaletteEditorDisplayColor;
-        _studioPaletteEditorDisplayColor = ReadStudioPaletteEditorColor(
-            root, backgroundTarget ? "backgroundColor" : "color", fallback);
+        _studioPaletteEditorDisplayColor = fallback;
         UpdateStudioPaletteEditorControls();
     }
 
@@ -521,11 +522,13 @@ public partial class MainWindow
         byte r = (byte)(parsed >> 16);
         byte g = (byte)(parsed >> 8);
         byte b = (byte)parsed;
-        uint color = PackRgba(r, g, b, 255);
+        uint color = PackRgba(r, g, b, GetA(_studioPaletteEditorDisplayColor));
         _studioPaletteEditorDisplayColor = color;
-        _studioPaletteEditorDisplayBaseColor = color;
         foreach (int index in _studioPaletteEditorSelection)
-            _studioPaletteEditorWorking[index] = color;
+            _studioPaletteEditorWorking[index] = PackRgba(r, g, b, GetA(_studioPaletteEditorWorking[index]));
+        _studioPaletteEditorBase = _studioPaletteEditorWorking.ToList();
+        _studioPaletteEditorDisplayBaseColor = color;
+        _studioPaletteEditorDeltas.Clear();
         UpdateStudioPaletteEditorControls();
         ScheduleStudioPaletteEditorApply();
     }
@@ -534,7 +537,6 @@ public partial class MainWindow
     {
         if (_studioPaletteEditorTimer == null || _studioPaletteEditorSelection.Length == 0) return;
         _studioPaletteEditorPending = BuildStudioPaletteEditorPayload();
-        _studioPaletteEditorLastApplied = _studioPaletteEditorWorking.ToList();
         _studioPaletteEditorTimer.Stop();
         _studioPaletteEditorTimer.Start();
     }
@@ -569,7 +571,10 @@ public partial class MainWindow
                 _studioPaletteEditorPending = null;
                 bool applied = await StudioCommandAsync("palette-editor-apply", argument);
                 if (applied)
+                {
                     _studioPaletteEditorLastApplied = _studioPaletteEditorWorking.ToList();
+                    await PollStudioAsync();
+                }
             }
         }
         finally

@@ -70,7 +70,7 @@ public partial class MainWindow : Window
     private readonly HashSet<int> _diyGarmentIds = new();
     // In-memory render metadata avoids reading DIY JSON repeatedly for every preview frame.
     private readonly Dictionary<int, CostumeMeta> _diyRenderMetadata = new();
-    private int? _selectedDiyId;
+
     private bool _wardrobeMode;
     private string? _selectedWardrobeId;
     private bool _relatedMode;
@@ -865,6 +865,16 @@ public partial class MainWindow : Window
             var menu = new ContextMenu();
             menu.Items.Add(importToStudio);
             menu.Items.Add(exportPng);
+            if (_diyGarmentIds.Contains(item.Id))
+            {
+                menu.Items.Add(new Separator());
+                var renameDiy = new MenuItem { Header = "重命名素材" };
+                renameDiy.Click += async (_, args) => { args.Handled = true; await RenameDiyAsync(item.Id); };
+                var deleteDiy = new MenuItem { Header = "删除素材" };
+                deleteDiy.Click += async (_, args) => { args.Handled = true; await DeleteDiyAsync(item.Id); };
+                menu.Items.Add(renameDiy);
+                menu.Items.Add(deleteDiy);
+            }
             menu.Opening += (_, _) => _openCatalogMenu = menu;
             menu.Closing += (_, _) => Dispatcher.UIThread.Post(() =>
             {
@@ -880,11 +890,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 int selectionVersion = ++_catalogSelectionVersion;
                 var outfitBeforeDownload = _history.Current;
-                if (_diyMode && _diyGarmentIds.Contains(item.Id))
-                {
-                    _selectedDiyId = item.Id;
-                    UpdateWardrobeActionButtons();
-                }
+
                 if (!File.Exists(item.Path))
                 {
                     card.IsEnabled = false;
@@ -1428,7 +1434,7 @@ public partial class MainWindow : Window
         HideStudioInline();
         SetPreviewStage(false);
         _diyMode = true;
-        _selectedDiyId = null;
+
         _showFavorites = false;
         _wardrobeMode = false;
         _relatedMode = false;

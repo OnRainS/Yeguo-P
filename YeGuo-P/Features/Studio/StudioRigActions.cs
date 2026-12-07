@@ -38,7 +38,7 @@ public partial class MainWindow
             string snapshot = Path.Combine(bridge.DirectoryPath, "snapshot-" + revision);
             snapshotCopy = Path.Combine(bridge.DirectoryPath, "rig-source-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(snapshotCopy);
             foreach (string file in Directory.EnumerateFiles(snapshot)) File.Copy(file, Path.Combine(snapshotCopy, Path.GetFileName(file)));
-            string neutral = Path.Combine(snapshotCopy, "neutral.png"), title = (ExternalEditorName.Text ?? "").Trim();
+            string neutral = Path.Combine(snapshotCopy, "neutral.png"), title = Path.GetFileNameWithoutExtension(project);
             var draft = await Task.Run(() => {
                 PicaLayerExporter.Export(manifest, neutral, snapshotCopy);
                 return ClothingRigGenerator.Create(neutral, WorkshopDirectory, manifest, title);
@@ -47,7 +47,6 @@ public partial class MainWindow
             await bridge.SendAsync("frame", sourceFrame.ToString(System.Globalization.CultureInfo.InvariantCulture));
             await bridge.SendAsync("open-document", Convert.ToHexString(Encoding.UTF8.GetBytes(draft.Project)));
             await EnsureStudioTemplateBindingAsync(bridge); SyncStudioInterface(bridge); await bridge.SendAsync("zoom", "fit");
-            ExternalEditorName.Text = (title.Length == 0 ? "衣裤" : title) + " · 动作草稿";
             SetStudioStatusMessage($"已生成{draft.GeneratedFrames}个动作的正背草稿，原工程仍保留。逐帧检查袖口、膝肘接缝和遮挡，再保存ASE。", 20000);
         } catch (Exception ex) {
             if (_studioBridge == bridge && generation >= 0) {

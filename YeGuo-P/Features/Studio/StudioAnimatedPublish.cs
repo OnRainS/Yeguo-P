@@ -39,6 +39,8 @@ public partial class MainWindow
         string frameAtlasDir = Path.Combine(workRoot, "atlases");
         Directory.CreateDirectory(frameAtlasDir);
         var atlasFrames = new List<string>(frameCount);
+        bool hasArt = false;
+        int incompleteFrames = 0;
         DiyGarment? created = null;
         List<DiyGarment>? previousItems = null;
 
@@ -65,11 +67,14 @@ public partial class MainWindow
                     manifestPath, atlasPath, snapshotDirectory, i));
 
                 DiyAtlasCheck check = DiyAtlasDraft.Inspect(atlasPath, part);
-                if (!check.CanWearInSimulator)
-                    throw new InvalidDataException($"第 {frame} 帧未通过素材检查：{check.Summary}");
+                if (!check.ValidFormat)
+                    throw new InvalidDataException($"第 {frame} 帧图集格式有误：{check.Summary}");
+                hasArt |= check.HasArt;
+                if (!check.CanWearInSimulator) incompleteFrames++;
                 atlasFrames.Add(atlasPath);
             }
 
+            if (!hasArt) throw new InvalidDataException("动画所有帧均为空，尚无绘制内容。");
             previousItems = DiyGarmentLibrary.Load(ResourcePaths.Data);
             var reserved = _all.Select(x => (x.Id, x.Serial, x.Part, x.Sex)).ToArray();
             string motionName = "yg_motion_" + Guid.NewGuid().ToString("N");
@@ -133,7 +138,8 @@ public partial class MainWindow
             _beginnerLessonIndex = 7;
             RefreshBeginnerLesson();
             SetStudioStatusMessage(
-                $"已加入动态自制服装：{frameCount} 帧，保留逐帧时长。动画图集已保存到 {Path.GetFileName(exportDir)}。",
+                $"已加入动态自制服装：{name}（{frameCount} 帧）" +
+                (incompleteFrames > 0 ? $"；{incompleteFrames} 帧有缺失区域，暂不显示。" : "，保留逐帧时长。"),
                 15000);
             return true;
         }

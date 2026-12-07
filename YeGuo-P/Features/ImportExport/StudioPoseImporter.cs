@@ -83,6 +83,101 @@ internal static class StudioPoseImporter
         File.WriteAllBytes(project, result); File.WriteAllText(manifest, meta.ToJsonString(new() { WriteIndented = true }));
     }
 
+    // A pose atlas has independent small-character actions but one common
+    // portrait. Use real ASE linked cels so painting in any linked pose edits
+    // the same image. Never merge genuine portrait animation frames or
+    // distinct artwork in an existing imported copy.
+    internal static void SharePortraitCels(string project)
+    {
+        string manifest = Path.ChangeExtension(project, ".yeguo.json");
+        var meta = JsonNode.Parse(File.ReadAllText(manifest))!.AsObject();
+        if (meta["sharedPortraitCelsVersion"] != null ||
+            meta["poseFrames"] is not JsonArray poses || poses.Count == 0 ||
+            meta["poseOriginalFrameCount"] is not JsonValue originalValue ||
+            !originalValue.TryGetValue<int>(out int originalCount) || originalCount < 1) return;
+
+        byte[] original = File.ReadAllBytes(project);
+        int count = BitConverter.ToUInt16(original, 6);
+        if (originalCount >= count) return;
+        int[] poseIndices = poses.Select(p => p!["frame"]!.GetValue<int>()).Distinct().ToArray();
+        if (poseIndices.Any(i => i < originalCount || i >= count)) return;
+        var frames = new List<(List<Chunk> Chunks, int Duration)>();
+        int at = 128;
+        for (int i = 0; i < count; i++) {
+            frames.Add((ReadChunks(original, at), BitConverter.ToUInt16(original, at + 8)));
+            at += BitConverter.ToInt32(original, at);
+        }
+
+        var portraitNames = meta["regions"]!.AsArray().OfType<JsonObject>()
+            .GroupBy(r => r["name"]!.GetValue<string>())
+            .Where(g => g.All(r => r["source"]![2]!.GetValue<int>() == 100 &&
+                                   r["source"]![3]!.GetValue<int>() == 150))
+            .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+        var definitions = frames[0].Chunks.Where(c => c.Type == 0x2004).ToArray();
+        bool changed = false;
+        bool IsLayerCel(Chunk c, int index) => c.Type == 0x2005 && BitConverter.ToUInt16(c.Body, 0) == index;
+
+        bool Identical(Chunk first, Chunk other) {
+            if (other.Body.Length == 18 && BitConverter.ToUInt16(other.Body, 7) == 1)
+                return BitConverter.ToUInt16(other.Body, 16) == 0 &&
+                    first.Body.AsSpan(0, 7).SequenceEqual(other.Body.AsSpan(0, 7));
+            if (first.Body.AsSpan().SequenceEqual(other.Body)) return true;
+            // The only supported source here is a compressed 32-bit cel.
+            // A different position, dimensions, opacity or any pixel must
+            // remain independent; comparing inflated bytes also handles
+            // different compression settings after a previous save.
+            if (first.Body.Length < 20 || other.Body.Length < 20 ||
+                BitConverter.ToUInt16(first.Body, 7) != 2 ||
+                BitConverter.ToUInt16(other.Body, 7) != 2 ||
+                !first.Body.AsSpan(0, 9).SequenceEqual(other.Body.AsSpan(0, 9)) ||
+                !first.Body.AsSpan(16, 4).SequenceEqual(other.Body.AsSpan(16, 4))) return false;
+            byte[] Inflate(byte[] body) {
+                using var input = new MemoryStream(body, 20, body.Length - 20);
+                using var zlib = new ZLibStream(input, CompressionMode.Decompress);
+                using var output = new MemoryStream(); zlib.CopyTo(output); return output.ToArray();
+            }
+            return Inflate(first.Body).AsSpan().SequenceEqual(Inflate(other.Body));
+        }
+        for (int layer = 0; layer < definitions.Length; layer++) {
+            byte[] definition = definitions[layer].Body;
+            string name = Encoding.UTF8.GetString(definition, 18, BitConverter.ToUInt16(definition, 16));
+            if (!portraitNames.Contains(name)) continue;
+            var first = frames[0].Chunks.FirstOrDefault(c => IsLayerCel(c, layer));
+            if (first == null || first.Body.Length < 20 || BitConverter.ToUInt16(first.Body, 7) != 2) continue;
+            var matches = poseIndices.Select(i => (Frame: i, Cel: frames[i].Chunks.FirstOrDefault(c => IsLayerCel(c, layer)))).ToArray();
+            if (matches.Any(m => m.Cel == null || !Identical(first, m.Cel))) continue;
+
+            foreach (var m in matches) {
+                if (BitConverter.ToUInt16(m.Cel!.Body, 7) == 1) continue;
+                // ASE cel type 1: same x/y/opacity as frame zero, followed by
+                // the zero-based target frame. LibreSprite resolves shared data.
+                byte[] linked = new byte[18];
+                first.Body.AsSpan(0, 7).CopyTo(linked);
+                BitConverter.GetBytes((ushort)1).CopyTo(linked, 7);
+                var chunks = frames[m.Frame].Chunks;
+                chunks[chunks.IndexOf(m.Cel)] = new(0x2005, linked);
+                changed = true;
+            }
+            // A static portrait should also stay linked when adding new frames.
+            // Do not change this preference for a genuine portrait animation.
+            if (originalCount == 1 && poseIndices.Length == count - 1) {
+                ushort flags = BitConverter.ToUInt16(definition, 0);
+                if ((flags & 16) == 0) {
+                    BitConverter.GetBytes((ushort)(flags | 16)).CopyTo(definition, 0);
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            using var output = new MemoryStream(); output.Write(original, 0, 128);
+            foreach (var frame in frames) output.Write(Frame(frame.Chunks, frame.Duration));
+            byte[] result = output.ToArray(); BitConverter.GetBytes(result.Length).CopyTo(result, 0);
+            File.WriteAllBytes(project, result);
+        }
+        meta["sharedPortraitCelsVersion"] = 1;
+        File.WriteAllText(manifest, meta.ToJsonString(new() { WriteIndented = true }));
+    }
+
     internal static void Append(string project)
     {
         string manifest = Path.ChangeExtension(project, ".yeguo.json"); var meta = JsonNode.Parse(File.ReadAllText(manifest))!.AsObject();
@@ -137,5 +232,6 @@ internal static class StudioPoseImporter
         byte[] result = output.ToArray(); BitConverter.GetBytes(result.Length).CopyTo(result, 0); BitConverter.GetBytes((ushort)(originalCount + appended.Count)).CopyTo(result, 6);
         meta["poseFrames"] = poses; meta["poseOriginalFrameCount"] = originalCount;
         File.WriteAllBytes(project, result); File.WriteAllText(manifest, meta.ToJsonString(new() { WriteIndented = true }));
+        SharePortraitCels(project);
     }
 }

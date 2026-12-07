@@ -29,9 +29,25 @@ internal sealed class LibreSpriteBridge
     }
     internal static string ReadTextShared(string path)
     {
-        using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite | FileShare.Delete);
-        using var reader=new StreamReader(stream,Encoding.UTF8,true);
-        return reader.ReadToEnd();
+        // Native bridge replacement briefly removes the old state file before
+        // renaming its complete successor. A missing file in that gap is not
+        // a failed save or export. Retry only these transient protocol reads.
+        bool protocol = Path.GetFileName(path) is "interface.json" or "state.txt";
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream, Encoding.UTF8, true);
+                return reader.ReadToEnd();
+            }
+            catch (IOException ex) when (protocol && attempt < 10 &&
+                (ex is FileNotFoundException || (ex.HResult & 0xffff) is 32 or 33) &&
+                Directory.Exists(Path.GetDirectoryName(path)))
+            {
+                Thread.Sleep(10);
+            }
+        }
     }
     public State? Read()
     {

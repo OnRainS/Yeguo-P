@@ -217,20 +217,18 @@ internal static class DiyBatchImport
                 messages.Add(candidate.Name + "：" + DescribeFormat(candidate.Path, part) + "，已跳过。");
                 continue;
             }
-            // A resized single preview in a 700px canvas is not a complete wearable.
-            // Only validate loose sheets here; original H5 ZIPs have their own symbol graph.
-            if (candidate.PackagePath == null)
-            {
-                var inspection = DiyAtlasDraft.Inspect(candidate.Path, part);
-                if (!inspection.CanWearInSimulator)
-                {
-                    skipped++;
-                    messages.Add(candidate.Name + "：" + inspection.Summary + "。请使用素材制作工作台补齐。");
-                    continue;
-                }
-            }
+            // Local drafts may have missing directions; only invalid or empty loose sheets are rejected.
+            // Original H5 ZIPs have their own symbol graph.
             try
             {
+                if (candidate.PackagePath == null)
+                {
+                    var inspection = DiyAtlasDraft.Inspect(candidate.Path, part);
+                    if (!inspection.CanImportLocally)
+                        throw new InvalidDataException(inspection.Summary);
+                    if (!inspection.CanWearInSimulator)
+                        messages.Add(candidate.Name + "：" + inspection.Summary);
+                }
                 var added = DiyGarmentLibrary.Import(candidate.Path, candidate.Name.Length > 60 ? candidate.Name[..60] : candidate.Name,
                     part, sex.Value, dataFolder, costumeFolder, reserved,
                     candidate.PackagePath, candidate.PackageCode, candidate.YgCode,

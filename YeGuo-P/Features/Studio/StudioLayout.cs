@@ -1,10 +1,42 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 
 namespace YeGuo.UI.Prototype;
 
 public partial class MainWindow
 {
+
+    private const double DefaultStudioToolRailWidth = 56;
+    private double _studioToolButtonSize = 44;
+    private readonly System.Collections.Generic.List<Button> _studioToolChoiceButtons = new();
+
+    private Image SizedStudioToolIcon(string id)
+    {
+        var icon = StudioIcons.Image(id, 16);
+        double scale = Math.Max(20, Math.Round(_studioToolButtonSize * .68)) / Math.Max(icon.Width, icon.Height);
+        icon.Width *= scale; icon.Height *= scale;
+        return icon;
+    }
+
+    private void ResizeStudioToolbar(double width)
+    {
+        double size = Math.Clamp(Math.Floor(width - 12), 28, 108);
+        if (Math.Abs(size - _studioToolButtonSize) < .5) return;
+        _studioToolButtonSize = size;
+        foreach (Button button in StudioTools.Children.OfType<Button>())
+        {
+            button.Width = button.Height = button.MinHeight = size;
+            if (button.Tag is string id) button.Content = StudioToolGlyph(id, _studioGroupedToolButtons.Contains(button));
+        }
+        foreach (Button button in _studioToolChoiceButtons)
+        {
+            button.Width = button.Height = button.MinHeight = size;
+            if (button.Tag is string id) button.Content = SizedStudioToolIcon("tool:" + id);
+        }
+        StudioPreviewToggleButton.Width = StudioPreviewToggleButton.Height = StudioPreviewToggleButton.MinHeight = size;
+        StudioPreviewToggleButton.Content = SizedStudioToolIcon("tool:minieditor");
+    }
 
     // LibreSprite's AlternateToolbar moves the same native tool collection
     // between the two side placeholders; only the Avalonia layout host changes.
@@ -16,9 +48,9 @@ public partial class MainWindow
         var toolDefinition = left ? leftDefinition : rightDefinition;
         var canvasDefinition = left ? rightDefinition : leftDefinition;
 
-        toolDefinition.MaxWidth = 160;
+        toolDefinition.MaxWidth = 120;
         toolDefinition.MinWidth = 40;
-        toolDefinition.Width = new GridLength(40);
+        toolDefinition.Width = new GridLength(DefaultStudioToolRailWidth);
 
         canvasDefinition.MaxWidth = double.PositiveInfinity;
         canvasDefinition.MinWidth = 160;
@@ -26,6 +58,7 @@ public partial class MainWindow
 
         Grid.SetColumn(StudioToolRail, left ? 2 : 4);
         Grid.SetColumn(StudioEditorFrame, left ? 4 : 2);
+        ResizeStudioToolbar(DefaultStudioToolRailWidth);
         ToolTip.SetTip(StudioToolSplitter, left
             ? "调整左侧工具栏宽度；右键恢复默认"
             : "调整右侧工具栏宽度；右键恢复默认");
@@ -58,6 +91,7 @@ public partial class MainWindow
     private void InitializeStudioLayout()
     {
         SizeChanged += (_, _) => UpdateStudioCompactLayout();
+        StudioToolRail.SizeChanged += (_, _) => { if (StudioToolRail.Bounds.Width > 0) ResizeStudioToolbar(StudioToolRail.Bounds.Width); };
         MainColumns.ColumnDefinitions[2].PropertyChanged += (_, e) => {
             if (!_applyingStudioLayout && _studioUiState.StudioMode && !_studioUiState.StudioFocus && e.Property == ColumnDefinition.WidthProperty) {
                 var width = MainColumns.ColumnDefinitions[2].Width;
@@ -77,6 +111,11 @@ public partial class MainWindow
             if (!width.IsAbsolute) return;
             bool collapsed = width.Value < 112;
             _studioUiState.PaletteCollapsed = collapsed;
+            StudioPaletteHeader.Width = width.Value;
+            StudioToolOptionsGrid.ColumnDefinitions[0].Width = width;
+            StudioPaletteEditTop.IsVisible = StudioPaletteSortTop.IsVisible = StudioPalettePresetsTop.IsVisible = StudioPaletteOptionsTop.IsVisible = !collapsed;
+            StudioPaletteHeaderGrid.ColumnDefinitions = new ColumnDefinitions(collapsed ? "*,24" : "22,22,22,22,*,24");
+            Grid.SetColumn(StudioPaletteDockToggle, collapsed ? 1 : 5);
             StudioPaletteDockContent.IsVisible = !collapsed;
         StudioQuickColorShell.IsVisible = !collapsed && _studioUiState.StudioMode && _studioBridge != null;
             StudioPaletteDockToggle.Content = collapsed ? "▶" : "◀";

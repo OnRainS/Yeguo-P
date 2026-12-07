@@ -53,7 +53,6 @@ public partial class MainWindow
             _lastTemplate = project; _studioPart = part; _studioSex = sex; _studioReferenceSession = false;
             _studioSessionProject = true; _studioRevision = 0; _studioDraft = null; _studioInterfaceText = "";
             ExternalEditorPart.SelectedIndex = Array.IndexOf(DiyGarmentLibrary.Parts, part); ExternalEditorSex.SelectedIndex = sex;
-            ExternalEditorName.Text = Path.GetFileNameWithoutExtension(project).Replace("素材_", "");
             Directory.CreateDirectory(WorkshopDirectory); File.WriteAllText(Path.Combine(WorkshopDirectory, "last-project.txt"), PortableData.StoreProjectPath(project));
             UpdateStudioResumeButton();
             RefreshStudioPreview();

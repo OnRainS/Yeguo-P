@@ -12,8 +12,8 @@ namespace YeGuo.UI.Prototype;
 
 public partial class MainWindow
 {
-    private DiyGarment? SelectedDiyEntry() => _diyMode && _selectedDiyId.HasValue
-        ? DiyGarmentLibrary.Load(ResourcePaths.Data).FirstOrDefault(x => x.Id == _selectedDiyId.Value)
+    private DiyGarment? FindDiyEntry(int id) => _diyGarmentIds.Contains(id)
+        ? DiyGarmentLibrary.Load(ResourcePaths.Data).FirstOrDefault(x => x.Id == id)
         : null;
 
     private async Task<bool> ConfirmDiyAsync(string title, string question)
@@ -57,9 +57,9 @@ public partial class MainWindow
         }
     }
 
-    private async Task RenameSelectedDiyAsync()
+    private async Task RenameDiyAsync(int id)
     {
-        var entry = SelectedDiyEntry();
+        var entry = FindDiyEntry(id);
         if (entry is null) return;
         var dialog = new Window { Title = "重命名自制服装", Width = 400, Height = 200,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
@@ -97,9 +97,9 @@ public partial class MainWindow
         catch (Exception ex) { ShowStatus("重命名失败：" + ex.Message); }
     }
 
-    private async Task DeleteSelectedDiyAsync()
+    private async Task DeleteDiyAsync(int id)
     {
-        var entry = SelectedDiyEntry();
+        var entry = FindDiyEntry(id);
         if (entry is null) return;
         if (!await ConfirmDiyAsync("删除自制服装", "确认删除「" + entry.Name + "」？素材将移动至备份目录。")) return;
         try
@@ -119,7 +119,7 @@ public partial class MainWindow
                 throw;
             }
             _favorites.Remove(entry.Id);
-            _selectedDiyId = null;
+
             _diyGarmentIds.Remove(entry.Id);
             string manifestWarning = RefreshDiyResourceManifest();
             ReloadResourcesAfterChange();

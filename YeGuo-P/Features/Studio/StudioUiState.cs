@@ -121,6 +121,9 @@ internal sealed class StudioUiState
 
     public int PaletteSize { get; set; } = 32;
     public int SelectedPaletteIndex { get; set; }
+    public int PaletteAnchor { get; set; }
+    public int PaletteLimit { get; set; } = 4096;
+    public HashSet<int> PaletteSelection { get; } = new();
     public bool CanRemapPalette { get; set; }
     public List<string> PaletteColors { get; } = new();
     public List<int> PaletteAlphas { get; } = new();

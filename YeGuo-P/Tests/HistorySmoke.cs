@@ -9,6 +9,28 @@ static void Check(bool ok, string message)
 {
     if (!ok) throw new Exception(message);
 }
+static void VerifyBridgeTransientRead()
+{
+    string temp = Path.Combine(Path.GetTempPath(), "yeguo-bridge-read-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(temp);
+    try
+    {
+        string state = Path.Combine(temp, "interface.json");
+        string next = state + ".tmp";
+        File.WriteAllText(next, "{\"documentId\":7}");
+        var publish = System.Threading.Tasks.Task.Run(() =>
+        {
+            System.Threading.Thread.Sleep(30);
+            File.Move(next, state);
+        });
+        Check(LibreSpriteBridge.ReadTextShared(state) == "{\"documentId\":7}", "bridge tolerates transient rename gap");
+        publish.GetAwaiter().GetResult();
+        Console.WriteLine("PASS: transient native bridge replacement is retried without stale data");
+    }
+    finally { Directory.Delete(temp, true); }
+}
+if (args.Contains("--bridge-transient-read")) { VerifyBridgeTransientRead(); return; }
+if (args.Contains("--partial-diy")) { VerifyPartialDiy(); return; }
 // Startup migration fixtures are isolated from the user's real resource directories.
 static void VerifyPortableStartup()
 {
@@ -202,8 +224,39 @@ static void VerifyImportPerformance()
         using var meta = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(imported.Path, ".yeguo.json")));
         Check(meta.RootElement.GetProperty("poseFrames").GetArrayLength() == 36 &&
             meta.RootElement.GetProperty("actorPoseReferenceVersion").GetInt32() == 1, "all 36 action frames and references generated");
-        Check(BitConverter.ToUInt16(File.ReadAllBytes(imported.Path),6)==37, "37 editable frames");
-        Console.WriteLine($"PASS: complete synthetic costume import (37 frames) {importMs:F1} ms");
+        byte[] ase = File.ReadAllBytes(imported.Path);
+        Check(BitConverter.ToUInt16(ase,6)==37, "37 editable frames");
+        var layers = meta.RootElement.GetProperty("layers").EnumerateArray().Select(x => x.GetProperty("name").GetString()).ToArray();
+        var portraitNames = meta.RootElement.GetProperty("regions").EnumerateArray()
+            .Where(r => r.GetProperty("source")[2].GetInt32() == 100 && r.GetProperty("source")[3].GetInt32() == 150)
+            .Select(r => r.GetProperty("name").GetString()).ToHashSet();
+        var portraitIds = layers.Select((n,i) => (n,i)).Where(x => portraitNames.Contains(x.n)).Select(x => x.i).ToHashSet();
+        Check(portraitIds.Count > 0, "mapped portrait layers exist");
+        int offset = 128, linked = 0, independent = 0;
+        for (int frame = 0; frame < 37; frame++) {
+            int end = offset + BitConverter.ToInt32(ase,offset), layerIndex = 0;
+            for (int c = offset + 16; c < end; c += BitConverter.ToInt32(ase,c)) {
+                ushort type = BitConverter.ToUInt16(ase,c+4);
+                if (type == 0x2004) {
+                    if (portraitIds.Contains(layerIndex)) Check((BitConverter.ToUInt16(ase,c+6) & 16) != 0, "static portrait prefers linked new cels");
+                    layerIndex++;
+                }
+                if (type != 0x2005) continue;
+                int layer = BitConverter.ToUInt16(ase,c+6), celType = BitConverter.ToUInt16(ase,c+13);
+                if (portraitIds.Contains(layer) && frame > 0) {
+                    Check(celType == 1 && BitConverter.ToUInt16(ase,c+22) == 0, "every action portrait shares frame zero");
+                    linked++;
+                } else {
+                    Check(celType == 2, "small actions and original portrait frame remain independently editable");
+                    if (frame > 0) independent++;
+                }
+            }
+            offset = end;
+        }
+        Check(linked == 36 * portraitIds.Count && independent > 0, "all linked portrait cels and independent poses present");
+        StudioPoseImporter.SharePortraitCels(imported.Path);
+        Check(ase.SequenceEqual(File.ReadAllBytes(imported.Path)), "reopening already shared project is idempotent");
+        Console.WriteLine($"PASS: {linked} shared portrait cels, {independent} independent action/reference cels; 37 frames {importMs:F1} ms");
     } finally { Directory.Delete(temp,true); }
 }
 if (args.Contains("--import-performance")) { VerifyImportPerformance(); return; }
@@ -700,7 +753,7 @@ try
     string incompleteDraft = Path.Combine(processorRoot, "unfinished-draft.png");
     DiyAtlasDraft.Place(singleImage, null, incompleteDraft, "preview-head", false);
     var incomplete = DiyAtlasDraft.Inspect(incompleteDraft, "hair");
-    Check(!incomplete.CanWearInSimulator && incomplete.Missing.Contains(DiyAtlasDraft.Cell("dir-head-front").Label) &&
+    Check(incomplete.CanImportLocally && !incomplete.CanWearInSimulator && incomplete.Missing.Contains(DiyAtlasDraft.Cell("dir-head-front").Label) &&
           incomplete.Missing.Contains(DiyAtlasDraft.Cell("dir-head-back").Label) && DiyBatchImport.ValidAtlas(incompleteDraft, "hair"),
           "single PNG can be staged as 700x840 preview but cannot pass wearable frame checks");
     string filled = Path.Combine(processorRoot, "filled-draft.png");
@@ -711,9 +764,9 @@ try
     var incompleteImport = DiyBatchImport.Import(new[] { new DiyBatchCandidate(filled, "未完成发型", "hair", 2, singleImage) },
         null, null, Path.Combine(processorRoot, "incomplete-data"), Path.Combine(processorRoot, "incomplete-cache"),
         Array.Empty<(int Id,int Serial,string Part,int Sex)>());
-    Check(incompleteImport.Imported == 0 && incompleteImport.Skipped == 1 &&
-          incompleteImport.Messages.Single().Contains("缺少", StringComparison.Ordinal),
-          "incomplete preview-only drafts are rejected without registering fake outfits");
+    Check(incompleteImport.Imported == 1 && incompleteImport.Skipped == 0 &&
+          incompleteImport.Messages.Any(x => x.Contains("缺少", StringComparison.Ordinal)),
+          "incomplete drafts enter the local library with a missing-direction warning");
     Console.WriteLine("PASS: Piskel-ready atlas drafts, required layers, and yg namespace registry");
     bool invalidDiyRejected = false;
     try { DiyGarmentLibrary.Import(atlasPath, "", "hair", 2, diyData, diyCache,
@@ -1444,3 +1497,41 @@ AnimationImportSmoke.Run();
 SnapshotExportSmoke.Run();
 PoseImportSmoke.Run();
 RigGenerationSmoke.Run();
+
+static void VerifyPartialDiy()
+{
+    string root = Path.Combine(Path.GetTempPath(), "yg-partial-diy-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        string input = Path.Combine(root, "one.png"), atlas = Path.Combine(root, "draft.png");
+        using (var image = new SKBitmap(20, 30))
+        {
+            image.Erase(SKColors.Magenta);
+            using var png = SKImage.FromBitmap(image);
+            using var encoded = png.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(input, encoded.ToArray());
+        }
+        DiyAtlasDraft.Place(input, null, atlas, "preview-head", false);
+        var check = DiyAtlasDraft.Inspect(atlas, "hair");
+        Check(check.CanImportLocally && !check.CanWearInSimulator, "portrait-only hair can enter local wardrobe");
+        string empty = Path.Combine(root, "empty.png");
+        DiyAtlasDraft.CreateEmpty(empty);
+        Check(!DiyAtlasDraft.Inspect(empty, "hair").CanImportLocally, "fully empty static material rejected");
+        Check(!DiyAtlasDraft.Inspect(input, "hair").ValidFormat, "invalid format still rejected");
+        var result = DiyBatchImport.Import(new[] {
+            new DiyBatchCandidate(atlas, "半成品发型", "hair", 2, input),
+            new DiyBatchCandidate(empty, "空白发型", "hair", 2, input)
+        }, null, null, Path.Combine(root, "data"), Path.Combine(root, "cache"),
+            Array.Empty<(int Id,int Serial,string Part,int Sex)>());
+        Check(result.Imported == 1 && result.Skipped == 1, "real local partial import succeeds; empty rejected");
+        var entry = DiyGarmentLibrary.Load(Path.Combine(root, "data")).Single();
+        Check(entry.Name == "半成品发型", "explicit garment name persisted");
+        string folder = Path.Combine(root, "cache", DiyGarmentLibrary.Code(entry));
+        Check(File.Exists(Path.Combine(folder, "asset.zip")), "partial package generated");
+        using var blankDirection = SKBitmap.Decode(Path.Combine(folder, "dir3_head.png"));
+        Check(blankDirection.Pixels.All(pixel => pixel.Alpha == 0), "missing direction stays transparent");
+        Console.WriteLine("PASS: partial DIY import, explicit name, unchanged empty directions, invalid/empty guards");
+    }
+    finally { Directory.Delete(root, true); }
+}

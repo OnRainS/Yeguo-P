@@ -3,7 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SkiaSharp;
@@ -240,6 +243,53 @@ public partial class MainWindow
         finally { _studioExchangeBusy = false; }
     }
 
+    private async Task<string?> PromptStudioGarmentNameAsync()
+    {
+        var dialog = new Window
+        {
+            Title = "加入自制服装", Width = 420, SizeToContent = SizeToContent.Height,
+            CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false
+        };
+        DialogUiStyles.Apply(dialog);
+        var name = new TextBox
+        {
+            PlaceholderText = "例如：樱花短发", MinHeight = 40, MaxLength = 60,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        var cancel = new Button { Content = "取消", IsCancel = true };
+        var confirm = new Button
+        {
+            Content = "确认入库", IsDefault = true, IsEnabled = false,
+            Background = Brush("#252A34"), Foreground = Brushes.White
+        };
+        name.TextChanged += (_, _) => confirm.IsEnabled = !string.IsNullOrWhiteSpace(name.Text);
+        cancel.Click += (_, _) => dialog.Close(null);
+        confirm.Click += (_, _) =>
+        {
+            string value = (name.Text ?? "").Trim();
+            if (value.Length is >= 1 and <= 60) dialog.Close(value);
+        };
+        dialog.Content = new Border
+        {
+            Padding = new Thickness(20), Background = Brush("#FFFFFF"),
+            Child = new StackPanel
+            {
+                Spacing = 12, Children =
+                {
+                    new TextBlock { Text = "素材名称", FontSize = 16, FontWeight = FontWeight.SemiBold },
+                    name,
+                    new TextBlock { Text = "这是自制服装库中显示的名称，不会修改绘图工程文件名。",
+                        FontSize = 12, Foreground = Brush("#64748B"), TextWrapping = TextWrapping.Wrap },
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
+                        HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, confirm } }
+                }
+            }
+        };
+        dialog.Opened += (_, _) => name.Focus();
+        return await dialog.ShowDialog<string?>(this);
+    }
+
     private bool _completingLibreSprite;
     private async Task<bool> CompleteLibreSpriteProjectAsync()
     {
@@ -247,12 +297,6 @@ public partial class MainWindow
         _completingLibreSprite = true;
         try
         {
-            string name = (ExternalEditorName.Text ?? "").Trim();
-            if (name.Length is < 1 or > 60)
-            {
-                LibreSpriteStatus.Text = "请先填写 1–60 字的服装名称。";
-                return false;
-            }
             if (_lastTemplate == null || !File.Exists(_lastTemplate) ||
                 !string.Equals(Path.GetExtension(_lastTemplate), ".ase", StringComparison.OrdinalIgnoreCase))
             {
@@ -276,6 +320,10 @@ public partial class MainWindow
                 return false;
             }
 
+            StudioPublishFlyoutButton.Flyout?.Hide();
+            string? name = await PromptStudioGarmentNameAsync();
+            if (name == null) return false;
+
             using var interfaceDocument = System.Text.Json.JsonDocument.Parse(
                 LibreSpriteBridge.ReadTextShared(Path.Combine(_studioBridge.DirectoryPath, "interface.json")));
             var interfaceRoot = interfaceDocument.RootElement.Clone();
@@ -298,11 +346,9 @@ public partial class MainWindow
             await Task.Run(() => PicaLayerExporter.Export(
                 manifest, destination, snapshotDirectory));
             var check = DiyAtlasDraft.Inspect(destination, part);
-            if (!check.CanWearInSimulator)
+            if (!check.CanImportLocally)
             {
-                _beginnerLessonIndex = 4;
-                RefreshBeginnerLesson();
-                LibreSpriteStatus.Text = "素材未完成，未导入：" + check.Summary;
+                LibreSpriteStatus.Text = "未导入：" + check.Summary;
                 return false;
             }
             var oldDiyIds = DiyGarmentLibrary.Load(ResourcePaths.Data)
@@ -360,6 +406,9 @@ public partial class MainWindow
                   Environment.NewLine + Path.GetFileName(exportedPackage) +
                   (approximatePoses ? Environment.NewLine +
                    "动作姿态由底模几何推算；如有复杂衣袖或裙摆，请逐帧检查。" : "");
+            if (!check.CanWearInSimulator)
+                SetStudioStatusMessage("已加入自制服装：" + name + "；" + check.Summary, 15000);
+            else SetStudioStatusMessage("已加入自制服装：" + name, 10000);
             return true;
         }
         catch (Exception ex) { SetStudioStatusMessage("导出并试穿失败：" + ex.Message); return false; }
@@ -485,17 +534,13 @@ public partial class MainWindow
             if (path == null) return;
             string part = TemplatePart;
             var inspected = DiyAtlasDraft.Inspect(path, part);
-            if (!inspected.CanWearInSimulator)
+            if (!inspected.CanImportLocally)
             {
                 LibreSpriteStatus.Text = "未通过：" + inspected.Summary;
                 return;
             }
-            string name = (ExternalEditorName.Text ?? "").Trim();
-            if (name.Length is < 1 or > 60)
-            {
-                LibreSpriteStatus.Text = "请先填写 1–60 字的服装名称。";
-                return;
-            }
+            string? name = await PromptStudioGarmentNameAsync();
+            if (name == null) return;
             int sex = ExternalEditorSex.SelectedIndex;
             if (sex is < 0 or > 2)
             {
@@ -513,7 +558,7 @@ public partial class MainWindow
             }
             ReloadResourcesAfterChange();
             Render();
-            LibreSpriteStatus.Text = "已导入自制服装，可切换左侧自制服装试穿。";
+            SetStudioStatusMessage("已导入自制服装：" + name + (inspected.CanWearInSimulator ? "" : "；" + inspected.Summary), 15000);
         }
         catch (Exception ex) { SetStudioStatusMessage("导入失败：" + ex.Message); }
         finally { _studioExchangeBusy = false; }

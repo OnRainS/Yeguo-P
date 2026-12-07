@@ -178,7 +178,6 @@ public partial class MainWindow
                 SetStudioStatusMessage("已导入底模，原尺寸保留；在上方绘制层开始创作。", 20000);
                 return asset.Path;
             }
-            if (asset.IsTemplate) ExternalEditorName.Text = asset.Name;
             SetStudioStatusMessage("已导入「" + asset.Name + "」的编辑副本。原素材保留；可手绘、另存 ASE。" +
                 (asset.IsTemplate ? "已按分类放入对应模板图层，试穿已开启。" : "普通图片可编辑；动作格不会自动变成时间帧。") + smallNotice, 20000);
             return asset.Path;

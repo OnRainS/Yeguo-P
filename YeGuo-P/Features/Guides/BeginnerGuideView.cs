@@ -84,7 +84,7 @@ public partial class MainWindow
                 _beginnerLessonIndex = 6;
                 RefreshBeginnerLesson();
                 LibreSpriteStatus.Text =
-                    "必要图像区域已齐全，接下来填写名称并「完成并试穿」。" +
+                    "必要图像区域已齐全，点击「加入自制服装」后填写名称。" +
                     Environment.NewLine +
                     "注意：这只检查基本结构；还需要查看遮挡、动作和像素质量。";
             }
@@ -95,7 +95,7 @@ public partial class MainWindow
                 LibreSpriteStatus.Text =
                     "还没画完：" + string.Join("、", result.Missing) +
                     Environment.NewLine +
-                    "回到对应「绘制_」图层补画，Ctrl+S 保存后再检查。";
+                    "可以先加入自制服装试穿，缺失方向暂不显示；完全空白的图集不可入库。";
             }
         }
         catch (Exception ex)

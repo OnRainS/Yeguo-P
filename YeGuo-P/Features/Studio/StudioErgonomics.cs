@@ -16,16 +16,15 @@ public partial class MainWindow
     private readonly HashSet<long> _studioViewedDocuments = new();
     private int _studioViewChangeSerial;
 
-    private static Control StudioToolGlyph(string tool, bool hasGroup)
+    private Control StudioToolGlyph(string tool, bool hasGroup)
     {
-        // Keep the original 16px LibreSprite glyph centered in the 28px hit target.
-        var glyph = new Grid { Width = 28, Height = 28 };
-        var icon = StudioIcons.Image("tool:" + tool, 16);
+        var glyph = new Grid { Width = _studioToolButtonSize, Height = _studioToolButtonSize };
+        var icon = SizedStudioToolIcon("tool:" + tool);
         icon.HorizontalAlignment = HorizontalAlignment.Center;
         icon.VerticalAlignment = VerticalAlignment.Center;
         glyph.Children.Add(icon);
         if (hasGroup) glyph.Children.Add(new Avalonia.Controls.Shapes.Path {
-            Data = Avalonia.Media.Geometry.Parse("M 0,4 L 4,4 L 4,0 Z"), Fill = Avalonia.Media.Brushes.DimGray, Width = 4, Height = 4,
+            Data = Avalonia.Media.Geometry.Parse("M 0,4 L 4,4 L 4,0 Z"), Fill = Avalonia.Media.Brushes.DimGray, Width = Math.Max(4, _studioToolButtonSize / 9), Height = Math.Max(4, _studioToolButtonSize / 9),
             Stretch = Avalonia.Media.Stretch.Fill, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Margin = new Thickness(0, 0, 1, 1)
         });
         return glyph;

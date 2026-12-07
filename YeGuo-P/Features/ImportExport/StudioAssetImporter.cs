@@ -97,7 +97,7 @@ internal static class StudioAssetImporter
                 File.Delete(Path.ChangeExtension(mapped, ".yeguo.json"));
             }
         }
-        if (template) StudioPoseImporter.RefreshActorReferences(target);
+        if (template) { StudioPoseImporter.RefreshActorReferences(target); StudioPoseImporter.SharePortraitCels(target); }
         name ??= System.IO.Path.GetFileNameWithoutExtension(source);
         string stem = string.Concat(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim().TrimEnd('.');
         if (stem.Length > 60) stem = stem[..60];

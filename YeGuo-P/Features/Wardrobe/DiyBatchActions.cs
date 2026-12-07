@@ -124,7 +124,7 @@ public partial class MainWindow
                 foreach (var c in scanned)
                 {
                     bool valid = DiyBatchImport.ValidAtlas(c.Path) &&
-                        (c.PackagePath != null || c.Part == null || DiyAtlasDraft.Inspect(c.Path, c.Part).CanWearInSimulator);
+                        (c.PackagePath != null || c.Part == null || DiyAtlasDraft.Inspect(c.Path, c.Part).CanImportLocally);
                     var row = new Grid { ColumnDefinitions = new ColumnDefinitions("68,*,130,120"),
                         ColumnSpacing = 8, MinHeight = 68 };
                     // The original file is the sprite sheet. Use the atlas preview region rather than

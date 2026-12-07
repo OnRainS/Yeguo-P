@@ -18,7 +18,16 @@ internal static class PoseImportSmoke
         for (at += 16; at < end;) {
             int length = BitConverter.ToInt32(bytes, at); int b = at + 6;
             if (BitConverter.ToUInt16(bytes, at + 4) == 0x2005) {
-                Check(BitConverter.ToUInt16(bytes, b + 7) == 2, "pose has independent editable compressed cels");
+                int type = BitConverter.ToUInt16(bytes, b + 7);
+                int layer = BitConverter.ToUInt16(bytes, b);
+                if (type == 1) {
+                    int target = BitConverter.ToUInt16(bytes, b + 16);
+                    Check(target < frame, "linked cel references an earlier frame");
+                    result[layer] = Cels(bytes, target)[layer];
+                    at += length;
+                    continue;
+                }
+                Check(type == 2, "pose has editable compressed or linked cels");
                 using var packed = new MemoryStream(bytes, b + 20, length - 26); using var zip = new ZLibStream(packed, CompressionMode.Decompress); using var raw = new MemoryStream(); zip.CopyTo(raw);
                 result[BitConverter.ToUInt16(bytes, b)] = (BitConverter.ToInt16(bytes, b + 2), BitConverter.ToInt16(bytes, b + 4), BitConverter.ToUInt16(bytes, b + 16), raw.ToArray());
             }

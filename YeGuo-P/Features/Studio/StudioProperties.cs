@@ -176,22 +176,7 @@ public partial class MainWindow
     private void SyncStudioProperties(JsonElement root,string tool)
     {
         var values=root.GetProperty("settings");
-        if (values.TryGetProperty("color-selector", out var selectorValue))
-        {
-            StudioSpectrum.SelectedSelectorMode = selectorValue.GetInt32() switch
-            {
-                2 => StudioColorSpectrum.SelectorMode.RgbWheel,
-                3 => StudioColorSpectrum.SelectorMode.RybWheel,
-                4 => StudioColorSpectrum.SelectorMode.TintShadeTone,
-                _ => StudioColorSpectrum.SelectorMode.Spectrum
-            };
-        }
-        if (values.TryGetProperty("color-wheel-model", out var wheelModel))
-            StudioSpectrum.UseRybHueWheel = wheelModel.GetInt32() == 1;
-        if (values.TryGetProperty("color-wheel-discrete", out var discreteWheel))
-            StudioSpectrum.DiscreteWheel = discreteWheel.GetInt32() != 0;
-        if (values.TryGetProperty("color-wheel-harmony", out var harmonyMode))
-            StudioSpectrum.SelectedHarmony = (StudioColorSpectrum.HarmonyMode)Math.Clamp(harmonyMode.GetInt32(), 0, 7);
+        SyncStudioColorMode(root);
         var slots=root.GetProperty("brushSlots").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
         bool brushSlotsChanged = !slots.SequenceEqual(_studioUiState.BrushSlots);
         if (brushSlotsChanged)
@@ -298,13 +283,12 @@ public partial class MainWindow
         _studioCelMenu=Make("cel");
         _studioMatrixSignature="";
     }
-    private void StudioPaletteTopAction_Click(object? sender, RoutedEventArgs e)
+    private async void StudioPaletteTopAction_Click(object? sender, RoutedEventArgs e)
     {
         string action = (sender as Button)?.Tag?.ToString() ?? "";
         if (action == "edit")
         {
-            StudioQuickColorExpander.IsExpanded = true;
-            StudioSpectrum.Focus();
+            await ShowStudioPaletteEditorAsync();
         }
         else if (action == "presets" && sender is Button button)
         {
@@ -318,17 +302,20 @@ public partial class MainWindow
         StudioUiState state = _studioUiState;
         int count = state.PaletteColors.Count;
         StudioPaletteIndex.Maximum = Math.Max(1, count);
-        StudioPaletteIndex.Value = state.SelectedPaletteIndex + 1;
-        StudioPaletteAppend.IsEnabled = count < 256;
+        bool wasSyncing = _studioUiSync; _studioUiSync = true;
+        try { StudioPaletteIndex.Value = state.SelectedPaletteIndex + 1; }
+        finally { _studioUiSync = wasSyncing; }
+        StudioPaletteAppend.IsEnabled = count < state.PaletteLimit;
+        StudioPaletteSelectionHint.Text = state.PaletteSelection.Count > 1
+            ? $"已选 {state.PaletteSelection.Count} 色 · Shift 点击可更改色段"
+            : $"{count} 色 · Shift+点击选择色段";
         StudioPaletteRangeEnd.Maximum = Math.Max(1, count);
         foreach (var button in StudioPalette.Children.OfType<Button>())
         {
             if (button.Tag is not int index) continue;
-            bool selected = state.HasPaletteRange &&
-                            index >= state.PaletteRangeStart &&
-                            index <= state.PaletteRangeEnd;
-            button.BorderThickness = new Thickness(selected ? 2 : 1);
-            button.BorderBrush = Brush(selected ? "#607089" : "#E1E5EC");
+            bool selected = state.PaletteSelection.Contains(index);
+            button.BorderThickness = new Thickness(selected ? 3 : 1);
+            button.BorderBrush = Brush(selected ? "#3478F6" : "#E1E5EC");
         }
         if (!StudioPaletteAlpha.IsKeyboardFocusWithin &&
             state.SelectedPaletteIndex >= 0 &&
@@ -342,11 +329,17 @@ public partial class MainWindow
     {
         InitializeStudioPresets();
         SyncStudioPaletteOperations(root);
+        SyncStudioColorMode(root);
+        _studioUiState.PaletteLimit = root.TryGetProperty("sprite", out var sprite) && sprite.GetProperty("pixelFormat").GetInt32() == 2 ? 256 : 4096;
         _studioUiState.PaletteColors.Clear();
         _studioUiState.PaletteColors.AddRange(root.GetProperty("palette").EnumerateArray().Select(x=>x.GetString() ?? "#000000"));
         _studioUiState.PaletteAlphas.Clear();
         _studioUiState.PaletteAlphas.AddRange(root.GetProperty("paletteAlpha").EnumerateArray().Select(x=>x.GetInt32()));
-        _studioUiState.SelectedPaletteIndex=Math.Clamp(_studioUiState.SelectedPaletteIndex,0,Math.Max(0,_studioUiState.PaletteColors.Count-1));
+        _studioUiState.SelectedPaletteIndex=Math.Clamp(root.TryGetProperty("paletteSelectedEntry", out var entry) ? entry.GetInt32() : _studioUiState.SelectedPaletteIndex,0,Math.Max(0,_studioUiState.PaletteColors.Count-1));
+        _studioUiState.PaletteSelection.Clear();
+        if (root.TryGetProperty("paletteSelection", out var selection))
+            foreach (var index in selection.EnumerateArray()) _studioUiState.PaletteSelection.Add(index.GetInt32());
+        if (_studioUiState.PaletteSelection.Count <= 1) _studioUiState.PaletteAnchor = _studioUiState.SelectedPaletteIndex;
         _studioUiState.BackgroundHex = root.GetProperty("backgroundColor").GetString() ?? "#000000";
         var picked=root.GetProperty("paletteRange");
         _studioUiState.HasPaletteRange = picked.GetArrayLength() == 2;
@@ -359,6 +352,7 @@ public partial class MainWindow
     {
         if(_studioUiSync || _studioUiState.PaletteColors.Count==0)return;
         _studioUiState.SelectedPaletteIndex=Math.Clamp((int)(e.NewValue??1)-1,0,_studioUiState.PaletteColors.Count-1);
+        _studioUiState.PaletteAnchor = _studioUiState.SelectedPaletteIndex;
         if (_studioUiState.SelectedPaletteIndex < _studioUiState.PaletteAlphas.Count)
             StudioPaletteAlpha.Value=_studioUiState.PaletteAlphas[_studioUiState.SelectedPaletteIndex];
         await StudioCommandAsync("palette-pick",_studioUiState.SelectedPaletteIndex.ToString(CultureInfo.InvariantCulture));
@@ -372,7 +366,7 @@ public partial class MainWindow
     private async void StudioPaletteApply_Click(object? sender,RoutedEventArgs e)=>await ApplyStudioPaletteColor(false);
     private async void StudioPaletteAppend_Click(object? sender,RoutedEventArgs e)=>await ApplyStudioPaletteColor(true);
     private async void StudioPaletteRange_Click(object? sender,RoutedEventArgs e)
-    {await StudioCommandAsync("palette-range",$"{_studioUiState.SelectedPaletteIndex} {Math.Clamp((int)(StudioPaletteRangeEnd.Value??1)-1,0,Math.Max(0,_studioUiState.PaletteColors.Count-1))}");}
+    => await SelectStudioPaletteRangeAsync(_studioUiState.SelectedPaletteIndex, Math.Clamp((int)(StudioPaletteRangeEnd.Value??1)-1,0,Math.Max(0,_studioUiState.PaletteColors.Count-1)));
     private async void StudioShadeApply_Click(object? sender,RoutedEventArgs e)=>await StudioCommandAsync("shade",(StudioShadeIndices.Text??"").Trim());
     private async void StudioBrushSlot_Click(object? sender,RoutedEventArgs e)
     {if(StudioBrushSlots.SelectedIndex>=0 && StudioBrushSlots.SelectedIndex<_studioUiState.BrushSlots.Count)await StudioCommandAsync((sender as Button)?.Tag?.ToString()??"brush-load",_studioUiState.BrushSlots[StudioBrushSlots.SelectedIndex].ToString(CultureInfo.InvariantCulture));}

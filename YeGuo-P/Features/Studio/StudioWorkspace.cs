@@ -22,7 +22,6 @@ public partial class MainWindow
     private string _studioLastColor = "";
     private bool _studioUiSync, _studioSessionProject = true, _studioReferenceSession;
     private string _studioMenuSignature = "";
-    private string _studioNativeColorSelector = "";
     private string _studioInterfaceText = "", _studioLayerSignature = "", _studioPaletteSignature = "";
     private readonly Dictionary<int, List<MenuItem>> _studioMenuCommands = new();
     private readonly Dictionary<string, string> _studioSyncErrors = new();
@@ -163,7 +162,7 @@ public partial class MainWindow
         {
             selectedButton.Content = StudioToolGlyph(active, _studioGroupedToolButtons.Contains(selectedButton));
             selectedButton.Tag = active;
-            ToolTip.SetTip(selectedButton, StudioToolLabel(active) + (_studioGroupedToolButtons.Contains(selectedButton) ? " · 左键选择同组工具" : ""));
+            ToolTip.SetTip(selectedButton, StudioToolLabel(active) + (_studioGroupedToolButtons.Contains(selectedButton) ? " · 右键展开同组工具" : ""));
             AutomationProperties.SetName(selectedButton, StudioToolLabel(active));
         }
         _studioUiState.BrushSize = rootElement.GetProperty("size").GetInt32();
@@ -293,6 +292,8 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 			if (text2 != _studioMenuSignature && !StudioMainMenu.Items.OfType<MenuItem>().Any((MenuItem x) => x.IsSubMenuOpen))
 			{
 				_studioMenuCommands.Clear();
+                _studioSelectorMenuItems.Clear();
+                _studioRemapMenus.Clear();
 				BuildStudioMenu(rootElement.GetProperty("menu"));
 				BuildStudioContextMenus(rootElement.GetProperty("contextMenus"));
 				_studioMenuSignature = text2;
@@ -330,7 +331,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
             StudioGenerateActionsButton.IsEnabled = flag && !_studioRigGenerating && _studioPart is "clot" or "pant";
             if (_studioGenerateActionsMenuItem != null) _studioGenerateActionsMenuItem.IsEnabled = StudioGenerateActionsButton.IsEnabled;
             bool animatedTemplate = flag && rootElement.GetProperty("frames").GetInt32() > 1;
-            StudioPublishButton.Content = animatedTemplate ? "加入动态自制服装" : "加入自制服装";
+            StudioPublishButton.Content = animatedTemplate ? "加入动态自制服装…" : "加入自制服装…";
             StudioPublishButton.IsEnabled = flag;
             if (_studioPublishMenuItem != null)
             {
@@ -347,7 +348,6 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                 // Never transfer a previous tab's metadata into this document.
 				_lastTemplate = text3;
 			}
-			string text5 = (ExternalEditorName.Text ?? "").Trim();
 			bool codeAnimation = rootElement.GetProperty("layers").EnumerateArray().Any(x => x.TryGetProperty("userDataText", out var data) && (data.GetString() ?? "").StartsWith("yeguo-pyxel/1\n", StringComparison.Ordinal));
 			if (!flag)
 			{
@@ -399,13 +399,14 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 				_studioLayerSignature = rawText;
 			}
 			JsonElement property2 = rootElement.GetProperty("palette");
-			rawText = _studioUiState.PaletteSize + ":" + property2.GetRawText();
+			rawText = _studioUiState.PaletteSize + ":" + property2.GetRawText() + ":" + rootElement.GetProperty("paletteAlpha").GetRawText();
 			if (rawText != _studioPaletteSignature)
 			{
                 _studioUiState.PaletteColors.Clear();
                 foreach (JsonElement paletteColor in property2.EnumerateArray())
                     _studioUiState.PaletteColors.Add(paletteColor.GetString() ?? "#000000");
                 BuildStudioPalette(_studioUiState.PaletteColors);
+                ApplyStudioPaletteEditorState();
 				_studioPaletteSignature = rawText;
 			}
 			if (synced) _studioInterfaceText = text;
@@ -721,6 +722,20 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
             };
             return menuItem;
         }
+        if (text2 == "PaletteEditor" || text2 == "PaletteSize")
+        {
+            menuItem.Header = text2 == "PaletteEditor" ? "编辑调色板…" : "调色板大小…";
+            menuItem.Click += async (_, e) => { e.Handled = true; await RunStudioNamedCommandAsync(text2); };
+            return menuItem;
+        }
+        if (text2 == "SetColorSelector")
+        {
+            string label = normalizedHeader.Replace(" ", "");
+            int selector = label.Contains("RYB", StringComparison.OrdinalIgnoreCase) ? 3 : label.Contains("RGB", StringComparison.OrdinalIgnoreCase) ? 2 : label.Contains("Spectrum", StringComparison.OrdinalIgnoreCase) || label.Contains("色谱") || label.Contains("光谱") ? 1 : 4;
+            menuItem.Click += async (_, e) => { e.Handled = true; await SelectStudioColorModeAsync(selector); };
+            _studioSelectorMenuItems.Add((menuItem, selector));
+            return menuItem;
+        }
         if (text2 == "LayerProperties")
         {
             menuItem.Header = "图层属性";
@@ -873,24 +888,6 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 					} : null);
 				}
 			}
-            if (item.TryGetProperty("id", out var commandId) &&
-                commandId.GetString() == "SetColorSelector" &&
-                item.GetProperty("checked").GetBoolean())
-            {
-                string selectorLabel = (item.GetProperty("text").GetString() ?? "").Replace("&", "").Trim();
-                if (selectorLabel != _studioNativeColorSelector)
-                {
-                    _studioNativeColorSelector = selectorLabel;
-                    StudioSpectrum.SelectedSelectorMode = selectorLabel switch
-                {
-                    "Color Tint/Shade/Tone" or "颜色浅色调/暗色调/中间调" => StudioColorSpectrum.SelectorMode.TintShadeTone,
-                    "Color Spectrum" or "颜色光谱" => StudioColorSpectrum.SelectorMode.Spectrum,
-                    "RGB Color Wheel" or "RGB 色轮" => StudioColorSpectrum.SelectorMode.RgbWheel,
-                    "RYB Color Wheel" or "RYB 色轮" => StudioColorSpectrum.SelectorMode.RybWheel,
-                    _ => StudioSpectrum.SelectedSelectorMode
-                };
-                }
-            }
             UpdateStudioMenu(item.GetProperty("children"));
 		}
 	}
@@ -929,6 +926,9 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
         }
 
         StudioTools.Children.Clear();
+        _studioToolButtons.Clear();
+        _studioGroupedToolButtons.Clear();
+        _studioToolChoiceButtons.Clear();
         Flyout? activeToolFlyout = null;
 		string[][] array2 = array;
 		foreach (string[] source in array2)
@@ -942,9 +942,9 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
 			{
 				Content = StudioToolGlyph(ids[0], ids.Length > 1),
 				Tag = ids[0],
-				Width = 28.0,
-				Height = 28.0,
-				MinHeight = 28.0,
+				Width = _studioToolButtonSize,
+				Height = _studioToolButtonSize,
+				MinHeight = _studioToolButtonSize,
 				Padding = new Thickness(0.0),
 				HorizontalContentAlignment = HorizontalAlignment.Center
 			};
@@ -959,8 +959,8 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                 string selected = id;
                 var choice = new Button
                 {
-                    Content = StudioIcons.Image("tool:" + selected, 16),
-                    Width = 28, Height = 28, MinHeight = 28, Padding = new Thickness(0),
+                    Content = SizedStudioToolIcon("tool:" + selected), Tag = selected,
+                    Width = _studioToolButtonSize, Height = _studioToolButtonSize, MinHeight = _studioToolButtonSize, Padding = new Thickness(0),
                     CornerRadius = new CornerRadius(0)
                 };
                 ToolTip.SetTip(choice, StudioToolLabel(selected));
@@ -987,6 +987,7 @@ private void SyncStudioInterface(LibreSpriteBridge bridge)
                         await StudioCommandAsync("tool", selected);
                 };
                 strip.Children.Add(choice);
+                _studioToolChoiceButtons.Add(choice);
             }
             // Close a previous group's popup as soon as the pointer enters another
             // main tool button. Otherwise the old flyout consumes the next click,
@@ -1032,7 +1033,8 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 			AutomationProperties.SetName(button, StudioToolLabel(ids[0]));
 			StudioTools.Children.Add(button);
 		}
-		InitializeStudioFrameIcons();
+        InitializeStudioFrameIcons();
+        ResizeStudioToolbar(StudioToolRail.Bounds.Width > 0 ? StudioToolRail.Bounds.Width : DefaultStudioToolRailWidth);
 	}
 
 	private void InitializeStudioFrameIcons()
@@ -1042,7 +1044,7 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 		StudioPlayFrame.Content = StudioIcons.Image("part:ani_play", 16);
 		StudioNextFrame.Content = StudioIcons.Image("part:ani_next", 16);
 		StudioLastFrame.Content = StudioIcons.Image("part:ani_last", 16);
-        StudioPreviewToggleButton.Content = StudioIcons.Image("tool:minieditor", 16);
+        StudioPreviewToggleButton.Content = SizedStudioToolIcon("tool:minieditor");
         StudioOnionSkin.Content = "残影";
         StudioPixelGrid.Content = "网格";
 
@@ -1211,7 +1213,7 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 				MinHeight = swatchSize,
 				Padding = new Thickness(0.0),
 				Margin = new Thickness(0.0, 0.0, 2.0, 2.0),
-				Background = Brush(color)
+				Background = new SolidColorBrush(Color.FromArgb((byte)(_studioUiState.PaletteAlphas.Count > index ? _studioUiState.PaletteAlphas[index] : 255), Color.Parse(color).R, Color.Parse(color).G, Color.Parse(color).B))
 			};
 			ToolTip.SetTip(button, $"{index + 1} · {color} · Shift 点击选择色段；右键设为背景色");
 			button.AddHandler(InputElement.PointerPressedEvent, async (object? _, PointerPressedEventArgs e) =>
@@ -1225,7 +1227,7 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 				else if (currentPoint.Properties.IsLeftButtonPressed && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
 				{
 					e.Handled = true;
-					await StudioCommandAsync("palette-range", $"{_studioUiState.SelectedPaletteIndex} {index}");
+					await SelectStudioPaletteRangeAsync(_studioUiState.PaletteAnchor, index);
 				}
                 else
                 {
@@ -1297,8 +1299,7 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
     {
         if (sender is not MenuItem item) return;
         bool ryb = string.Equals(item.Tag?.ToString(), "ryb", StringComparison.Ordinal);
-        StudioSpectrum.UseRybHueWheel = ryb;
-        await StudioCommandAsync("setting", "color-wheel-model=" + (ryb ? "1" : "0"));
+        await SelectStudioColorModeAsync(ryb ? 3 : 2);
     }
 
     private async void StudioSpectrum_Discrete_Click(object? sender, RoutedEventArgs e)
@@ -1420,7 +1421,6 @@ ToolTip.SetTip(button, StudioToolLabel(ids[0]) + ((ids.Length > 1) ? " · 右键
 		_studioToolButtons.Clear();
         _studioUiState.ActiveToolId = "";
         _studioGroupedToolButtons.Clear();
-        _studioNativeColorSelector = "";
 		_studioInterfaceText = (_studioLayerSignature = (_studioPaletteSignature = (_studioMenuSignature = "")));
 		BuildStudioMenu(default);
         StudioDocumentTabs.Children.Clear();

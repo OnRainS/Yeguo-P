@@ -7087,11 +7087,11 @@
     },
     {
       "path": "YeGuo-P/Features/Guides/BeginnerGuideView.cs",
-      "sha256": "5bcb3410b76481b058fd69cd23c6aaf774385b48ca113180e2e35c11e644acf9"
+      "sha256": "5ef16a5399ea856e447a8f02c5f2b30d3a84fc4f679e4d20cdcba2dcac3b9f59"
     },
     {
       "path": "YeGuo-P/Features/Guides/BeginnerStudyGuide.cs",
-      "sha256": "5603c6be05a1e8d5fed6ef0cd355cf24dec46d317106836cd5afceffcb49f038"
+      "sha256": "7de60276baa20954e6bc770f517a021495017f6af449fc67ad2931f6ee81b7cf"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/BlueprintCodec.cs",
@@ -7123,15 +7123,15 @@
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioAssetImport.cs",
-      "sha256": "75dcaa0c2ea04c29531b17dfd31cb2b32842f1711ee374dd7eb39f002db9a020"
+      "sha256": "6ad8fcabd1a12010cb07776c712ac876a89ef615ef612564e17f85e3f21e8ac3"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioAssetImporter.cs",
-      "sha256": "e4e78710cc8ef8f00cdc3304167227096c74c840915b6e0ada101c31c4c86358"
+      "sha256": "437058549a130f9e95a79ab96b11e4cc2ba3295407636ebb9895b720b49a1d6f"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioPoseImporter.cs",
-      "sha256": "fb1d00a77bad664ec3e6386c8e9eb0bc694f518d686d2b22903cb250dd66c015"
+      "sha256": "ad6aa2592c36293674b0cc7df30d65063cb4b952c5ba2fd25c80e3f15316caec"
     },
     {
       "path": "YeGuo-P/Features/ImportExport/StudioTemplateImporter.cs",
@@ -7239,7 +7239,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/DiyStudioActions.cs",
-      "sha256": "64c050d4a46bac3b38ea0255fb8f8cd5ec2fb89e2807cceddb791522d2dd2676"
+      "sha256": "674d81e6451d1985820d517d72eec8816c29203805aac8023d8371ea09026488"
     },
     {
       "path": "YeGuo-P/Features/Studio/DiyStudioInline.cs",
@@ -7247,11 +7247,11 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteBridge.cs",
-      "sha256": "1b0751698e7e58403e1f3e6dd2800ccb6819e762cb76bd1b35c64705278fa27b"
+      "sha256": "5aa05a258bcaa56e55b0e857e1b631edbee2a2ff7932ab95a70df8ff77a4b115"
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteExchange.cs",
-      "sha256": "89dde98e7495db0eb48b9f99a00880b85027f338948f60b7a51ed1be867dd792"
+      "sha256": "16ee62d35d44a67b7d8fe5b6b116cc5f0aab152a3dadabc295cfa6fd73900078"
     },
     {
       "path": "YeGuo-P/Features/Studio/LibreSpriteInlineStudio.cs",
@@ -7283,7 +7283,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioAnimatedPublish.cs",
-      "sha256": "d969ddd9281622924fe37b4604abb7f7c6ca555049680938a69986ed5567f70a"
+      "sha256": "6bbad4758c55b008c9718943d0e90bdd72815a583a94231189db2a79ae4add12"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioBlankDocument.cs",
@@ -7427,7 +7427,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioRigActions.cs",
-      "sha256": "abd3ec2b031aaed342c069a859cbd53ef972075d4d27cbaec05a1823e8de0c24"
+      "sha256": "c9ac5850035ab0e9590dfb8dea7a8a7fe2ab4aab7c557d6747db7a66557fde57"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioSessionRestore.cs",
@@ -7455,7 +7455,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioTemplateBinding.cs",
-      "sha256": "741ce077892224c0f1700acd3d1be70f26487253675dc0ab990b0b60bda4cfea"
+      "sha256": "43edfabfcb6572d9ada69fafc8bedb0a00e7b4dbc8f26eaeddc7ac4a6b37b436"
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioTimeline.cs",
@@ -7467,7 +7467,7 @@
     },
     {
       "path": "YeGuo-P/Features/Studio/StudioWorkspace.cs",
-      "sha256": "27d59c1caa68fff21620ba0a35b0e123ef3f23240cc40c63fd800b6cc0133525"
+      "sha256": "139f512165526b5535066075226a047e0d276bf0085668e89828f9c849825d3a"
     },
     {
       "path": "YeGuo-P/Features/Studio/YeGuoNativeStudio.cs",
@@ -7483,15 +7483,15 @@
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/DiyAtlasDraft.cs",
-      "sha256": "92cb1a8ea98a7f5924cb7bb31f715ad2ccb62d8685180009c8216d91e4cbb4b2"
+      "sha256": "de9343467a006bee927f2bbb38a63af8ba7da9ea8f8eaa41a0f7475e27fc9cb3"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/DiyBatchActions.cs",
-      "sha256": "f1a3e9b69279b0d6b7772e6e2ed9d09260af8db651379d6cf54044b960b5ae80"
+      "sha256": "603758e40a17aefc5f6075e07187059e1ce19383cbed7f16509b7793ef6e14a6"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/DiyBatchImport.cs",
-      "sha256": "343854f1a39420a8a9b4ef9c2f3dba47c00e9e8b1f36156d9ef9c8d3d3909e72"
+      "sha256": "fba4d54541986c8d46eb04d9ab6895d4176d086673a79911322a997a4962e04c"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/DiyGarmentLibrary.cs",
@@ -7499,7 +7499,7 @@
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/DiyManageActions.cs",
-      "sha256": "deefd71305235ca126d6840451d4964a17a8cafafab295d218091d12ae9eb21f"
+      "sha256": "bbf92e1df12f36611a8d5f260f2c14389197b11b6988f0eb9c36c73e81b18049"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/LayeredHairPreview.cs",
@@ -7511,7 +7511,7 @@
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/WardrobeActions.cs",
-      "sha256": "e54689b5ee3a8bff6aa4d7356eba2f2c20e423d66ea7a646bec79aec0e6ec83d"
+      "sha256": "58b563c023944581074c5d308ec34e54932b1782fdeed59be1f02c628a928465"
     },
     {
       "path": "YeGuo-P/Features/Wardrobe/WardrobeBatch.cs",
@@ -7539,11 +7539,11 @@
     },
     {
       "path": "YeGuo-P/MainWindow.axaml",
-      "sha256": "5833838ff9a3129c10f6199bb202441fc44b954e2d56f1b80cb110b4449dec95"
+      "sha256": "d92c7134e8bfaaf8a642f457709dfa99ab5ed02bec8548500ed9d76761ebd371"
     },
     {
       "path": "YeGuo-P/MainWindow.axaml.cs",
-      "sha256": "548d17b37c944084f86389e9761271e0e9f5a1afaee1d7cc9efa71f09936c2c3"
+      "sha256": "e5d50fb8ba097c7d83e4ac2ff4c2030474ee876e66d17ab8c8efb6752d2da233"
     },
     {
       "path": "YeGuo-P/Program.cs",
@@ -7587,7 +7587,7 @@
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.cs",
-      "sha256": "f692d9e17d6cd25488c3b79b0cd092e226e6b69915b53db85f81519a88637c47"
+      "sha256": "da4206894e4e2aa584e613d85c2a60b7a18018612f1ebc2826bd2a1981b609b7"
     },
     {
       "path": "YeGuo-P/Tests/HistorySmoke.csproj",
@@ -7599,7 +7599,7 @@
     },
     {
       "path": "YeGuo-P/Tests/PoseImportSmoke.cs",
-      "sha256": "e95b3013179a73f6f4c7692ab4419f4ac24c42ee25c8539163ee32d91376fb15"
+      "sha256": "20c00eddd384700a384bb1960a33136b8bff54578f0868bb8096160da3f16ef0"
     },
     {
       "path": "YeGuo-P/Tests/PyxelAiSmoke.py",

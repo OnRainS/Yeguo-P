@@ -200,7 +200,7 @@ $toolList=Element 'StudioTools'
 $toolPreview=Element 'StudioPreviewToggleButton'
 Assert ($toolList.LocalName -eq 'StackPanel' -and $toolList.GetAttribute('Orientation') -eq 'Vertical') 'native toolbar remains one fixed vertical tool column'
 Assert ($toolPreview.ParentNode.ParentNode -eq $tools -and $toolPreview.GetAttribute('Grid.Row') -eq '1') 'preview toggle stays at bottom of the native toolbar, never inside status bar'
-Assert ($toolPreview.GetAttribute('Width') -eq '28' -and $toolPreview.GetAttribute('Height') -eq '28') 'bottom preview button matches compact native toolbar size'
+Assert ($toolPreview.GetAttribute('Width') -eq '44' -and $toolPreview.GetAttribute('Height') -eq '44') 'bottom preview button matches scalable toolbar size'
 Assert (-not $statusBar.OuterXml.Contains('StudioPreviewToggleButton')) 'no redundant preview toggle in footer'
 foreach($extra in @('StudioFrameBody','StudioCelMatrix','StudioFrameNavigation','StudioMainMenu','StudioToolGroupButton','StudioPreviewToggleButton','StudioFloatPreviewButton','StudioTryOnPreviewGrid','OutfitDetails','StudioPublishFlyoutButton')) {
     $null = Element $extra

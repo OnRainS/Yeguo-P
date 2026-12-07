@@ -14,14 +14,14 @@ public partial class MainWindow
     private void UpdateWardrobeActionButtons()
     {
         if (WardrobeDeleteButton is null || WardrobeRenameButton is null) return;
-        bool mode = _wardrobeMode || _diyMode;
+        bool mode = _wardrobeMode;
         ResetOutfitButton.IsVisible = true;
         UndoButton.IsVisible = true;
+        WardrobeManageActions.IsVisible = mode;
         WardrobeDeleteButton.IsVisible = mode;
         WardrobeRenameButton.IsVisible = mode;
-        bool hasSelection = _wardrobeMode
-            ? !string.IsNullOrWhiteSpace(_selectedWardrobeId) && _wardrobeStore.List().Any(x => x.Id == _selectedWardrobeId)
-            : _diyMode && SelectedDiyEntry() != null;
+        bool hasSelection = mode && !string.IsNullOrWhiteSpace(_selectedWardrobeId) &&
+            _wardrobeStore.List().Any(x => x.Id == _selectedWardrobeId);
         WardrobeDeleteButton.IsEnabled = hasSelection;
         WardrobeRenameButton.IsEnabled = hasSelection;
     }
@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private async void WardrobeDelete_Click(object? sender, RoutedEventArgs e)
     {
-        if (_diyMode) { await DeleteSelectedDiyAsync(); return; }
+
         var entry = SelectedWardrobeEntry();
         if (entry is null) return;
         var dialog = new Window
@@ -69,7 +69,7 @@ public partial class MainWindow
 
     private async void WardrobeRename_Click(object? sender, RoutedEventArgs e)
     {
-        if (_diyMode) { await RenameSelectedDiyAsync(); return; }
+
         var entry = SelectedWardrobeEntry();
         if (entry is null) return;
         var dialog = new Window

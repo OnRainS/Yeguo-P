@@ -78,7 +78,7 @@ public partial class MainWindow
         var refresh = new Button { Content = "检查图层完整性", Height = 36 };
         var copyPath = new Button { Content = "复制草稿位置", Height = 32 };
         var exportIndex = new Button { Content = "导出 yg 自制资源索引", Height = 36 };
-        var publish = new Button { Content = "检查通过后加入自制服装", Height = 36,
+        var publish = new Button { Content = "加入自制服装", Height = 36,
             Background = Brush("#252A34"), Foreground = Brushes.White };
         var close = new Button { Content = "关闭", Height = 36 };
         var cleanup = new CheckBox { Content = "把接近纯白的背景转为透明（可能擦除白色服装细节）",
@@ -120,7 +120,7 @@ public partial class MainWindow
             notice.Text = inspection.Summary;
             warning.Text = inspection.CanWearInSimulator
                 ? "方向图和分层有像素，但仍需检查实际佩戴位置、遮挡关系；服务器与 Flash 加载兼容性尚未证实。"
-                : "当前为编辑草稿，不可视为完整可穿戴素材。必须手绘缺失方向，不会自动复制或镜像补齐。";
+                : "缺失区域可以之后再绘制，入库后暂不显示。不会自动补齐。";
 
         }
 
@@ -228,24 +228,21 @@ public partial class MainWindow
                 if (partIdx < 0 || sex.SelectedIndex < 0) throw new InvalidDataException("必须选择部位和性别。");
                 string partCode = DiyGarmentLibrary.Parts[partIdx];
                 var inspection = DiyAtlasDraft.Inspect(draftPath, partCode);
-                if (!inspection.CanWearInSimulator)
-                    throw new InvalidDataException(inspection.Summary + "。请在 YeGuo P 内置绘图工作台中补齐后再导入。");
+                if (!inspection.CanImportLocally)
+                    throw new InvalidDataException(inspection.Summary);
                 var input = new DiyBatchCandidate(draftPath, name, partCode, sex.SelectedIndex, draftPath);
                 var official = _all.Select(x => (x.Id, x.Serial, x.Part, x.Sex)).ToArray();
                 var result = await Task.Run(() => DiyBatchImport.Import(new[] { input }, null, null,
                     ResourcePaths.Data, ResourcePaths.CostumeCache, official));
                 if (result.Imported != 1)
                     throw new InvalidDataException(string.Join("；", result.Messages));
-                var imported = DiyGarmentLibrary.Load(ResourcePaths.Data)
-                    .OrderByDescending(x => x.Id).FirstOrDefault(x => x.Name == name && x.Part == partCode);
-                string code = imported == null ? "yg 资源" : WorkshopResourceIndex.YgCode(imported);
                 ReloadResourcesAfterChange();
                 _wardrobeMode = false; _relatedMode = false; _showFavorites = false;
                 _category = "全部"; _sexFilter = CatalogSexFilter.All;
                 GenderFilterDisplay.Text = "全部";
                 _page = 0; SearchBox.Text = name;
                 UpdateCatalogMode(); UpdateNavState(); DrawCategories(); Render();
-                ShowStatus("已加入 YeGuo 自制服装：" + code + "（本地预览，非服务器装备）");
+                ShowStatus("已加入自制服装：" + name + (inspection.CanWearInSimulator ? "" : "（部分方向未绘制）"));
                 window.Close();
             }
             catch (Exception ex) { warning.Text = "暂时无法导入：" + ex.Message; }

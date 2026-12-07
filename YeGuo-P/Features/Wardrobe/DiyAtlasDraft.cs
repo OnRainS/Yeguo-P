@@ -7,11 +7,14 @@ using SkiaSharp;
 namespace YeGuo.UI.Prototype;
 
 internal sealed record DiyAtlasCell(string Id, string Label, int X, int Y, int Width, int Height);
-internal sealed record DiyAtlasCheck(bool CanWearInSimulator, IReadOnlyList<string> Missing)
+internal sealed record DiyAtlasCheck(bool CanWearInSimulator, IReadOnlyList<string> Missing, bool ValidFormat, bool HasArt)
 {
-    public string Summary => CanWearInSimulator
+    public bool CanImportLocally => ValidFormat && HasArt;
+    public string Summary => !ValidFormat ? string.Join("、", Missing)
+        : !HasArt ? "图集尚无绘制内容。"
+        : CanWearInSimulator
         ? "尺寸及必要图层检查通过，可在 YeGuo 本地换装预览；这不代表游戏服务器认可自制装备。"
-        : "仍缺少：" + string.Join("、", Missing);
+        : "仍缺少：" + string.Join("、", Missing) + "（可入库，缺失区域暂不显示）";
 }
 
 // This is a strict image staging tool, not a generator of imaginary rear or side art.
@@ -61,21 +64,28 @@ internal static class DiyAtlasDraft
         var missing = new List<string>();
         if (image.Width == 160 && image.Height == 60)
         {
-            if (!IsHead(part)) return new DiyAtlasCheck(false, new[] { "160×60 仅可用于头部部件" });
+            if (!IsHead(part)) return new DiyAtlasCheck(false, new[] { "160×60 仅可用于头部部件" }, false, false);
             for (int index = 0; index < 4; index++)
                 if (!HasPixels(image, new SKRectI(index * 40, 0, (index + 1) * 40, 60)))
                     missing.Add(new[] { "小人背面（镜像）", "小人正面", "小人正面（镜像）", "小人背面" }[index]);
-            return new DiyAtlasCheck(missing.Count == 0, missing);
+            return new DiyAtlasCheck(missing.Count == 0, missing, true, missing.Count < 4 || HasAnyArt(image));
         }
         if (image.Width != 700 || image.Height is < 780 or > 1024)
-            return new DiyAtlasCheck(false, new[] { $"标准图集 700×840（当前 {image.Width}×{image.Height}）" });
+            return new DiyAtlasCheck(false, new[] { $"标准图集 700×840（当前 {image.Width}×{image.Height}）" }, false, false);
         foreach (var id in RequiredCells(part))
         {
             var cell = Cell(id);
             if (!HasPixels(image, new SKRectI(cell.X, cell.Y, cell.X + cell.Width, cell.Y + cell.Height)))
                 missing.Add(cell.Label);
         }
-        return new DiyAtlasCheck(missing.Count == 0, missing);
+        return new DiyAtlasCheck(missing.Count == 0, missing, true, missing.Count < RequiredCells(part).Length || HasAnyArt(image));
+    }
+
+    private static bool HasAnyArt(SKBitmap image)
+    {
+        foreach (var pixel in image.Pixels)
+            if (pixel.Alpha > 0) return true;
+        return false;
     }
 
     private static bool IsHead(string part) => part is "hair" or "hats" or "bear" or "glas" or "mask";

@@ -1469,11 +1469,11 @@ public:
                 }
                 else if (action == "palette-pick") {
                     if(!doc || !ctx->activeEditor())throw std::runtime_error("Open a document first");int index=std::stoi(arg);
-                    auto palette=doc->sprite()->palette(ctx->activeEditor()->frame());if(index<0 || index>=palette->size())throw std::runtime_error("Color index outside palette");ColorBar::instance()->getPaletteView()->selectColor(index); ColorBar::instance()->setFgColor(Color::fromIndex(index));
+                    auto palette=doc->sprite()->palette(ctx->activeEditor()->frame());if(index<0 || index>=palette->size())throw std::runtime_error("Color index outside palette");auto bar=ColorBar::instance(); auto view=bar->getPaletteView(); bar->setFgColor(Color::fromIndex(index)); view->deselect(); view->selectRange(index,index); App::instance()->inputChain().prioritize(bar);
                 }
                 else if (action == "palette-range") {
                     int first,last;std::istringstream input(arg);if(!doc || !(input>>first>>last))throw std::runtime_error("Invalid palette range");auto palette=doc->sprite()->palette(ctx->activeEditor()->frame());
-                    if(std::min(first,last)<0 || std::max(first,last)>=palette->size())throw std::runtime_error("Palette range outside colors");ColorBar::instance()->getPaletteView()->selectRange(first,last);App::instance()->inputChain().prioritize(ColorBar::instance());
+                    if(std::min(first,last)<0 || std::max(first,last)>=palette->size())throw std::runtime_error("Palette range outside colors");auto view=ColorBar::instance()->getPaletteView();view->deselect();view->selectRange(first,last);App::instance()->inputChain().prioritize(ColorBar::instance());
                 }
                 else if (action == "duplicate-sprite") {
                     std::istringstream input(arg);
@@ -1755,7 +1755,9 @@ public:
                 }                else if (action == "palette-size") {
                     ContextWriter writer(ctx); auto sprite=writer.sprite();
                     if (!sprite) throw std::runtime_error("Open a document first");
-                    int ncolors=std::max(1,std::stoi(arg));
+                    int ncolors=std::stoi(arg);
+                    int limit=sprite->pixelFormat()==IMAGE_INDEXED ? 256 : 4096;
+                    if(ncolors<1 || ncolors>limit) throw std::runtime_error("Palette size outside allowed range");
                     frame_t frame=writer.frame();
                     auto palette=sprite->palette(frame)->clone();
                     if (palette->size()!=ncolors) {
@@ -1763,7 +1765,8 @@ public:
                         Transaction transaction(ctx,"Palette Size",ModifyDocument);
                         transaction.execute(new cmd::SetPalette(sprite,frame,*palette));
                         transaction.commit();
-                        set_current_palette(palette.get(),false); force=true;
+                        set_current_palette(palette.get(),false);
+                        auto view=ColorBar::instance()->getPaletteView(); view->deselect(); view->selectRange(0,0); force=true;
                     }
                 }                else if (action == "palette-operation") {
                     if(!doc || !ctx->activeEditor())throw std::runtime_error("Open a document first");
@@ -1779,8 +1782,8 @@ public:
                     int first,last,before,copy;std::string extra;std::istringstream input(arg);
                     auto view=ColorBar::instance()->getPaletteView();auto palette=doc->sprite()->palette(ctx->activeEditor()->frame());
                     if(!(input>>first>>last>>before>>copy)||(input>>extra)||first<0||last<first||last>=palette->size()||before<0||before>palette->size()||(copy!=0&&copy!=1))throw std::runtime_error("调色板拖放范围无效");
-                    if(copy && palette->size()+(last-first+1)>256)throw std::runtime_error("复制后调色板将超过 256 色");
-                    view->yeGuoDropColors(first,last,before,copy!=0);force=true;
+                    if(copy && palette->size()+(last-first+1)>(doc->sprite()->pixelFormat()==IMAGE_INDEXED ? 256 : 4096))throw std::runtime_error("复制后调色板超出颜色数量上限");
+                    view->deselect();view->yeGuoDropColors(first,last,before,copy!=0);force=true;
                 }
                 else if (action == "palette-editor-begin") {
                     paletteEditorCanImplant=false;
@@ -1799,14 +1802,14 @@ public:
                     std::string extra;
                     std::istringstream input(arg);
                     if(!(input>>expectedDocument>>expectedFrame>>count) || expectedDocument!=static_cast<unsigned long long>(document->id()) ||
-                       expectedFrame!=int(frame)+1 || count<1 || count>256)
+                       expectedFrame!=int(frame)+1 || count<1 || count>sprite->palette(frame)->size())
                         throw std::runtime_error("调色板编辑状态已变化，请重新选择颜色");
                     auto palette=sprite->palette(frame)->clone();
                     std::vector<bool> seen(palette->size(),false);
                     bool changed=false;
                     for(int i=0;i<count;++i) {
                         int index=0; std::string rgbaHex;
-                        if(!(input>>index>>rgbaHex) || index<0 || index>=palette->size() || index>=256 ||
+                        if(!(input>>index>>rgbaHex) || index<0 || index>=palette->size() ||
                            rgbaHex.size()!=8 || rgbaHex.find_first_not_of("0123456789abcdefABCDEF")!=std::string::npos ||
                            seen[index])
                             throw std::runtime_error("调色板编辑参数无效");
@@ -1859,7 +1862,7 @@ public:
                 else if (action == "palette-entry") {
                     ContextWriter writer(ctx); if(!writer.document()) throw std::runtime_error("Open a document first");
                     std::istringstream input(arg); int index; std::string code; if(!(input>>index>>code) || code.size()!=9 || code[0]!='#' || code.find_first_not_of("0123456789abcdefABCDEF",1)!=std::string::npos) throw std::runtime_error("Invalid palette entry");
-                    auto source=writer.sprite()->palette(writer.frame()); if(index<0 || index>source->size() || index>=256) throw std::runtime_error("Palette index outside range");
+                    auto source=writer.sprite()->palette(writer.frame()); if(index<0 || index>source->size() || index>=(writer.sprite()->pixelFormat()==IMAGE_INDEXED ? 256 : 4096)) throw std::runtime_error("Palette index outside range");
                     auto palette=source->clone(); if(index==palette->size()) palette->resize(index+1);
                     auto rgba=std::stoul(code.substr(1),nullptr,16); palette->setEntry(index,doc::rgba((rgba>>24)&255,(rgba>>16)&255,(rgba>>8)&255,rgba&255));
                     Transaction transaction(ctx,"Edit Palette Color"); writer.document()->getApi(transaction).setPalette(writer.sprite(),writer.frame(),palette.get()); transaction.commit(); set_current_palette(palette.get(),false); force=true;
