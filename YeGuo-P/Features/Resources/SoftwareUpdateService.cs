@@ -35,6 +35,8 @@ internal static class SoftwareUpdateService
     internal static string Version => VersionString;
     internal static string Repository => typeof(SoftwareUpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(x => x.Key == "SoftwareUpdateRepository")?.Value ?? "";
+    private static string ManifestUrl => typeof(SoftwareUpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(x => x.Key == "SoftwareUpdateManifest")?.Value ?? ("https://raw.githubusercontent.com/" + Repository + "/main/update.json");
     private static string StatePath => Path.Combine(PortableData.Settings, "software-update.json");
     private static string DownloadRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuoP", "Updates");
@@ -49,7 +51,7 @@ internal static class SoftwareUpdateService
     static SoftwareUpdateService()
     {
         CheckClient.DefaultRequestHeaders.UserAgent.ParseAdd("YeGuo-P/1.0");
-        CheckClient.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        CheckClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         DownloadClient.DefaultRequestHeaders.UserAgent.ParseAdd("YeGuo-P/1.0");
     }
 
@@ -117,10 +119,22 @@ internal static class SoftwareUpdateService
             if (!Regex.IsMatch(Repository, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
                 throw new InvalidOperationException("未设置更新仓库。");
 
-            using var response = await CheckClient.GetAsync(
-                "https://api.github.com/repos/" + Repository + "/releases?per_page=50");
-            response.EnsureSuccessStatusCode();
+            string manifestUrl = ManifestUrl + "?t=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            using var request = new HttpRequestMessage(HttpMethod.Get, manifestUrl);
+            request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue
+            {
+                NoCache = true,
+                NoStore = true
+            };
+            using var response = await CheckClient.SendAsync(request, HttpCompletionOption.ResponseContentRead);
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException($"更新清单请求失败：HTTP {(int)response.StatusCode} ({response.ReasonPhrase})");
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = document.RootElement;
+            if (!root.TryGetProperty("schemaVersion", out var schema) || schema.GetInt32() != 1)
+                throw new InvalidDataException("更新清单版本不受支持。");
+            if (!root.TryGetProperty("releases", out var releases) || releases.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("更新清单缺少 releases 列表。");
 
             string? latest = null;
             string? downloadUrl = null;
@@ -129,17 +143,16 @@ internal static class SoftwareUpdateService
             string? releaseUrl = null;
             bool preview = Version.Contains('-');
 
-            foreach (var release in document.RootElement.EnumerateArray())
+            foreach (var release in releases.EnumerateArray())
             {
-                if (release.GetProperty("draft").GetBoolean()) continue;
-                if (!preview && release.GetProperty("prerelease").GetBoolean()) continue;
-                string tag = release.GetProperty("tag_name").GetString() ?? "";
+                if (release.TryGetProperty("prerelease", out var pre) && pre.GetBoolean() && !preview) continue;
+                string tag = release.GetProperty("tagName").GetString() ?? "";
                 string candidate = tag.TrimStart('v', 'V');
                 if (!Parse(candidate, out _, out _) || (!preview && candidate.Contains('-'))) continue;
                 if (latest != null && Compare(candidate, latest) <= 0) continue;
 
                 latest = candidate;
-                releaseUrl = release.TryGetProperty("html_url", out var html) ? html.GetString() : null;
+                releaseUrl = release.TryGetProperty("htmlUrl", out var html) ? html.GetString() : null;
                 downloadUrl = null;
                 digest = null;
                 size = 0;
@@ -152,14 +165,13 @@ internal static class SoftwareUpdateService
                             continue;
                         if (!string.Equals(asset.GetProperty("state").GetString(), "uploaded", StringComparison.OrdinalIgnoreCase))
                             continue;
-                        downloadUrl = asset.TryGetProperty("browser_download_url", out var url) ? url.GetString() : null;
+                        downloadUrl = asset.TryGetProperty("browserDownloadUrl", out var url) ? url.GetString() : null;
                         digest = asset.TryGetProperty("digest", out var dg) ? dg.GetString() : null;
                         size = asset.TryGetProperty("size", out var sz) && sz.TryGetInt64(out var n) ? n : 0;
                         break;
                     }
                 }
             }
-
             bool sameRelease = string.Equals(latest, prior.Latest, StringComparison.OrdinalIgnoreCase);
             bool sameAsset = sameRelease &&
                 string.Equals(digest, prior.AssetDigest, StringComparison.OrdinalIgnoreCase) &&

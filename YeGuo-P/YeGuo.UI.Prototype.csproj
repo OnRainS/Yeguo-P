@@ -6,6 +6,7 @@
     <Product>YeGuo P</Product>
     <Version>0.1.3</Version>
     <SoftwareUpdateRepository Condition="'$(SoftwareUpdateRepository)' == ''">OnRainS/Yeguo-P</SoftwareUpdateRepository>
+    <SoftwareUpdateManifest Condition="'$(SoftwareUpdateManifest)' == ''">https://raw.githubusercontent.com/$(SoftwareUpdateRepository)/main/update.json</SoftwareUpdateManifest>
     <AssemblyTitle>YeGuo P</AssemblyTitle>
     <Description>YeGuo P</Description>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,6 +20,7 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="SoftwareUpdateRepository" Value="$(SoftwareUpdateRepository)" />
+    <AssemblyMetadata Include="SoftwareUpdateManifest" Value="$(SoftwareUpdateManifest)" />
     <PackageReference Include="Avalonia" Version="12.1.4" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
