@@ -13,8 +13,19 @@ namespace YeGuo.UI.Prototype;
 internal static class UserDataLocation
 {
     internal sealed record Location(string? ActiveRoot = null, string? PendingRoot = null, string? Message = null);
-    internal static string DefaultRoot => Path.Combine(AppContext.BaseDirectory, "UserData");
-    internal static string Pointer => Path.Combine(AppContext.BaseDirectory, "UserData.location.json");
+    // User data is outside Velopack's replaceable current directory.
+    internal static string InstallationRoot => ResolveInstallationRoot(AppContext.BaseDirectory);
+    internal static string ResolveInstallationRoot(string contentRoot)
+    {
+        var content = new DirectoryInfo(Path.GetFullPath(contentRoot));
+        if (content.Name.Equals("current", StringComparison.OrdinalIgnoreCase) &&
+            content.Parent is { } parent && File.Exists(Path.Combine(parent.FullName, "Update.exe")) &&
+            File.Exists(Path.Combine(content.FullName, "sq.version")))
+            return parent.FullName;
+        return content.FullName;
+    }
+    internal static string DefaultRoot => Path.Combine(InstallationRoot, "UserData");
+    internal static string Pointer => Path.Combine(InstallationRoot, "UserData.location.json");
     private static Location? current;
     internal static Location Read()
     {
@@ -52,7 +63,7 @@ internal static class UserDataLocation
     internal static void Queue(string target)
     {
         var old = Read();
-        target = ValidateDestination(target, ActiveRoot, AppContext.BaseDirectory);
+        target = ValidateDestination(target, ActiveRoot, InstallationRoot);
         // Record only intent. Existing process continues to use its current tree.
         Save(old with { PendingRoot = target, Message = null });
     }
@@ -88,11 +99,11 @@ internal static class UserDataLocation
         var previous = current;
         try
         {
-            target = ValidateDestination(target, source, AppContext.BaseDirectory);
+            target = ValidateDestination(target, source, InstallationRoot);
             if (!Directory.Exists(source)) throw new DirectoryNotFoundException(source);
             if (!File.Exists(Path.Combine(source, "Settings", "portable-v1.ok")))
                 throw new IOException("原目录未标记为 YeGuo P 用户数据，拒绝删除。");
-            if (!Same(source, DefaultRoot) && Overlaps(source, AppContext.BaseDirectory))
+            if (!Same(source, DefaultRoot) && Overlaps(source, InstallationRoot))
                 throw new IOException("原目录与软件目录重叠。");
             var oldPrefsPath = Path.Combine(source, "Settings", "storage.json");
             var oldPrefs = File.Exists(oldPrefsPath)

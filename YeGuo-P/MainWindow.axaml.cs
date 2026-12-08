@@ -1693,24 +1693,14 @@ public partial class MainWindow : Window
             RefreshSoftwareUpdateBadge();
             Dispatcher.UIThread.Post(async () =>
             {
-                var state = await SoftwareUpdateService.CheckAsync(false);
-                if (SoftwareUpdateService.IsAvailable(state) && SoftwareUpdateService.CanDownload(state) &&
-                    !SoftwareUpdateService.IsPrepared(state))
-                {
-                    var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
-                    {
-                        if (!_catalogClosed)
-                            ShowStatus(p.Total > 0
-                                ? $"正在后台下载 YeGuo P 更新：{p.Received / 1024d / 1024:N1}/{p.Total / 1024d / 1024:N1} MB"
-                                : $"正在后台下载 YeGuo P 更新：{p.Received / 1024d / 1024:N1} MB");
-                    });
-                    state = await SoftwareUpdateService.DownloadAsync(state, progress);
-                }
+                var state = await SoftwareUpdateService.UpdateAsync(false);
                 if (!_catalogClosed)
                 {
                     SoftwareUpdateDot.IsVisible = SoftwareUpdateService.IsAvailable(state);
                     if (SoftwareUpdateService.IsPrepared(state))
-                        ShowStatus($"YeGuo P {state.Latest} 更新包已下载并校验；可在设置中安排安装。");
+                        ShowStatus($"YeGuo P {state.Latest} 已就绪，退出后自动更新。");
+                    else if (state.Stage == SoftwareUpdateService.Phase.Failed)
+                        ShowStatus("软件更新暂时失败，可在设置中重试。");
                 }
             }, DispatcherPriority.ApplicationIdle);
             Dispatcher.UIThread.Post(() => _ = CheckResourcesAtStartupAsync(), DispatcherPriority.ApplicationIdle);
@@ -1983,22 +1973,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { CrashLog.Write("Animation preview migration", ex); }
         if (_catalogClosed) return;
-        var settings = ResourceSettings.Load();
         bool hadSnapshot = ResourceUpdateService.VerifiedSnapshot != null;
-        if (!ResourceStartupChecker.ShouldCheck(settings.AutoCheckOnStartup,
-            settings.DownloadNewResourcesAutomatically, ResourceUpdateService.LastSnapshot,
-            ResourcePaths.StateFile, ResourcePaths.LastResourceErrorFile, DateTime.UtcNow))
-        {
-            StartupProgress.Mark("automatic resource check skipped");
-            return;
-        }
 
         try
         {
             StartupProgress.Mark("automatic resource check started");
             var progress = new Progress<string>(text => { if (!_catalogClosed) ShowStatus(text); });
             var result = await ResourceUpdateService.CheckAndUpdateAsync(
-                settings.DownloadNewResourcesAutomatically, progress, CancellationToken.None, automatic: true);
+                true, progress, CancellationToken.None, automatic: true);
             try { File.Delete(ResourcePaths.LastResourceErrorFile); } catch { }
             if (!_catalogClosed && (result.CatalogChanged || result.RepairedPreviews > 0 || !hadSnapshot)) ReloadResourcesAfterChange();
             if (!_catalogClosed) ShowStatus(result.Message);

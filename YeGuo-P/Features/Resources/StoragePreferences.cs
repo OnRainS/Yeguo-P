@@ -13,7 +13,7 @@ internal sealed record StoragePreferences(string? ResourceRoot = null, string? R
 {
     internal static string FilePath => Path.Combine(PortableData.Settings, "storage.json");
     internal static StoragePreferences Load() =>
-        AtomicTextFile.LoadConfig(FilePath, () => new StoragePreferences());
+        AtomicTextFile.LoadConfig(FilePath, () => new StoragePreferences()) with { AutoClean = true };
 
     internal void Save()
     {
@@ -30,8 +30,8 @@ internal sealed record StoragePreferences(string? ResourceRoot = null, string? R
     {
         if (string.IsNullOrWhiteSpace(path)) return fallback;
         if (Path.IsPathFullyQualified(path)) return Path.GetFullPath(path);
-        string full = Path.GetFullPath(path, AppContext.BaseDirectory);
-        string relative = Path.GetRelativePath(AppContext.BaseDirectory, full);
+        string full = Path.GetFullPath(path, UserDataLocation.InstallationRoot);
+        string relative = Path.GetRelativePath(UserDataLocation.InstallationRoot, full);
         return !Path.IsPathRooted(relative) && relative != ".." &&
             !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : fallback;
     }
@@ -40,7 +40,7 @@ internal sealed record StoragePreferences(string? ResourceRoot = null, string? R
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         if (!Path.IsPathFullyQualified(path)) return path;
-        string relative = Path.GetRelativePath(AppContext.BaseDirectory, path);
+        string relative = Path.GetRelativePath(UserDataLocation.InstallationRoot, path);
         return !Path.IsPathRooted(relative) && relative != ".." &&
             !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? relative : path;
     }

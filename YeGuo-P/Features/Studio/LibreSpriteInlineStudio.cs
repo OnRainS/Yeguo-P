@@ -58,6 +58,7 @@ public partial class MainWindow
             _studioImportingAsset || _studioCreatingTemplate || _studioBindingBusy || _studioFilePickerOpen || _studioAlertOpen)
         {
             e.Cancel = true;
+            SoftwareUpdateService.CancelRestartRequest();
             SetStudioStatusMessage("正在处理绘图工程，请等待当前操作完成后再退出。");
             return;
         }
@@ -93,6 +94,7 @@ public partial class MainWindow
                 host.CancelOwnedShutdown();
                 _studioTimer.Start();
             }
+            SoftwareUpdateService.CancelRestartRequest();
             CrashLog.Write("Studio shutdown", ex);
             SetStudioStatusMessage("关闭前保存绘图工程失败，YeGuo 已取消退出：" + ex.Message, 15000);
             try { await ShowStudioExitSaveFailureAsync(); }

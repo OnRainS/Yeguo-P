@@ -4,9 +4,8 @@
     <AssemblyName>YeGuo.P</AssemblyName>
     <RootNamespace>YeGuo.UI.Prototype</RootNamespace>
     <Product>YeGuo P</Product>
-    <Version>0.1.4</Version>
+    <Version>0.2.1</Version>
     <SoftwareUpdateRepository Condition="'$(SoftwareUpdateRepository)' == ''">OnRainS/Yeguo-P</SoftwareUpdateRepository>
-    <SoftwareUpdateManifest Condition="'$(SoftwareUpdateManifest)' == ''">https://raw.githubusercontent.com/$(SoftwareUpdateRepository)/main/update.json</SoftwareUpdateManifest>
     <AssemblyTitle>YeGuo P</AssemblyTitle>
     <Description>YeGuo P</Description>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,7 +19,7 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="SoftwareUpdateRepository" Value="$(SoftwareUpdateRepository)" />
-    <AssemblyMetadata Include="SoftwareUpdateManifest" Value="$(SoftwareUpdateManifest)" />
+    <AssemblyMetadata Include="SoftwareUpdateFeed" Value="$(SoftwareUpdateFeed)" Condition="'$(SoftwareUpdateFeed)' != ''" />
     <PackageReference Include="Avalonia" Version="12.1.4" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
@@ -30,12 +29,12 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Fluid.Avalonia.Acrylic" Version="1.4.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <ProjectReference Include="ThirdParty\SukiUI\SukiUI.csproj" />
     <Content Include="ThirdParty\SukiUI\LICENSE;ThirdParty\SukiUI\QUICKSAND-OFL.txt;ThirdParty\SukiUI\YEGuo-MODIFICATIONS.md" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Tools\UpdateInstaller.ps1" Link="UpdateInstaller.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\ai_client.py" Link="PyxelLab\ai_client.py" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\AI_INTERFACE.md" Link="PyxelLab\AI_INTERFACE.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Tools\PyxelLab\worker.py" Link="PyxelLab\worker.py" CopyToOutputDirectory="PreserveNewest" />
@@ -59,22 +58,18 @@
     <Content Include="Tools\PicaTemplate\tutorials\BEGINNER_CHARACTER.md" Link="PicaTemplate\tutorials\BEGINNER_CHARACTER.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ThirdParty\LibreSprite\data\**\*" Exclude="ThirdParty\LibreSprite\data\**\*.bak" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ThirdParty\LibreSprite\LICENSE-GPL-2.0.txt" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(PublicNativeRuntime)\libresprite.exe;$(PublicNativeRuntime)\*.dll" Exclude="$(PublicNativeRuntime)\yeguo-editor-host.dll"
-             Link="ThirdParty\LibreSprite\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="$(PublicNativeRuntime)\*.dll"
-             Link="ThirdParty\LibreSprite\InProcessDeps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PublicNativeRuntime)\libresprite.exe;$(PublicNativeRuntime)\*.dll" Exclude="$(PublicNativeRuntime)\yeguo-editor-host.dll" Link="ThirdParty\LibreSprite\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PublicNativeRuntime)\*.dll" Link="ThirdParty\LibreSprite\InProcessDeps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Reuse the canonical upstream fonts instead of storing a duplicate source copy. -->
   <ItemGroup>
-    <Content Include="..\LibreSprite\data\fonts\*.ttf"
-             Link="ThirdParty\LibreSprite\data\fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\LibreSprite\data\fonts\*.ttf" Link="ThirdParty\LibreSprite\data\fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ValidateCanonicalFonts" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('..\LibreSprite\data\fonts\font.ttf') Or !Exists('..\LibreSprite\data\fonts\font-ar.ttf') Or !Exists('..\LibreSprite\data\fonts\font-jp.ttf') Or !Exists('..\LibreSprite\data\fonts\font-kr.ttf') Or !Exists('..\LibreSprite\data\fonts\font-zh.ttf')" Text="The corresponding LibreSprite source tree with canonical fonts is required." />
   </Target>
   <Target Name="ValidatePublicCandidate" BeforeTargets="PrepareForBuild" Condition="'$(PublicCandidate)' == 'true'">
-    <Error Condition="'$(PublicNativeRuntime)' == '' Or !Exists('$(PublicNativeRuntime)\yeguo-editor-host.dll') Or !Exists('$(PublicNativeRuntime)\libresprite.exe')"
-           Text="A freshly built and audited native runtime directory is required." />
+    <Error Condition="'$(PublicNativeRuntime)' == '' Or !Exists('$(PublicNativeRuntime)\yeguo-editor-host.dll') Or !Exists('$(PublicNativeRuntime)\libresprite.exe')" Text="A freshly built and audited native runtime directory is required." />
   </Target>
   <!-- Files accessed by AppContext.BaseDirectory must remain alongside the bundle. -->
   <ItemGroup Condition="'$(PublishSingleFile)' == 'true'">

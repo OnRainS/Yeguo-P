@@ -45,66 +45,52 @@ internal sealed class StorageSettingsWindow : Window
         body.Children.Add(new TextBlock { Text = "设置", FontSize = 24, FontWeight = FontWeight.SemiBold });
         body.Children.Add(new TextBlock { Text = "YeGuo P  v" + version + "  ·  路径修改重启后生效", Foreground = Brushes.SlateGray, FontSize = 13 });
         body.Children.Add(GroupHeading("软件更新"));
-        var updateState = SoftwareUpdateService.Read();
-        var updateText = PathText();
+        var updateText = new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var updateDetail = PathText();
+        var meter = new ProgressBar { Minimum = 0, Maximum = 100, Height = 5, IsVisible = false };
         var releases = new Button { Content = "打开发布页" };
-        var download = new Button { Content = "下载更新", IsVisible = false };
-        var install = new Button { Content = "已下载，关闭软件后安装", IsVisible = false };
+        var check = new Button { Content = "检查更新" };
+        var install = new Button { Content = "立即重启并更新", IsVisible = false };
         void ShowUpdate(SoftwareUpdateService.State value)
         {
-            bool available = SoftwareUpdateService.IsAvailable(value);
-            bool prepared = SoftwareUpdateService.IsPrepared(value);
-            updateText.Text = "当前版本：" + SoftwareUpdateService.Version +
-                (available ? "  ·  新版本：" + value.Latest :
-                    value.Success != default ? "  ·  已是最新版本" : "") +
-                (prepared ? "\\n更新包已下载并通过 SHA-256 校验；点击安装后，保存工程并正常关闭软件即可自动替换、重启。" :
-                    available && SoftwareUpdateService.CanDownload(value) ? "\\n发现可用更新，启动后会自动下载。" :
-                    available ? "\\nRelease 尚未提供带 SHA-256 的 Windows x64 安装包。" : "") +
-                (value.Attempt == default ? "" : "\\n上次检查：" + value.Attempt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")) +
-                (value.Error == null ? "" : "\\n检查失败：" + value.Error) +
-                (value.DownloadError == null ? "" : "\\n下载失败：" + value.DownloadError);
-            download.IsVisible = available && !prepared && SoftwareUpdateService.CanDownload(value);
-            install.IsVisible = prepared;
-        }
-        ShowUpdate(updateState);
-        var check = new Button { Content = "检查更新" };
-        async Task CheckAndDownloadAsync()
-        {
-            updateText.Text = "正在检查 GitHub Release…";
-            var value = await SoftwareUpdateService.CheckAsync(true);
-            if (SoftwareUpdateService.IsAvailable(value) && SoftwareUpdateService.CanDownload(value) &&
-                !SoftwareUpdateService.IsPrepared(value))
+            var phase = value.Stage;
+            updateText.Text = phase switch
             {
-                var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
-                {
-                    updateText.Text = p.Total > 0
-                        ? $"正在下载更新：{p.Received / 1024d / 1024:N1} / {p.Total / 1024d / 1024:N1} MB"
-                        : $"正在下载更新：{p.Received / 1024d / 1024:N1} MB";
-                });
-                value = await SoftwareUpdateService.DownloadAsync(value, progress);
-            }
-            ShowUpdate(value);
-        }
-        check.Click += async (_, _) => await RunAsync(CheckAndDownloadAsync);
-        download.Click += async (_, _) => await RunAsync(async () =>
-        {
-            var progress = new Progress<SoftwareUpdateService.DownloadProgress>(p =>
+                SoftwareUpdateService.Phase.Checking => "正在检查更新…",
+                SoftwareUpdateService.Phase.Downloading => $"正在下载 {value.Progress}%",
+                SoftwareUpdateService.Phase.Ready => $"v{value.Latest} 更新已就绪",
+                SoftwareUpdateService.Phase.Current => "已是最新版本",
+                SoftwareUpdateService.Phase.Failed => "更新失败 · 可重试",
+                SoftwareUpdateService.Phase.Unmanaged => "开发构建 · 不自动更新",
+                _ => "尚未检查新版本"
+            };
+            updateText.Foreground = phase switch
             {
-                updateText.Text = p.Total > 0
-                    ? $"正在下载更新：{p.Received / 1024d / 1024:N1} / {p.Total / 1024d / 1024:N1} MB"
-                    : $"正在下载更新：{p.Received / 1024d / 1024:N1} MB";
-            });
-            ShowUpdate(await SoftwareUpdateService.DownloadAsync(SoftwareUpdateService.Read(), progress));
-        });
+                SoftwareUpdateService.Phase.Ready or SoftwareUpdateService.Phase.Current => Brushes.SeaGreen,
+                SoftwareUpdateService.Phase.Failed => Brushes.IndianRed,
+                _ => Brushes.SlateGray
+            };
+            meter.IsVisible = phase == SoftwareUpdateService.Phase.Downloading;
+            meter.Value = value.Progress;
+            check.IsEnabled = phase is not (SoftwareUpdateService.Phase.Checking or SoftwareUpdateService.Phase.Downloading or SoftwareUpdateService.Phase.Unmanaged);
+            install.IsVisible = SoftwareUpdateService.IsPrepared(value);
+            updateDetail.Text = "当前版本 v" + SoftwareUpdateService.Version +
+                (install.IsVisible ? " · 正常退出后自动安装" : "") +
+                (value.Attempt == default ? "" : "\n上次检查：" + value.Attempt.ToLocalTime().ToString("MM-dd HH:mm")) +
+                (phase == SoftwareUpdateService.Phase.Failed ? "\n" + value.Error : "");
+        }
+        void Changed(SoftwareUpdateService.State value) =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowUpdate(value));
+        SoftwareUpdateService.Changed += Changed;
+        Closed += (_, _) => SoftwareUpdateService.Changed -= Changed;
+        ShowUpdate(SoftwareUpdateService.Read());
+        check.Click += async (_, _) => ShowUpdate(await SoftwareUpdateService.UpdateAsync(true));
         install.Click += (_, _) =>
         {
-            try
-            {
-                int pid = SoftwareUpdateService.LaunchInstaller(SoftwareUpdateService.Read());
-                install.IsEnabled = false;
-                status.Text = $"更新安装器已启动（进程 {pid}）。请先保存工程，再正常关闭所有 YeGuo P 窗口；软件会自动替换并重新启动。";
-            }
-            catch (Exception ex) { status.Text = "无法启动更新：" + ex.Message; }
+            if (Owner is not MainWindow main) return;
+            SoftwareUpdateService.RequestRestart();
+            Close();
+            main.Close();
         };
         releases.Click += (_, _) =>
         {
@@ -114,39 +100,10 @@ internal sealed class StorageSettingsWindow : Window
         body.Children.Add(new Border
         {
             Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(16),
-            Child = new StackPanel { Spacing = 8, Children = { updateText,
-                PathText("启动时每 24 小时检查一次；发现新版后自动后台下载并校验。安装时保存工程并关闭所有软件窗口，更新器会替换程序文件、保留 UserData 后重新启动。"),
-                new WrapPanel { Children = { check, download, install, releases } } } }
+            Child = new StackPanel { Spacing = 8, Children = { updateText, meter, updateDetail,
+                PathText("每次启动自动检查；后台下载，正常退出后安装。绘图工程和用户数据不受影响。"),
+                new WrapPanel { Children = { check, install, releases } } } }
         });
-        body.Children.Add(GroupHeading("常规设置"));
-        var resourcePrefs = ResourceSettings.Load();
-        var autoCheck = new CheckBox { Content = "启动时按需检查资源版本（24 小时内不重复）", IsChecked = resourcePrefs.AutoCheckOnStartup };
-        var autoDownload = new CheckBox { Content = "启动时自动下载新增或变化资源", IsChecked = resourcePrefs.DownloadNewResourcesAutomatically };
-        void SaveResourcePreferences()
-        {
-            try
-            {
-                resourcePrefs.AutoCheckOnStartup = autoCheck.IsChecked == true;
-                resourcePrefs.DownloadNewResourcesAutomatically = autoDownload.IsChecked == true;
-                resourcePrefs.Save();
-                status.Text = "设置已保存，下次启动生效。";
-            }
-            catch (Exception ex) { status.Text = "保存失败：" + ex.Message; }
-        }
-        autoCheck.Click += (_, _) => SaveResourcePreferences();
-        autoDownload.Click += (_, _) => SaveResourcePreferences();
-        body.Children.Add(new Border
-        {
-            Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(16),
-            Child = new StackPanel { Spacing = 8, Children = { autoCheck, autoDownload } }
-        });
-        var autoClean = new CheckBox { Content = "启动时后台清理失效会话和临时文件", IsChecked = pending.AutoClean };
-        autoClean.Click += (_, _) =>
-        {
-            try { pending = pending with { AutoClean = autoClean.IsChecked == true }; pending.Save(); status.Text = "已保存，下次启动生效。"; }
-            catch (Exception ex) { status.Text = ex.Message; }
-        };
-        body.Children.Add(autoClean);
         body.Children.Add(GroupHeading("存储与缓存"));
         body.Children.Add(Section("用户数据目录", dataPath, dataSize,
             "素材、工程、模板、衣柜、设置及缓存统一管理。更改后正常关闭并重新打开，核验完成后删除原目录。",
@@ -231,7 +188,7 @@ internal sealed class StorageSettingsWindow : Window
         if (Path.TrimEndingDirectorySeparator(Path.GetFullPath(target)).Equals(
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(PortableData.Root)), StringComparison.OrdinalIgnoreCase))
         { status.Text = "当前已使用此目录。"; return; }
-        target = UserDataLocation.ValidateDestination(target, PortableData.Root, AppContext.BaseDirectory);
+        target = UserDataLocation.ValidateDestination(target, PortableData.Root, UserDataLocation.InstallationRoot);
         var confirm = new Window { Title = "迁移全部用户数据", Width = 480, Height = 250,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         DialogUiStyles.Apply(confirm);

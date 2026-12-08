@@ -11,6 +11,7 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write("UnhandledException", e.ExceptionObject);
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) => CrashLog.Write("UnobservedTaskException", e.Exception);
         StartupProgress.Begin();
@@ -26,6 +27,7 @@ class Program
                 StartupProgress.Report(10 + (int)(35L * done / Math.Max(1, total)), $"正在清理官方 ZIP：{done}/{total}"));
             StartupProgress.Report(45, "正在初始化界面引擎…");
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            SoftwareUpdateService.ApplyAfterExit();
         }
         catch (Exception ex)
         {

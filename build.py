@@ -13,6 +13,7 @@ import sys
 import tempfile
 import zipfile
 import argparse
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "YeGuo-P"
@@ -21,6 +22,10 @@ TOOLS = APP / "Tools/LibreSprite/PublicBuild"
 PORTS = NATIVE / "Tools/vcpkg-registry/microsoft-vcpkg-a2f9862/ports"
 BUILD = ROOT.parent / "Build"
 RELEASE = ROOT.parent / "Release"
+VELOPACK_VERSION = "1.2.161"
+VPK = BUILD/"Tools/Velopack/vpk.exe"
+VPK_VENDOR = BUILD/("Tools/Velopack/.store/vpk/"+VELOPACK_VERSION+"/vpk/"+VELOPACK_VERSION+"/vendor")
+VPK_RELEASES = BUILD/"Velopack/Releases"
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -242,9 +247,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed-runtime", type=Path)
     ap.add_argument("--seed-source", type=Path)
+    ap.add_argument("--velopack", action="store_true", help="Build portable and full/delta Velopack release assets")
     ap.add_argument("--prepare", action="store_true", help="Build into Build/Ready without touching the installed release")
     ap.add_argument("--install-prepared", action="store_true", help="Replace a closed installation, preserving user data")
     a = ap.parse_args()
+    if a.velopack and (a.install_prepared or a.prepare):
+        ap.error("Velopack has a separate staging and install workflow")
     if a.install_prepared:
         install_prepared()
         return
@@ -264,8 +272,16 @@ def main():
         raise RuntimeError("Native cache verification failed")
     print("Native cache verified:", len(list((cache/"native").iterdir())), "files", flush=True)
     name = "YeGuo-P-win-x64"
-    destination = BUILD/"Ready" if a.prepare else RELEASE
-    destination.mkdir(exist_ok=True)
+    version = ET.parse(APP/"YeGuo.UI.Prototype.csproj").findtext("PropertyGroup/Version")
+    if a.velopack:
+        if not VPK.is_file():
+            raise RuntimeError(f"Install pinned vpk: dotnet tool install vpk --tool-path {VPK.parent} --version {VELOPACK_VERSION}")
+        destination = VPK_RELEASES
+    else:
+        if version and tuple(map(int, version.split("."))) >= (0,2,0):
+            raise RuntimeError("Use --velopack for v0.2.0 and later")
+        destination = BUILD/"Ready" if a.prepare else RELEASE
+    destination.mkdir(parents=True, exist_ok=True)
     final = destination/name
     finalzip = destination/(name+".zip")
     if final.exists() or finalzip.exists():
@@ -328,8 +344,26 @@ def main():
                 raise RuntimeError("Single-file layout validation failed")
             if not (stage/"YeGuo.P.exe").is_file():
                 raise RuntimeError("Missing executable")
+            if a.velopack:
+                native_notice = VPK_VENDOR/"THIRD_PARTY_NOTICES.md"
+                if not native_notice.is_file():
+                    raise RuntimeError("Missing Velopack native third-party notices")
+                target = stage/"ThirdParty/Notices/Velopack"
+                target.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(native_notice, target/native_notice.name)
             (stage/"ThirdParty/Notices/YeGuo-P/SHA256SUMS.txt").write_text("".join(
                 f"{digest(p)}  {p.relative_to(stage).as_posix()}\n" for p in files(stage)),encoding="utf-8")
+            if a.velopack:
+                verify_layout(stage)
+                run(VPK,"pack","-u","YeGuoP","-v",version,"-p",stage,
+                    "-e","YeGuo.P.exe","-r","win-x64","-c","win-x64",
+                    "--packTitle","YeGuo P","--icon", APP/"Assets/Branding/YeGuo.ico",
+                    "-o",destination)
+                for p in sorted(destination.iterdir()):
+                    if p.is_file():
+                        print("VELOPACK_ASSET",p.name,p.stat().st_size,digest(p),flush=True)
+                print("VELOPACK_BUILD_COMPLETE",version,flush=True)
+                return
             archive = Path(tmp)/(name+".zip")
             with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
                 for p in files(stage):

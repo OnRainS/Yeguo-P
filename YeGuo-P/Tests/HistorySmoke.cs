@@ -561,7 +561,6 @@ static void VerifyOfficialManifest()
         var restored = OfficialResourceSnapshot.TryLoadCache(cachedPath);
         Check(restored != null && restored.CanDownload("f_clot001") && !restored.CanDownload("f_clot002"), "official cache round trip without bundled index");
         Check(restored!.VerifiedUtc == now && restored.IsFresh(now.AddHours(23)) && !restored.IsFresh(now.AddHours(24)), "snapshot expiry does not extend on read");
-        Check(ResourceStartupChecker.ShouldCheck(true, false, restored, statePath, errorPath, now), "first successful full audit still required");
         void StateText(int missing = 0, int failed = 0, bool fullAudit = true) => File.WriteAllText(statePath,
             Newtonsoft.Json.JsonConvert.SerializeObject(new { manifest = snapshot.ManifestName, checkedAt = now, uniqueCostumes = snapshot.Count,
                 checkOnly = true, fullAudit, failed, missing, outdated = 0, preview = 0 }));
@@ -569,23 +568,17 @@ static void VerifyOfficialManifest()
         Check(!ResourceStartupChecker.CanReuseFullAudit(restored, false, statePath, now.AddMinutes(1)),
             "version-only check does not count as a full local audit");
         StateText();
-        Check(!ResourceStartupChecker.ShouldCheck(true, false, restored, statePath, errorPath, now.AddHours(23)), "fresh official snapshot skips startup entirely");
-        Check(ResourceStartupChecker.ShouldCheck(true, false, restored, statePath, errorPath, now.AddHours(24)), "daily lightweight version check due");
         Check(ResourceStartupChecker.CanReuseFullAudit(restored, false, statePath, now.AddDays(6)), "unchanged version reuses recent full audit");
         Check(!ResourceStartupChecker.CanReuseFullAudit(restored, false, statePath, now.AddDays(7)), "weekly full audit due");
-        Check(!ResourceStartupChecker.ShouldCheck(false, true, null, statePath, errorPath, now.AddDays(7)), "disabled automatic checks stay disabled");
         StateText(missing: 1);
-        Check(ResourceStartupChecker.ShouldCheck(true, true, restored, statePath, errorPath, now.AddMinutes(1)), "enable auto download triggers known repair");
+        Check(!ResourceStartupChecker.CanReuseFullAudit(restored, true, statePath, now.AddMinutes(1)), "automatic repair not skipped");
         StateText(failed: 1);
-        Check(!ResourceStartupChecker.ShouldCheck(true, false, restored, statePath, errorPath, now.AddMinutes(10)), "partial failure retry cooldown");
-        Check(ResourceStartupChecker.ShouldCheck(true, false, restored, statePath, errorPath, now.AddHours(2)), "partial failure retry after cooldown");
+        Check(!ResourceStartupChecker.CanReuseFullAudit(restored, true, statePath, now.AddMinutes(1)), "failed audit not reused");
         File.WriteAllText(errorPath, "network failed");
         File.SetLastWriteTimeUtc(errorPath, now);
-        Check(!ResourceStartupChecker.ShouldCheck(true, false, null, statePath, errorPath, now.AddMinutes(30)), "network failure retry cooldown");
-        Check(ResourceStartupChecker.ShouldCheck(true, false, null, statePath, errorPath, now.AddHours(2)), "network retry after cooldown");
         File.WriteAllText(cachedPath, File.ReadAllText(cachedPath).Replace("web.picatown.com", "old.invalid"));
         Check(OfficialResourceSnapshot.TryLoadCache(cachedPath) == null, "cached arbitrary URL rejected");
-        Console.WriteLine("PASS: live manifest authority, ZIP/hash/preview classification, user override, verified snapshot persistence, daily version probe/weekly audit, failure cooldown");
+        Console.WriteLine("PASS: live manifest authority, ZIP/hash/preview classification, user override, verified snapshot persistence, every-launch version probe/weekly audit reuse");
     }
     finally { Directory.Delete(fixture, true); }
 }

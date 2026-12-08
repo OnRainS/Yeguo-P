@@ -41,23 +41,6 @@ namespace YeGuo.UI.Prototype
         public bool CatalogChanged { get; set; }
     }
 
-    internal sealed class ResourceSettings
-    {
-        public bool AutoCheckOnStartup { get; set; } = true;
-        public bool DownloadNewResourcesAutomatically { get; set; } = true;
-
-        public static ResourceSettings Load()
-        {
-            ResourcePaths.Ensure();
-            return AtomicTextFile.LoadConfig(ResourcePaths.SettingsFile, () => new ResourceSettings(), allowDefaultOnCorrupt: true);
-        }
-
-        public void Save()
-        {
-            ResourcePaths.Ensure();
-            AtomicTextFile.SaveConfig(ResourcePaths.SettingsFile, this);
-        }
-    }
 
     internal static class ResourceUpdateService
     {
