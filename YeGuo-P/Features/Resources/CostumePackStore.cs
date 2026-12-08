@@ -34,6 +34,14 @@ internal static class CostumePackStore
     internal static bool IsPacked(string code) =>
         IsValidCode(code) && File.Exists(PackPath(code));
 
+    // Every committed .ygc pack is validated to contain catalog.png. Avoid
+    // opening thousands of ZIPs just to classify catalog rows during startup.
+    // A player override disables this fast path so the loose override remains authoritative.
+    internal static bool HasPackedCatalog(string code) =>
+        IsValidCode(code) &&
+        File.Exists(PackPath(code)) &&
+        !File.Exists(Path.Combine(ResourcePaths.CostumeCache, code, "player_override.flag"));
+
     internal static string[] GetPackedCodes()
     {
         if (!Directory.Exists(PackRoot)) return Array.Empty<string>();

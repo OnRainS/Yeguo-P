@@ -73,7 +73,8 @@ public partial class MainWindow
 
             // Reconstruct a clean 700×840 player DIY atlas from native large art
             // and front/back neutral cells; leave motion strips for the optional editor step.
-            var export = await Task.Run(() => CatalogPngExporter.Create(item.Part, Find));
+            bool useMask = CatalogUsesWhiteMask(item);
+            var export = await Task.Run(() => CatalogPngExporter.Create(item.Part, Find, useMask));
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "导出可再导入的自制图集 PNG",

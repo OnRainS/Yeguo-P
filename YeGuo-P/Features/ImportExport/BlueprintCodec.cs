@@ -10,7 +10,10 @@ internal static class BlueprintCodec
     // YGS2: ordinary reversible share obfuscation, not encryption.
     // Frozen positional alphabets identify v2; never reorder them.
     public const string SharePrefix = "椰果：";
-    private const int MinBytes = 4, MaxBytes = 54, MinSymbols = 6, MaxSymbols = 81;
+    private const int MinBytes = 4, MaxBytes = 58, MinSymbols = 6, MaxSymbols = 87;
+    // v3 uses a reserved occupancy-mask bit and a compact 20-bit variant table.
+    // The alphabets, obfuscation and legacy v2 parsing are unchanged.
+    private const int VariantFlag = 1 << 10;
     // 5-bit animal + 5-bit action + 6-bit object = one 16-bit absurd mini-sentence.
     internal const string ShareAnimals = "猫狗兔熊猪羊牛马驴鸡鸭鹅猴鼠虎龙蛇狼狐鹿蛙鱼虾蟹龟蚁蜂蝶鸦鸽象狮";
     internal const string ShareActions = "吃喝啃咬吞舔叼嚼追踢摸拍抱扛推骑偷抢捡丢藏挖敲砸煮烤炒炸弹吹扔晃";
@@ -23,10 +26,10 @@ internal static class BlueprintCodec
         return string.Join(",", Array.ConvertAll(state.Slots, x => x.ToString(CultureInfo.InvariantCulture)));
     }
 
-    public static string FormatShare(OutfitState state)
+    public static string FormatShare(OutfitState state, bool includeVariants = true)
     {
         state.Validate();
-        var data = new List<byte> { 0, 0 };
+        var data = new List<byte> { 0, (byte)(includeVariants ? VariantFlag >> 8 : 0) };
         for (int i = 0; i < 10; i++)
         {
             uint value = (uint)state.Slots[i];
@@ -38,6 +41,16 @@ internal static class BlueprintCodec
                 value >>= 7;
             }
             data.Add((byte)value);
+        }
+        if (includeVariants)
+        {
+            int variants = 0;
+            for (int slot = 0; slot < 10; slot++)
+                if (state.Slots[slot] != 0)
+                    variants |= state.CostumeSexes[slot] << (slot * 2);
+            data.Add((byte)variants);
+            data.Add((byte)(variants >> 8));
+            data.Add((byte)(variants >> 16));
         }
         int crc = Checksum(data, data.Count);
         data.Add((byte)(crc >> 8));
@@ -70,9 +83,10 @@ internal static class BlueprintCodec
         return crc;
     }
 
-    private static bool TryParseShare(string body, out int[] slots)
+    private static bool TryParseShare(string body, out int[] slots, out int[]? costumeSexes)
     {
         slots = Array.Empty<int>();
+        costumeSexes = null;
         if (body.Length < MinSymbols || body.Length > MaxSymbols || body.Length % 3 != 0) return false;
         var raw = new byte[body.Length / 3 * 2];
         for (int i = 0, pos = 0; i < body.Length; i += 3)
@@ -89,7 +103,8 @@ internal static class BlueprintCodec
         var data = (byte[])raw.Clone();
         for (int i = 0; i < data.Length; i++) data[i] ^= Mask(i);
         int mask = data[0] | (data[1] << 8);
-        if ((mask & ~1023) != 0) return false;
+        if ((mask & ~(1023 | VariantFlag)) != 0) return false;
+        bool hasVariants = (mask & VariantFlag) != 0;
         var parsed = new int[10];
         int index = 2;
         for (int slot = 0; slot < 10; slot++)
@@ -113,6 +128,21 @@ internal static class BlueprintCodec
             if (!ended) return false;
             parsed[slot] = (int)value;
         }
+        int[]? parsedSexes = null;
+        if (hasVariants)
+        {
+            if (index + 3 > data.Length - 2) return false;
+            int variants = data[index] | data[index + 1] << 8 | data[index + 2] << 16;
+            index += 3;
+            if ((variants >> 20) != 0) return false;
+            parsedSexes = new int[10];
+            for (int slot = 0; slot < 10; slot++)
+            {
+                int sex = (variants >> (slot * 2)) & 3;
+                if (sex == 3 || (parsed[slot] == 0 && sex != 0)) return false;
+                parsedSexes[slot] = sex;
+            }
+        }
         int length = index + 2;
         if (length > data.Length || length > MaxBytes || (length + 1) / 2 * 3 != body.Length)
             return false;
@@ -122,17 +152,22 @@ internal static class BlueprintCodec
         int crc = data[index] << 8 | data[index + 1];
         if (Checksum(data, index) != crc) return false;
         slots = parsed;
+        costumeSexes = parsedSexes;
         return true;
     }
 
-    public static bool TryParse(string text, out int[] slots)
+    public static bool TryParse(string text, out int[] slots) => TryParse(text, out slots, out _);
+
+    // A null variants array denotes a legacy code; zero in a v3 table means a shared asset.
+    public static bool TryParse(string text, out int[] slots, out int[]? costumeSexes)
     {
         slots = Array.Empty<int>();
+        costumeSexes = null;
         if (string.IsNullOrWhiteSpace(text)) return false;
         text = text.Trim();
         if (text.StartsWith(SharePrefix, StringComparison.Ordinal) ||
             text.StartsWith("椰果:", StringComparison.Ordinal))
-            return TryParseShare(text.Substring(SharePrefix.Length), out slots);
+            return TryParseShare(text.Substring(SharePrefix.Length), out slots, out costumeSexes);
 
         if (text.StartsWith("Dress ", StringComparison.OrdinalIgnoreCase))
         {

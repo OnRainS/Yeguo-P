@@ -12,7 +12,7 @@ internal static class CatalogPngExporter
     // Rebuild a genuine player-editable H5 atlas from the same normalized layers
     // consumed by the DIY importer. Only the large preview and neutral front/back
     // cells are copied; action strips stay empty for a later optional generation step.
-    internal static CatalogPngExport Create(string part, Func<string, string?> find)
+    internal static CatalogPngExport Create(string part, Func<string, string?> find, bool useMask = false)
     {
         if (!DiyGarmentLibrary.Parts.Contains(part, StringComparer.Ordinal))
             throw new InvalidDataException("不支持的自制部件类型：" + part);
@@ -24,7 +24,7 @@ internal static class CatalogPngExporter
         {
             var cell = DiyAtlasDraft.Cell(id);
             string[] candidates = LayerFiles(part, id);
-            if (!CopyLayer(atlas, cell, candidates, find))
+            if (!CopyLayer(atlas, cell, candidates, find, WhiteMaskCompositor.UsesBodyMask(part, useMask)))
                 throw new InvalidDataException($"缺少{cell.Label}（{cell.Width}×{cell.Height}）。该素材没有完整的正背基础图，不能导出为可再导入图集。");
         }
 
@@ -80,7 +80,7 @@ internal static class CatalogPngExporter
     };
 
     private static bool CopyLayer(SKBitmap target, DiyAtlasCell cell, string[] candidates,
-        Func<string, string?> find)
+        Func<string, string?> find, bool whiteMask = false)
     {
         foreach (string filename in candidates)
         {
@@ -92,7 +92,12 @@ internal static class CatalogPngExporter
 
             for (int y = 0; y < cell.Height; y++)
                 for (int x = 0; x < cell.Width; x++)
-                    target.SetPixel(cell.X + x, cell.Y + y, source.GetPixel(x, y));
+                {
+                    var pixel = source.GetPixel(x, y);
+                    // PNG uses actual alpha, not the source format's white cutout marker.
+                    target.SetPixel(cell.X + x, cell.Y + y,
+                        whiteMask && WhiteMaskCompositor.IsCutout(pixel) ? SKColors.Transparent : pixel);
+                }
             return true;
         }
 

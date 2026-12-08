@@ -316,7 +316,12 @@ internal static class ResourcePaths
     public static bool AssetExists(string path)
     {
         if (TryParseCostumeAssetUri(path, out var code, out var name))
+        {
+            if (string.Equals(name, "catalog.png", StringComparison.OrdinalIgnoreCase) &&
+                CostumePackStore.HasPackedCatalog(code))
+                return true;
             return CostumePackStore.ContainsEntry(code, name);
+        }
         return File.Exists(path);
     }
 

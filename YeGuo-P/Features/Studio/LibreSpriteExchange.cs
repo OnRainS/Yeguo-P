@@ -393,7 +393,6 @@ public partial class MainWindow
                 var garment = _all.FirstOrDefault(x => x.Id == created.Id);
                 if (garment != null)
                 {
-                    if (_history.Current.Sex != sex) SetActorSex(sex);
                     Wear(garment);
                 }
             }

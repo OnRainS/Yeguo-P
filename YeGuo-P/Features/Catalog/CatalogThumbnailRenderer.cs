@@ -11,14 +11,28 @@ internal static class CatalogThumbnailRenderer
     private static readonly string[] HeadParts = { "hair", "hats", "glas", "mask", "bear" };
 
     public static SKBitmap Build(string catalogPath, string part, int sex, string actorBasePath,
-        int maxWidth = 80, int maxHeight = 80)
+        int maxWidth = 80, int maxHeight = 80, bool useMask = false)
     {
         using var original = DecodeAsset(catalogPath) ?? throw new InvalidDataException("Missing costume PNG");
         using var composite = IsHead(part)
             ? TryCompositeHead(original, catalogPath, part, sex, actorBasePath)
             : null;
-        using var trimmed = TrimTransparent(composite ?? original);
+        using var masked = WhiteMaskCompositor.UsesBodyMask(part, useMask)
+            ? MaskBodyThumbnail(original)
+            : null;
+        using var trimmed = TrimTransparent(composite ?? masked ?? original);
         return Fit(trimmed, maxWidth, maxHeight);
+    }
+
+    private static SKBitmap MaskBodyThumbnail(SKBitmap original)
+    {
+        var result = new SKBitmap(original.Width, original.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        result.Erase(SKColors.Transparent);
+        using var canvas = new SKCanvas(result);
+        using var paint = new SKPaint { IsAntialias = false };
+        WhiteMaskCompositor.Draw(canvas, original, new SKRect(0, 0, original.Width, original.Height), paint, true);
+        canvas.Flush();
+        return result;
     }
 
     private static bool IsHead(string part) => Array.Exists(HeadParts,

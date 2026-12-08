@@ -529,11 +529,10 @@ public partial class MainWindow : Window
 
     private IEnumerable<string> CostumePrefixes(int slot)
     {
-        int selected = RenderState.CostumeSexes[slot];
-        int preferred = selected == 0 ? RenderState.Sex : selected;
-        yield return preferred == 1 ? "m" : "f";
-        yield return "u";
-        yield return preferred == 1 ? "f" : "m";
+        // Never mix layers from another variant just because the base model differs.
+        int selected = RenderEquipped.TryGetValue(WearParts[slot], out var item)
+            ? item.Sex : RenderState.CostumeSexes[slot];
+        yield return selected == 1 ? "m" : selected == 2 ? "f" : "u";
     }
 
     private string? FindCostumeFile(int slot, string fileName)
@@ -695,8 +694,17 @@ public partial class MainWindow : Window
         return image;
     }
 
+    private bool CatalogUsesWhiteMask(Garment item)
+    {
+        if (_diyRenderMetadata.TryGetValue(item.Id, out var diyMeta)) return diyMeta.useMask;
+        string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + item.Part + item.Serial.ToString("000");
+        return _meta.TryGetValue(code, out var meta) && meta.useMask;
+    }
+
     private async Task LoadCatalogThumbnailAsync(Garment item, Image image, int renderVersion, CancellationToken token)
     {
+        // Resolve the source item's metadata on the UI thread, not the currently equipped item.
+        bool useMask = CatalogUsesWhiteMask(item);
         try
         {
             await _catalogThumbnailWorkers.WaitAsync(token);
@@ -706,7 +714,7 @@ public partial class MainWindow : Window
                 pngBytes = await Task.Run(() =>
             {
                 using var result = CatalogThumbnailRenderer.Build(item.Path, item.Part, item.Sex,
-                    ResourceLocator.AssetPath("ActorBase"), 80, 80);
+                    ResourceLocator.AssetPath("ActorBase"), 80, 80, useMask);
                 using var img = SKImage.FromBitmap(result);
                 using var encoded = img.Encode(SKEncodedImageFormat.Png, 100);
                 return encoded.ToArray();
@@ -974,20 +982,22 @@ public partial class MainWindow : Window
         if (surface == null) return null;
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
-        void Draw(string? path)
+        void Draw(string? path, bool whiteMask = false)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+            // Official costume assets may be virtual ygcostume:// paths backed by .ygc packs.
+            // File.Exists cannot resolve those paths; use the resource abstraction instead.
+            if (string.IsNullOrEmpty(path) || !ResourcePaths.AssetExists(path)) return;
             var bitmap = GetCachedRenderBitmap(path);
             if (bitmap == null) return;
             using var paint = new SKPaint { IsAntialias = false };
             if (bitmap.Width == 100 && bitmap.Height == 150)
-                canvas.DrawBitmap(bitmap, 0, 0, paint);
+                WhiteMaskCompositor.Draw(canvas, bitmap, new SKRect(0, 0, 100, 150), paint, whiteMask);
             else if (bitmap.Width == 40 && bitmap.Height == 60)
             {
 #pragma warning disable CS0618
                 paint.FilterQuality = SKFilterQuality.None;
 #pragma warning restore CS0618
-                canvas.DrawBitmap(bitmap, new SKRect(0, 0, 40, 60), new SKRect(0, 0, 100, 150), paint);
+                WhiteMaskCompositor.Draw(canvas, bitmap, new SKRect(0, 0, 100, 150), paint, whiteMask);
             }
         }
         string? Costume(string part, string region)
@@ -1029,12 +1039,12 @@ public partial class MainWindow : Window
         if (!suit)
         {
             Draw(Costume("pant", "body"));
-            Draw(Costume("clot", "body"));
-            Draw(Costume("coat", "body"));
+            Draw(Costume("clot", "body"), Meta("clot")?.useMask == true);
+            Draw(Costume("coat", "body"), Meta("coat")?.useMask == true);
         }
         Draw(Costume("bear", "head_front"));
         Draw(Costume("glas", "head_front"));
-        if (suit) Draw(Costume("cset", "body"));
+        if (suit) Draw(Costume("cset", "body"), Meta("cset")?.useMask == true && FindDynamicFrame(0) == null);
         if (!suitHead) Draw(Costume("hair", "head_front"));
         Draw(Costume("mask", "head_front"));
         if (!suitHead && !hairHead) Draw(Costume("hats", "head_front"));
@@ -1057,7 +1067,8 @@ public partial class MainWindow : Window
 
         void Draw(string? path)
         {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+            // Directional sprites use the same packed-resource URI as the large preview.
+            if (string.IsNullOrWhiteSpace(path) || !ResourcePaths.AssetExists(path)) return;
             var bitmap = GetCachedRenderBitmap(path);
             if (bitmap == null || bitmap.Width != 40 || bitmap.Height != 60) return;
             using var paint = new SKPaint { IsAntialias = false };
@@ -1254,10 +1265,11 @@ public partial class MainWindow : Window
         {
             if (state.Slots[i] == 0) continue;
             var candidates = _all.Where(x => x.Part == WearParts[i] && x.Serial == state.Slots[i]).ToList();
-            var found = candidates.FirstOrDefault(x => x.Sex == state.CostumeSexes[i])
-                ?? candidates.FirstOrDefault(x => x.Sex == state.Sex)
-                ?? candidates.FirstOrDefault(x => x.Sex == 0)
-                ?? candidates.FirstOrDefault();
+            var found = candidates.FirstOrDefault(x => x.Sex == state.CostumeSexes[i]);
+            // Older wardrobe records may not have variant metadata. Resolve them
+            // deterministically rather than allowing the wearer model to change the garment.
+            if (found == null && state.CostumeSexes[i] == 0)
+                found = candidates.OrderBy(x => x.Sex).ThenBy(x => x.Id).FirstOrDefault();
             if (found != null) result[WearParts[i]] = found;
         }
         return result;
@@ -1860,7 +1872,11 @@ public partial class MainWindow : Window
                 return;
             }
 
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, BlueprintCodec.FormatShare(_history.Current));
+            var share = _history.Current.Clone();
+            for (int slot = 0; slot < WearParts.Length; slot++)
+                if (_equipped.TryGetValue(WearParts[slot], out var garment))
+                    share.CostumeSexes[slot] = garment.Sex;
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, BlueprintCodec.FormatShare(share));
             SetBlueprintFeedback("已复制椰果暗号。");
         }
         catch (Exception ex)
@@ -1882,36 +1898,46 @@ public partial class MainWindow : Window
 
             using var clipboardData = await clipboard.TryGetDataAsync();
             var text = clipboardData is null ? null : await Avalonia.Input.AsyncDataTransferExtensions.TryGetTextAsync(clipboardData);
-            if (!BlueprintCodec.TryParse(text ?? string.Empty, out var slots))
+            if (!BlueprintCodec.TryParse(text ?? string.Empty, out var slots, out var variants))
             {
                 SetBlueprintFeedback("蓝图无效、损坏或版本不受支持。", true);
                 return;
             }
 
+            bool legacy = variants == null;
+            variants ??= new int[10];
+            bool ambiguous = false;
+            for (int slot = 0; slot < slots.Length; slot++)
+            {
+                if (slots[slot] == 0) continue;
+                var candidates = _all.Where(g => g.Part == WearParts[slot] && g.Serial == slots[slot])
+                    .OrderBy(g => g.Sex).ThenBy(g => g.Id).ToList();
+                if (legacy)
+                {
+                    // Old codes lack variant data. Shared > male > female is
+                    // deterministic, independent of the currently selected model.
+                    if (candidates.Count > 0) variants[slot] = candidates[0].Sex;
+                    ambiguous |= candidates.Select(g => g.Sex).Distinct().Count() > 1;
+                }
+                else if (candidates.Count > 0 && !candidates.Any(g => g.Sex == variants[slot]))
+                {
+                    SetBlueprintFeedback("蓝图指定的素材版本不在当前索引中；为避免错误匹配，未应用蓝图。", true);
+                    return;
+                }
+            }
             var next = _history.Current.Clone();
             next.Slots = slots;
-            next.CostumeSexes = new int[10];
+            next.CostumeSexes = variants;
             ApplyOutfit(next);
-            SetBlueprintFeedback("已应用蓝图，可继续换装或撤销。");
+            SetBlueprintFeedback(ambiguous
+                ? "旧蓝图未记录素材版本，已按固定顺序匹配；建议重新复制新暗号。"
+                : "已应用蓝图，可继续换装或撤销。");
         }
         catch (Exception ex)
         {
             SetBlueprintFeedback("粘贴失败：" + ex.Message, true);
         }
     }
-    private int ResolveWornCostumeSex(int slot, int serial, int hint)
-    {
-        if (slot == 6) return 0;
-        if (hint == 1 || hint == 2) return hint;
-        if (slot < 0 || slot >= WearParts.Length || serial <= 0) return 0;
-
-        var candidates = _all.Where(item => item.Part == WearParts[slot] && item.Serial == serial).ToList();
-        bool male = candidates.Any(item => item.Sex == 1);
-        bool female = candidates.Any(item => item.Sex == 2);
-        if (male != female) return male ? 1 : 2;
-        return male && female ? _history.Current.Sex : 0;
-    }
-
     private async void ResourceCenter_Click(object? sender, RoutedEventArgs e)
     {
         var window = new ResourceCenterWindow();
@@ -2089,22 +2115,6 @@ public partial class MainWindow : Window
         WornDetailsEmpty.IsVisible = count == 0;
 
     }
-    private int InferRelatedSex(RelatedOutfit outfit)
-    {
-        int explicitSex = outfit.Sexes.FirstOrDefault(value => value is 1 or 2);
-        if (explicitSex != 0) return explicitSex;
-
-        // Newer H5 assets use sex=0 for shared resources while the series name still specifies the outfit gender.
-        if (outfit.Name.Contains("男装", StringComparison.Ordinal) ||
-            outfit.Name.Contains("男套", StringComparison.Ordinal) ||
-            outfit.Name.Contains("男款", StringComparison.Ordinal))
-            return 1;
-        if (outfit.Name.Contains("女装", StringComparison.Ordinal) ||
-            outfit.Name.Contains("女套", StringComparison.Ordinal) ||
-            outfit.Name.Contains("女款", StringComparison.Ordinal))
-            return 2;
-        return 0;
-    }
     private WardrobeEntry BuildRelatedCard(RelatedOutfit outfit, int index)
     {
         var slots = new int[10];
@@ -2114,8 +2124,7 @@ public partial class MainWindow : Window
             slots[outfit.Slots[i]] = outfit.Serials[i];
             sexes[outfit.Slots[i]] = outfit.Sexes[i];
         }
-        int sex = InferRelatedSex(outfit);
-        if (sex == 0) sex = _history.Current.Sex;
+        int sex = _history.Current.Sex;
         return new WardrobeEntry
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -2128,65 +2137,7 @@ public partial class MainWindow : Window
     }
     private void ApplyRelatedOutfit(RelatedOutfit selected)
     {
-        var next = _history.Current.Clone();
-        var selectedSlots = new HashSet<int>(selected.Slots);
-        int targetSex = InferRelatedSex(selected);
-
-        for (int i = 0; i < selected.Slots.Length; i++)
-        {
-            int slot = selected.Slots[i];
-            next.Slots[slot] = selected.Serials[i];
-            next.CostumeSexes[slot] = selected.Sexes[i];
-            if (targetSex == 0)
-                targetSex = ResolveWornCostumeSex(slot, selected.Serials[i], selected.Sexes[i]);
-        }
-
-        if (targetSex == 0) targetSex = InferRelatedSex(selected);
-        if (targetSex is 1 or 2) next.Sex = targetSex;
-
-        int removedConflicts = 0;
-        if (targetSex == 1 || targetSex == 2)
-        {
-            for (int slot = 0; slot < next.Slots.Length; slot++)
-            {
-                if (selectedSlots.Contains(slot) || next.Slots[slot] <= 0) continue;
-                int wornSex = ResolveWornCostumeSex(slot, next.Slots[slot], next.CostumeSexes[slot]);
-                if (wornSex != 0 && wornSex != targetSex)
-                {
-                    next.Slots[slot] = 0;
-                    next.CostumeSexes[slot] = 0;
-                    removedConflicts++;
-                }
-            }
-        }
-
-        bool hasFullSet = selected.Slots.Contains(0);
-        bool hasSplitClothing = selected.Slots.Any(slot => slot is 2 or 3 or 4);
-        if (hasFullSet)
-        {
-            foreach (int slot in new[] { 2, 3, 4 })
-            {
-                if (next.Slots[slot] > 0) removedConflicts++;
-                next.Slots[slot] = 0;
-                next.CostumeSexes[slot] = 0;
-            }
-        }
-        else if (hasSplitClothing)
-        {
-            if (next.Slots[0] > 0) removedConflicts++;
-            next.Slots[0] = 0;
-            next.CostumeSexes[0] = 0;
-        }
-        else if (next.Slots[0] > 0)
-        {
-            foreach (int slot in new[] { 2, 3, 4 })
-            {
-                if (next.Slots[slot] > 0) removedConflicts++;
-                next.Slots[slot] = 0;
-                next.CostumeSexes[slot] = 0;
-            }
-        }
-
+        var next = selected.ApplyTo(_history.Current, out int removedConflicts);
         _showSmallDirection = false;
         _previewDirection = 5;
         ApplyOutfit(next);
@@ -2249,7 +2200,7 @@ public partial class MainWindow : Window
     private Bitmap? RenderWardrobePreview(OutfitState state)
     {
         // Bake a static frame through the exact same renderer used by the live actor preview.
-        string cacheKey = BlueprintCodec.Format(state);
+        string cacheKey = state.Sex + ":" + state.FaceType + ":" + BlueprintCodec.FormatShare(state);
         if (_bakedWardrobePreviews.TryGetValue(cacheKey, out var baked))
         {
             using var cachedStream = new MemoryStream(baked);

@@ -38,6 +38,15 @@ internal static class CostumePackStoreSmoke
             Check(!Directory.Exists(source), "source folder removed only after verified pack commit");
             Check(CostumePackStore.IsPacked(code), "pack discoverable by costume code");
             Check(CostumePackStore.ContainsEntry(code, "catalog.png"), "catalog entry indexed");
+            Check(CostumePackStore.HasPackedCatalog(code) &&
+                ResourcePaths.AssetExists(ResourcePaths.CostumeAssetUri(code, "catalog.png")),
+                "validated packed catalog uses the fast existence path");
+            string packedBodyUri = ResourcePaths.CostumeAssetUri(code, "body.png");
+            Check(!File.Exists(packedBodyUri) && ResourcePaths.AssetExists(packedBodyUri),
+                "packed costume URI is detected by the resource abstraction, not File.Exists");
+            using (var packedBody = ResourcePaths.OpenAssetRead(packedBodyUri))
+            using (var reader = new StreamReader(packedBody))
+                Check(reader.ReadToEnd() == "body-fixture", "packed costume body sprite can be read through its virtual URI");
             using (var thumbnail = CatalogThumbnailRenderer.Build(
                 ResourcePaths.CostumeAssetUri(code, "catalog.png"), "clot", 2, root))
                 Check(thumbnail.Width == 80 && thumbnail.Height == 80, "catalog thumbnail decodes directly from pack");
@@ -71,6 +80,9 @@ internal static class CostumePackStoreSmoke
             Check(CostumePackStore.MaterializeFile(code, "asset.zip") == null, "pruned archive is not returned from stale materialization");
             Directory.CreateDirectory(overrideDirectory);
             File.WriteAllText(Path.Combine(overrideDirectory, "player_override.flag"), "test");
+            Check(!CostumePackStore.HasPackedCatalog(code) &&
+                !ResourcePaths.AssetExists(ResourcePaths.CostumeAssetUri(code, "catalog.png")),
+                "player override disables the packed catalog fast path");
             Check(!CostumePackStore.ContainsEntry(code, "body.png"),
                 "player override never silently falls back to official packed files");
             Console.WriteLine("PASS: official costume pack create/read/materialize/remove, override isolation and safe source cleanup");

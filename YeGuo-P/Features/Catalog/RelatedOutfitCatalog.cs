@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,6 +24,39 @@ internal sealed class RelatedOutfit
         Slots.Distinct().Count() == Slots.Length &&
         Serials.All(serial => serial >= 0) &&
         Sexes.All(sex => sex >= 0 && sex <= 2);
+
+    // The outfit defines clothing slots, never the wearer's base model.
+    internal OutfitState ApplyTo(OutfitState current, out int removedConflicts)
+    {
+        if (!IsValid) throw new ArgumentException("Invalid related outfit");
+        var next = current.Clone();
+        for (int i = 0; i < Slots.Length; i++)
+        {
+            int slot = Slots[i];
+            next.Slots[slot] = Serials[i];
+            next.CostumeSexes[slot] = Sexes[i];
+        }
+
+        removedConflicts = 0;
+        bool fullSet = Slots.Contains(0) && next.Slots[0] > 0;
+        bool splitClothing = Slots.Any(slot => slot is 2 or 3 or 4);
+        if (fullSet || (!splitClothing && next.Slots[0] > 0))
+        {
+            foreach (int slot in new[] { 2, 3, 4 })
+            {
+                if (next.Slots[slot] > 0) removedConflicts++;
+                next.Slots[slot] = 0;
+                next.CostumeSexes[slot] = 0;
+            }
+        }
+        else if (splitClothing)
+        {
+            if (next.Slots[0] > 0) removedConflicts++;
+            next.Slots[0] = 0;
+            next.CostumeSexes[0] = 0;
+        }
+        return next;
+    }
 
     public int Matches(OutfitState state)
     {

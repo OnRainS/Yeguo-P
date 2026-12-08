@@ -8,6 +8,7 @@
  <ItemGroup>
   <Compile Include="HistorySmoke.cs"/>
   <Compile Include="CostumePackStoreSmoke.cs"/>
+  <Compile Include="../Features/Catalog/WhiteMaskCompositor.cs" Link="WhiteMaskCompositor.cs"/>
   <Compile Include="CatalogPngRoundtripVerification.cs"/>
   <Compile Include="LegacyPicaLayerExporter.cs"/>
   <Compile Include="SnapshotExportSmoke.cs"/>

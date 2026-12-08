@@ -29,6 +29,127 @@ static void VerifyBridgeTransientRead()
     }
     finally { Directory.Delete(temp, true); }
 }
+static void VerifyWhiteMaskCompositor()
+{
+    using var lower = new SKBitmap(4, 1, SKColorType.Bgra8888, SKAlphaType.Premul);
+    lower.Erase(SKColors.Blue);
+    lower.SetPixel(1, 0, SKColors.White);
+    using var layer = new SKBitmap(4, 1, SKColorType.Bgra8888, SKAlphaType.Premul);
+    layer.Erase(SKColors.Transparent);
+    layer.SetPixel(0, 0, SKColors.White);
+    var nearWhite = new SKColor(254, 254, 254);
+    layer.SetPixel(2, 0, nearWhite);
+    layer.SetPixel(3, 0, new SKColor(255, 255, 255, 128));
+    using var output = new SKBitmap(8, 2, SKColorType.Bgra8888, SKAlphaType.Premul);
+    using var canvas = new SKCanvas(output);
+    using var paint = new SKPaint { IsAntialias = false };
+    var destination = new SKRect(0, 0, 8, 2);
+    WhiteMaskCompositor.Draw(canvas, lower, destination, paint, false);
+    WhiteMaskCompositor.Draw(canvas, layer, destination, paint, true);
+    canvas.Flush();
+    Check(output.GetPixel(0, 0).Alpha == 0 && output.GetPixel(1, 1).Alpha == 0, "explicit white cutout clears lower layer at scaled coordinates");
+    Check(output.GetPixel(2, 0) == SKColors.White, "unrelated white clothing stays opaque");
+    Check(output.GetPixel(4, 0) == nearWhite, "near-white clothing stays opaque");
+    Check(output.GetPixel(6, 0).Alpha == 255, "semi-transparent white is not a cutout");
+    WhiteMaskCompositor.Draw(canvas, layer, destination, paint, false);
+    canvas.Flush();
+    Check(output.GetPixel(0, 0) == SKColors.White, "unmarked white remains opaque and later layers can cover a cutout");
+    WhiteMaskCompositor.Draw(canvas, layer, destination, paint, true);
+    canvas.Flush();
+    using var image = SKImage.FromBitmap(output);
+    using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+    using var decoded = SKBitmap.Decode(encoded);
+    Check(decoded.GetPixel(0, 0).Alpha == 0 && decoded.GetPixel(2, 0) == SKColors.White, "PNG preserves masked transparency and unrelated white");
+    Console.WriteLine("PASS: explicit layer white cutout, scaling, white preservation and PNG alpha roundtrip");
+}
+static void VerifyCatalogWhiteMask()
+{
+    string path = Path.Combine(Path.GetTempPath(), "yeguo-mask-thumb-" + Guid.NewGuid().ToString("N") + ".png");
+    try
+    {
+        using (var sprite = new SKBitmap(9, 9, SKColorType.Bgra8888, SKAlphaType.Premul))
+        {
+            sprite.Erase(SKColors.Blue);
+            sprite.SetPixel(4, 4, SKColors.White);
+            sprite.SetPixel(3, 4, new SKColor(254, 254, 254));
+            using var image = SKImage.FromBitmap(sprite);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(path, encoded.ToArray());
+        }
+        foreach (string part in new[] { "clot", "coat", "cset" })
+        {
+            using var normal = CatalogThumbnailRenderer.Build(path, part, 2, "", 9, 9, useMask: false);
+            using var masked = CatalogThumbnailRenderer.Build(path, part, 2, "", 9, 9, useMask: true);
+            Check(normal.GetPixel(4, 4) == SKColors.White, "unmarked white thumbnail remains white");
+            Check(masked.GetPixel(4, 4).Alpha == 0, "marked thumbnail cutout is transparent");
+            Check(masked.GetPixel(3, 4) == new SKColor(254, 254, 254), "near-white detail stays opaque");
+            Check(masked.GetPixel(0, 0) == SKColors.Blue, "body color remains opaque");
+        }
+        Console.WriteLine("PASS: catalog marked clothing thumbnails use white masks without changing unmarked white or near-white");
+    }
+    finally { File.Delete(path); }
+}
+static void VerifyExportWhiteMask()
+{
+    string root = Path.Combine(Path.GetTempPath(), "yeguo-export-mask-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        foreach (var name in new[] { "body.png", "dir3_body.png", "dir7_body.png", "dir3_arm.png", "dir7_arm.png", "dir3_leg.png", "dir7_leg.png" })
+        {
+            bool large = name == "body.png";
+            using var bitmap = new SKBitmap(large ? 100 : 40, large ? 150 : 60, SKColorType.Bgra8888, SKAlphaType.Premul);
+            bitmap.Erase(SKColors.Blue);
+            bitmap.SetPixel(1, 1, SKColors.White);
+            bitmap.SetPixel(2, 1, new SKColor(254, 254, 254));
+            bitmap.SetPixel(3, 1, new SKColor(255, 255, 255, 128));
+            using var img = SKImage.FromBitmap(bitmap);
+            using var png = img.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(Path.Combine(root, name), png.ToArray());
+        }
+        string? Find(string name) => File.Exists(Path.Combine(root, name)) ? Path.Combine(root, name) : null;
+        foreach (string part in new[] { "clot", "coat", "cset" })
+        {
+            using var plain = SKBitmap.Decode(CatalogPngExporter.Create(part, Find).Png);
+            using var masked = SKBitmap.Decode(CatalogPngExporter.Create(part, Find, useMask: true).Png);
+            foreach (string id in DiyAtlasDraft.RequiredCells(part))
+            {
+                var cell = DiyAtlasDraft.Cell(id);
+                Check(plain.GetPixel(cell.X + 1, cell.Y + 1) == SKColors.White, "unmarked export keeps white");
+                Check(masked.GetPixel(cell.X + 1, cell.Y + 1).Alpha == 0, "marked export uses true transparent alpha in " + id);
+                Check(masked.GetPixel(cell.X + 2, cell.Y + 1) == new SKColor(254, 254, 254), "export preserves near-white");
+                Check(masked.GetPixel(cell.X + 3, cell.Y + 1).Alpha == 128, "export preserves semi-transparent white");
+            }
+        }
+        Console.WriteLine("PASS: marked catalog PNG export converts only explicit opaque-white cutouts across required cells");
+    }
+    finally { Directory.Delete(root, true); }
+}
+static void VerifyIndependentActorSex()
+{
+    var history = new OutfitHistory();
+    var current = history.Current.Clone();
+    current.Sex = 1;
+    current.Slots[5] = 33;
+    current.CostumeSexes[5] = 1;
+    history.Apply(current);
+    var related = new RelatedOutfit
+    {
+        Name = "test female outfit", Slots = new[] { 2, 3 }, Serials = new[] { 11, 22 }, Sexes = new[] { 2, 2 }
+    };
+    var next = related.ApplyTo(history.Current, out int conflicts);
+    Check(next.Sex == 1 && next.CostumeSexes[2] == 2 && next.CostumeSexes[3] == 2, "female garments do not switch male base model");
+    Check(next.Slots[5] == 33 && next.CostumeSexes[5] == 1 && conflicts == 0, "unrelated opposite-sex garment remains equipped");
+    Check(history.Apply(next) && history.Undo() && history.Current.Sex == 1 && history.Current.Slots[2] == 0, "outfit undo preserves base model");
+    Check(history.Redo() && history.Current.Sex == 1 && history.Current.Slots[2] == 11, "outfit redo preserves base model");
+    var female = history.Current.Clone(); female.Sex = 2; history.Apply(female);
+    var male = new RelatedOutfit { Name = "test male outfit", Slots = new[] { 0, 1 }, Serials = new[] { 77, 88 }, Sexes = new[] { 1, 1 } };
+    next = male.ApplyTo(history.Current, out conflicts);
+    Check(next.Sex == 2 && next.CostumeSexes[0] == 1 && next.Slots[2] == 0 && next.Slots[3] == 0 && conflicts == 2, "male full set preserves female base and removes only slot conflicts");
+    Console.WriteLine("PASS: related outfit and undo/redo preserve explicitly selected actor sex; opposite-sex items remain equipped");
+}
+if (args.Contains("--actor-sex")) { VerifyIndependentActorSex(); return; }
+if (args.Contains("--white-mask")) { VerifyWhiteMaskCompositor(); VerifyCatalogWhiteMask(); VerifyExportWhiteMask(); return; }
 if (args.Contains("--costume-pack")) { CostumePackStoreSmoke.Run(); return; }
 if (args.Contains("--bridge-transient-read")) { VerifyBridgeTransientRead(); return; }
 if (args.Contains("--partial-diy")) { VerifyPartialDiy(); return; }
@@ -71,27 +192,27 @@ static void VerifyShareBlueprint()
     Check(alphabets.Select(x => x.Length).SequenceEqual(new[] { 32, 32, 64 }) &&
         alphabets.All(x => x.Distinct().Count() == x.Length && x.All(c => c >= '\u4e00' && c <= '\u9fff')), "positional dictionaries fixed and unique");
     var original = new OutfitState { Slots = new[] { 1001, 2056, 0, 3012, 0, 6021, 0, 0, 0, 0 } };
-    var first = BlueprintCodec.FormatShare(original);
-    Check(first == "椰果：狐嚼星鸦舔锅鼠煮石虾啃书驴弹床兔喝壶" && first == BlueprintCodec.FormatShare(original), "deterministic reference vector");
+    var first = BlueprintCodec.FormatShare(original, includeVariants: false);
+    Check(first == "椰果：狐嚼星鸦舔锅鼠煮石虾啃书驴弹床兔喝壶" && first == BlueprintCodec.FormatShare(original, includeVariants: false), "deterministic reference vector");
     Check(BlueprintCodec.TryParse(first, out var decoded) && decoded.SequenceEqual(original.Slots), "short code round trip");
     Check(BlueprintCodec.TryParse("  " + first + "\r\n", out decoded) && decoded.SequenceEqual(original.Slots), "clipboard trim");
     Check(BlueprintCodec.TryParse(first.Replace('：', ':'), out decoded) && decoded.SequenceEqual(original.Slots), "ASCII colon");
     Check(BlueprintCodec.Format(original) == "1001,2056,0,3012,0,6021,0,0,0,0", "stable plain format");
     Check(BlueprintCodec.TryParse(BlueprintCodec.Format(original), out decoded) && decoded.SequenceEqual(original.Slots), "legacy plain import");
     var max = new OutfitState { Slots = Enumerable.Repeat(int.MaxValue, 10).ToArray() };
-    var longest = BlueprintCodec.FormatShare(max);
+    var longest = BlueprintCodec.FormatShare(max, includeVariants: false);
     Check(longest == "椰果：驴砸云象扔鞋熊嚼姜虎扛雨马砸船鱼晃鞋蜂叼糕驴抱叶狗敲纸猴晃葱狼叼花马骑毯鱼挖床猪扔糖驴吞花象扛豆猴砸盆狐吹月龟嚼锣鱼扛伞蝶挖纸鸡弹桥象叼墙鹿骑杯狐挖橘猫弹糖鹿舔树" && longest.Length == 84 && BlueprintCodec.TryParse(longest, out decoded) && decoded.SequenceEqual(max.Slots), "max reference");
     var empty = new OutfitState();
-    var shortest = BlueprintCodec.FormatShare(empty);
+    var shortest = BlueprintCodec.FormatShare(empty, includeVariants: false);
     Check(shortest == "椰果：蟹拍星兔挖葱" && shortest.Length == 9 && BlueprintCodec.TryParse(shortest, out decoded) && decoded.SequenceEqual(empty.Slots), "empty reference");
     var boundaries = new[] { 1, 127, 128, 16383, 16384, 2097151, 2097152, 268435455, 268435456, int.MaxValue };
     for (int mask = 0; mask < 1024; mask++)
     {
         var state = new OutfitState { Slots = Enumerable.Range(0, 10)
             .Select(i => (mask & (1 << i)) == 0 ? 0 : boundaries[i]).ToArray() };
-        var encoded = BlueprintCodec.FormatShare(state);
+        var encoded = BlueprintCodec.FormatShare(state, includeVariants: false);
         Check(BlueprintCodec.TryParse(encoded, out decoded) && decoded.SequenceEqual(state.Slots) &&
-            encoded == BlueprintCodec.FormatShare(state), "all masks and varint boundaries");
+            encoded == BlueprintCodec.FormatShare(state, includeVariants: false), "all masks and varint boundaries");
     }
     for (int i = BlueprintCodec.SharePrefix.Length; i < first.Length; i++)
     {
@@ -109,18 +230,46 @@ static void VerifyShareBlueprint()
         !BlueprintCodec.TryParse("椰果童话：蓝雀慢慢绘红灯。", out _), "removed previous protocols");
     Check(BlueprintCodec.TryParse("Dress 12345 1,2,3,4,5,6,7,8,9,10", out _), "legacy Dress import");
     var four = new OutfitState { Slots = new[] { 0, 1, 1, 1, 0, 1, 0, 0, 0, 0 } };
-    Check(BlueprintCodec.FormatShare(four) == "椰果：狐丢星狗舔盆鸦弹书鱼敲豆" && BlueprintCodec.TryParse("椰果：狐丢星狗舔盆鸦弹书鱼敲豆", out decoded) && decoded.SequenceEqual(four.Slots), "four-slot reference");
+    Check(BlueprintCodec.FormatShare(four, includeVariants: false) == "椰果：狐丢星狗舔盆鸦弹书鱼敲豆" && BlueprintCodec.TryParse("椰果：狐丢星狗舔盆鸦弹书鱼敲豆", out decoded) && decoded.SequenceEqual(four.Slots), "four-slot reference");
     var odd = new OutfitState { Slots = new[] { 0, 1, 0, 0, 0, 0, 0, 0, 0, 0 } };
-    Check(BlueprintCodec.FormatShare(odd) == "椰果：蟹咬星狗嚼笔马抱月" && BlueprintCodec.TryParse("椰果：蟹咬星狗嚼笔马抱月", out decoded) && decoded.SequenceEqual(odd.Slots), "odd packet reference");
+    Check(BlueprintCodec.FormatShare(odd, includeVariants: false) == "椰果：蟹咬星狗嚼笔马抱月" && BlueprintCodec.TryParse("椰果：蟹咬星狗嚼笔马抱月", out decoded) && decoded.SequenceEqual(odd.Slots), "odd packet reference");
     Check(!BlueprintCodec.TryParse("椰果：蟹咬星狗嚼笔马抱月"[..^1] + "星", out _), "nonzero padding rejected");
     Check(!BlueprintCodec.TryParse("椰果：谴奔洁胁宪涎", out _), "previous short alphabet removed");
-    Console.WriteLine("FOUR: " + BlueprintCodec.FormatShare(four));
+    Console.WriteLine("FOUR: " + BlueprintCodec.FormatShare(four, includeVariants: false));
     Console.WriteLine("PASS: YGS2 absurd phrases, all masks, boundary IDs, deterministic reference vectors, corruption rejection and plain import.");
     Console.WriteLine("SAMPLE: " + first + " LENGTH=" + first.Length);
     Console.WriteLine("EMPTY: " + shortest + " LENGTH=" + shortest.Length);
 }
 
 VerifyShareBlueprint();
+static void VerifyBlueprintVariants()
+{
+    var boundaries = new[] { 1, 127, 128, 16383, 16384, 2097151, 2097152, 268435455, 268435456, int.MaxValue };
+    for (int mask = 0; mask < 1024; mask++)
+    {
+        var original = new OutfitState
+        {
+            Sex = 1,
+            Slots = Enumerable.Range(0, 10).Select(i => (mask & (1 << i)) == 0 ? 0 : boundaries[i]).ToArray(),
+            CostumeSexes = Enumerable.Range(0, 10).Select(i => (mask & (1 << i)) == 0 ? 0 : i % 3).ToArray()
+        };
+        var share = BlueprintCodec.FormatShare(original);
+        Check(BlueprintCodec.TryParse(share, out var ids, out var variants) && variants != null &&
+              ids.SequenceEqual(original.Slots) && variants.SequenceEqual(original.CostumeSexes), "v3 preserves exact slots and variants");
+        var female = original.Clone();
+        female.Sex = 2;
+        Check(BlueprintCodec.FormatShare(female) == share, "share is independent of model sex");
+        Check(BlueprintCodec.TryParse(BlueprintCodec.FormatShare(original, includeVariants: false), out ids, out variants) &&
+              variants == null && ids.SequenceEqual(original.Slots), "legacy share remains readable and distinguished");
+    }
+    var sample = new OutfitState { Slots = new[] { 0, 1, 9, 9, 0, 0, 0, 0, 0, 0 }, CostumeSexes = new[] { 0, 0, 1, 2, 0, 0, 0, 0, 0, 0 } };
+    var text = BlueprintCodec.FormatShare(sample);
+    Check(BlueprintCodec.TryParse(text, out _, out var sexes) && sexes!.SequenceEqual(sample.CostumeSexes), "shared and different-sex same serial stay distinct");
+    Check(!BlueprintCodec.TryParse(text[..^1], out _, out _), "new code truncation rejected");
+    Check(BlueprintCodec.TryParse(BlueprintCodec.Format(sample), out _, out sexes) && sexes == null, "plain legacy code has no variants");
+    Console.WriteLine("PASS: v3 blueprint preserves shared/male/female variants independently of model sex; legacy codes remain readable");
+}
+VerifyBlueprintVariants();
 if (args.Contains("--blueprint-only")) return;
 
 // Regression for arbitrarily sized garment-like PNG names and reference imports.
