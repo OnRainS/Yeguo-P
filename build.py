@@ -23,6 +23,8 @@ PORTS = NATIVE / "Tools/vcpkg-registry/microsoft-vcpkg-a2f9862/ports"
 BUILD = ROOT.parent / "Build"
 RELEASE = ROOT.parent / "Release"
 VELOPACK_VERSION = "1.2.161"
+LIGHT = APP / "Components/YeGuoLight"
+LIGHT_PRIVATE_BRIDGE = Path(os.environ.get("YEGUO_LIGHT_BRIDGE", ROOT.parent.parent / "YeGuo Light Private/src/YeGuo.Light.Bridge/bin/x64/Release/net462/YeGuo.Light.Bridge.dll"))
 VPK = BUILD/"Tools/Velopack/vpk.exe"
 VPK_VENDOR = BUILD/("Tools/Velopack/.store/vpk/"+VELOPACK_VERSION+"/vpk/"+VELOPACK_VERSION+"/vendor")
 VPK_RELEASES = BUILD/"Velopack/Releases"
@@ -296,6 +298,59 @@ def main():
                 "-p:DebugType=None","-p:DebugSymbols=false",
                 "-p:PublishSingleFile=true","-p:IncludeNativeLibrariesForSelfExtract=true",
                 "-p:IncludeAllContentForSelfExtract=false","-p:PublishTrimmed=false","-o",stage)
+            # Build and stage YeGuo Light as a separately isolated component. Its protocol source is never in this repository.
+            light_project = LIGHT/"YeGuo.Light.Desktop/YeGuo.Light.Desktop.csproj"
+            light_build = LIGHT/"YeGuo.Light.Desktop/bin/x64/Release/net462"
+            if not LIGHT_PRIVATE_BRIDGE.is_file():
+                raise RuntimeError("Missing private YeGuo Light Bridge DLL; set YEGUO_LIGHT_BRIDGE to the audited binary")
+            run("dotnet","build",light_project,"-c","Release","-p:Platform=x64")
+            light_stage = stage/"Components/YeGuoLight"
+            light_stage.mkdir(parents=True, exist_ok=True)
+            # YeGuo legacy layout: CEF is owned by Light under Assets/CefSharp.
+            cef_names = {"cef.pak", "cef_100_percent.pak", "cef_200_percent.pak", "cef_extensions.pak", "chrome_elf.dll", "d3dcompiler_47.dll", "devtools_resources.pak", "icudtl.dat", "libcef.dll", "libEGL.dll", "libGLESv2.dll", "snapshot_blob.bin", "v8_context_snapshot.bin"}
+            for p in files(light_build):
+                rel = p.relative_to(light_build)
+                rel_posix = rel.as_posix().lower()
+                # The Flash host only uses English and Simplified Chinese UI locales.
+                if rel_posix.startswith("locales/") and p.name.lower() not in ("en-us.pak", "zh-cn.pak"):
+                    continue
+                # DevTools UI is not exposed by the game-only Flash host.
+                if p.name.lower() == "devtools_resources.pak":
+                    continue
+                if "assets/preview" in rel_posix or p.suffix.lower() in (".pdb", ".xml") or p.name == "README.txt":
+                    continue
+                if rel_posix.startswith(("runtime/flash/", "assets/plugins/")) or p.name in ("CefSharp.BrowserSubprocess.exe", "CefSharp.BrowserSubprocess.Core.dll"):
+                    continue  # no unreviewed Flash binary redistribution
+                if rel_posix.startswith(("locales/", "swiftshader/")):
+                    dest = light_stage/"Assets/CefSharp"/rel
+                elif len(rel.parts) == 1 and (p.name.startswith("CefSharp.") or p.name in cef_names):
+                    dest = light_stage/"Assets/CefSharp"/p.name
+                else:
+                    dest = light_stage/rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p,dest)
+            # Legacy Flash launches ComSpec; ship our tiny no-op WinExe to suppress transient black consoles.
+            helper_project = LIGHT/"YeGuo.Light.EmptyExe/YeGuo.Light.EmptyExe.csproj"
+            run("dotnet", "build", helper_project, "-c", "Release")
+            helper_binary = LIGHT/"YeGuo.Light.EmptyExe/bin/Release/net462/Yeguo.EmptyExe.exe"
+            helper_dest = light_stage/"Assets/Helpers/Yeguo.EmptyExe.exe"
+            helper_dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(helper_binary, helper_dest)
+            # A functional Flash build requires a separately reviewed runtime asset.
+            flash_override = os.environ.get("YEGUO_LIGHT_FLASH_RUNTIME", "")
+            if flash_override:
+                flash_file = Path(flash_override)
+                if not flash_file.is_file():
+                    raise RuntimeError("YEGUO_LIGHT_FLASH_RUNTIME does not point to a file")
+                plugin_dir = light_stage/"Assets/Plugins"
+                plugin_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(flash_file, plugin_dir/"pepflashplayer.dll")
+            if not (light_stage/"Assets/Plugins/pepflashplayer.dll").is_file():
+                raise RuntimeError("Flash runtime missing: set YEGUO_LIGHT_FLASH_RUNTIME for a functional Light release")
+            # Ensure no CEF runtime DLL spills into the YeGuo P root.
+            assert not any(p.name == "libcef.dll" for p in stage.glob("*.dll"))
+            shutil.copy2(LIGHT_PRIVATE_BRIDGE, light_stage/"YeGuo.Light.Bridge.dll")
+            # Game-owned preview assets and Flash runtime are deliberately not sourced from the public repository.
             for n in ("LICENSE","LICENSE-SCOPE.md","README-PUBLIC.md","THIRD_PARTY_NOTICES.md"):
                 documents = stage/"ThirdParty/Notices/YeGuo-P"
                 documents.mkdir(parents=True, exist_ok=True)

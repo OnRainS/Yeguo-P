@@ -1,0 +1,1 @@
+﻿<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net462</TargetFramework><AssemblyName>YeGuo.Light.Protocol.Abstractions</AssemblyName><RootNamespace>YeGuo.Light.Protocol.Abstractions</RootNamespace><LangVersion>7.3</LangVersion></PropertyGroup></Project>

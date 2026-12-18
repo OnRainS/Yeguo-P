@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -2311,5 +2312,15 @@ public partial class MainWindow : Window
             RefreshSoftwareUpdateBadge();
         }
         catch (Exception ex) { CrashLog.Write("Settings_Click", ex); }
+    }
+    private void OpenYeGuoLight_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var exe = Path.Combine(AppContext.BaseDirectory, "Components", "YeGuoLight", "YeGuo.Light.Desktop.exe");
+            if (!File.Exists(exe)) { ShowStatus("游戏组件未安装，请通过正式版本安装或更新。"); return; }
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(exe)! });
+        }
+        catch (Exception ex) { CrashLog.Write("OpenYeGuoLight_Click", ex); ShowStatus("游戏组件启动失败：" + ex.Message); }
     }
 }

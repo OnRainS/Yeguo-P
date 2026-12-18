@@ -75,5 +75,5 @@
   <ItemGroup Condition="'$(PublishSingleFile)' == 'true'">
     <Content Update="@(Content)" ExcludeFromSingleFile="true" />
   </ItemGroup>
-  <ItemGroup><Compile Remove="Tests\**\*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="Tests\**\*.cs" /><Compile Remove="Components\YeGuoLight\**\*.cs" /></ItemGroup>
 </Project>

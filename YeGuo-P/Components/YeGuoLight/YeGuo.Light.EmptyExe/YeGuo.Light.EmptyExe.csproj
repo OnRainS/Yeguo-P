@@ -1,0 +1,1 @@
+﻿<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net462</TargetFramework><AssemblyName>Yeguo.EmptyExe</AssemblyName><PlatformTarget>x64</PlatformTarget></PropertyGroup></Project>
