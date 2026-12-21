@@ -395,6 +395,21 @@ def main():
             helper_dest = light_stage/"Assets/Helpers/Yeguo.EmptyExe.exe"
             helper_dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(helper_binary, helper_dest)
+            # Light outfit previews require the canonical actor base layers.
+            # Stage them explicitly because Light runs from Components/YeGuoLight
+            # while the source assets are owned by the main application.
+            actor_base_src = APP / "Assets/ActorBase"
+            actor_base_dst = light_stage / "Assets/ActorBase"
+            required_actor_base = (
+                "model_fbody.png", "model_fleg.png", "model_fhead.png",
+                "model_mbody.png", "model_mleg.png", "model_mhead.png",
+            )
+            actor_base_dst.mkdir(parents=True, exist_ok=True)
+            for name in required_actor_base:
+                source = actor_base_src / name
+                if not source.is_file():
+                    raise RuntimeError("Missing required Light actor base asset: " + str(source))
+                shutil.copy2(source, actor_base_dst / name)
             flash_included = stage_optional_flash(light_stage)
             # Ensure no CEF runtime DLL spills into the YeGuo P root.
             cef = [p.relative_to(stage).as_posix() for p in files(stage) if p.name.lower() == "libcef.dll"]
