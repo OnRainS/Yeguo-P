@@ -58,7 +58,7 @@ class Program
             if (!string.Equals(System.IO.Path.GetFileName(current), "current", StringComparison.OrdinalIgnoreCase)) return;
             var root = System.IO.Directory.GetParent(current)?.FullName;
             if (string.IsNullOrEmpty(root)) return;
-            var source = System.IO.Path.Combine(current, "YeGuo.Light.OuterLauncher.exe");
+            var source = System.IO.Path.Combine(current, "Components", "YeGuoLight", "YeGuo.Light.OuterLauncher.exe");
             var target = System.IO.Path.Combine(root, "YeGuo Light.exe");
             if (!System.IO.File.Exists(source)) return;
             if (!System.IO.File.Exists(target) || !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(source), System.IO.File.ReadAllBytes(target)))
