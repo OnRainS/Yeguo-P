@@ -90,6 +90,25 @@ namespace YeGuo.Light.Desktop
                 return target;
             } catch(WebException) {return null;} finally {Downloads.Release();}
         }
+        private static BitmapSource FromFlash(string code,string layer) {
+            try {
+                var source=FlashCostume(code);
+                if(source==null || !source.IsAvailable)return null;
+                string className=layer=="head_back"?code+"_back":code;
+                SwfCatalogExtractor.SwfBitmapFrame frame; string diagnostic;
+                if(!SwfCatalogExtractor.TryReadFlashSymbolSourceFrame(source,className,false,out frame,out diagnostic) || frame==null || frame.Bgra32==null)return null;
+                var bitmap=BitmapSource.Create(frame.Width,frame.Height,96,96,PixelFormats.Bgra32,null,frame.Bgra32,frame.Width*4);
+                bitmap.Freeze();
+                Int32Rect crop;
+                if(bitmap.PixelWidth>=700 && bitmap.PixelHeight>=780) {
+                    int y=layer=="head_front"?0:layer=="head_back"?150:layer=="body"?300:layer=="wing_mask"?450:-1;
+                    if(y<0)return null; crop=new Int32Rect(600,y,100,150);
+                } else if(bitmap.PixelWidth==160 && bitmap.PixelHeight==60 && (layer=="head_front"||layer=="head_back")) {
+                    crop=new Int32Rect(layer=="head_front"?40:120,0,40,60);
+                } else if(bitmap.PixelWidth>=100 && bitmap.PixelHeight==150) crop=new Int32Rect(0,0,100,150); else return null;
+                var cropped=new CroppedBitmap(bitmap,crop);cropped.Freeze();return cropped;
+            } catch(Exception ex) when(ex is InvalidDataException || ex is IOException || ex is NotSupportedException || ex is ArgumentException) { return null; }
+        }
         private static BitmapSource FromZip(string path,string code,string part,string layer) {
             if(path==null)return null;
             try {
@@ -139,7 +158,9 @@ namespace YeGuo.Light.Desktop
                     var split=spec.Split(':');int index=Array.IndexOf(Parts,split[0]);
                     if(index<0 || slots[index]<=0)continue;
                     if(slots[0]>0 && (split[0]=="clot"||split[0]=="pant"||split[0]=="coat"))continue;
-                    var bitmap=FromZip(paths[index],codes[index],split[0],split[1]);
+                    // Applying a clothing code makes the original Flash client download the
+                    // exact costume SWF. Prefer that native CEF cache before H5/packed fallbacks.
+                    var bitmap=FromFlash(codes[index],split[1]) ?? FromZip(paths[index],codes[index],split[0],split[1]);
                     if(bitmap==null)continue;
                     context.DrawImage(bitmap,new System.Windows.Rect(0,0,100,150)); costumeLayers++;
                 }
