@@ -12,7 +12,6 @@ class Program
     public static void Main(string[] args)
     {
         Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
-        RepairOuterLightLauncher();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write("UnhandledException", e.ExceptionObject);
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) => CrashLog.Write("UnobservedTaskException", e.Exception);
         StartupProgress.Begin();
@@ -48,23 +47,6 @@ class Program
             // Preserve failure status and terminate rather than resuming a broken UI.
             Environment.Exit(1);
         }
-    }
-
-    private static void RepairOuterLightLauncher()
-    {
-        try
-        {
-            var current = AppContext.BaseDirectory.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-            if (!string.Equals(System.IO.Path.GetFileName(current), "current", StringComparison.OrdinalIgnoreCase)) return;
-            var root = System.IO.Directory.GetParent(current)?.FullName;
-            if (string.IsNullOrEmpty(root)) return;
-            var source = System.IO.Path.Combine(current, "Components", "YeGuoLight", "YeGuo.Light.OuterLauncher.exe");
-            var target = System.IO.Path.Combine(root, "YeGuo Light.exe");
-            if (!System.IO.File.Exists(source)) return;
-            if (!System.IO.File.Exists(target) || !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(source), System.IO.File.ReadAllBytes(target)))
-                System.IO.File.Copy(source, target, true);
-        }
-        catch (Exception ex) { CrashLog.Write("RepairOuterLightLauncher", ex); }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
