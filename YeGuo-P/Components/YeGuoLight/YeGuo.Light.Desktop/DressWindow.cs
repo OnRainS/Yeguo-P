@@ -42,16 +42,17 @@ namespace YeGuo.Light.Desktop
             _deleteAction.Background=new SolidColorBrush(Color.FromRgb(250,229,229));
             _deleteAction.Foreground=new SolidColorBrush(Color.FromRgb(166,52,57));
             _deleteAction.IsEnabled=false;
-            footer.Children.Add(_status); var bottom=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 }; bottom.Children.Add(IconAction("恢复","restore",()=>Run(()=>{int[] ids;if(!_service.TryGetOriginalOutfit(_actorId,out ids))throw new InvalidOperationException("尚未获取原始穿搭");Accept(ids);}))); bottom.Children.Add(_deleteAction); footer.Children.Add(bottom);
+            footer.Children.Add(_status); var bottom=new System.Windows.Controls.Primitives.UniformGrid { Columns=2 }; bottom.Children.Add(IconAction("恢复","restore",RestoreOriginal)); bottom.Children.Add(_deleteAction); footer.Children.Add(bottom);
             sidebar.Children.Add(new ScrollViewer { Content=editor, VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled });
             editor.Children.Add(new TextBlock { Text = "穿搭名称", Margin = new Thickness(0,0,0,6) });
             ConsoleStyle.Field(_name); editor.Children.Add(_name); _name.TextChanged += (sender,e)=>{CancelDelete();};
             editor.Children.Add(new TextBlock { Text = "换装口令", Margin = new Thickness(0,16,0,6) });
             ConsoleStyle.Field(_code); editor.Children.Add(_code);
+            _code.TextChanged += (sender,e) => { string parsedName, parsedCode; if(BlueprintCodec.TryExtractNamedShare(_code.Text,out parsedName,out parsedCode) && BlueprintCodec.TryParse(parsedCode,out _)) { _name.Text=parsedName; _code.Text=parsedCode; } };
             int[] current;
             if (_service.TryGetEffectiveOutfit(actorId,out current)) _code.Text = BlueprintCodec.FormatShare(new OutfitState { Slots=current },false);
             var primary=new System.Windows.Controls.Primitives.UniformGrid { Columns=2, Margin=new Thickness(0,8,0,0) };
-            primary.Children.Add(IconAction("应用","check",()=>Run(()=>{int[] ids;if(!BlueprintCodec.TryParse(_code.Text,out ids))throw new InvalidDataException("口令无效");Accept(ids);}),true));
+            primary.Children.Add(IconAction("应用","check",()=>Run(()=>{int[] ids;string name,code;if(BlueprintCodec.TryExtractNamedShare(_code.Text,out name,out code)){_name.Text=name;_code.Text=code;}if(!BlueprintCodec.TryParse(_code.Text,out ids))throw new InvalidDataException("口令无效");Accept(ids);}),true));
             primary.Children.Add(IconAction("保存","save",SaveOutfit));
             editor.Children.Add(primary);
             root.Children.Add(new ScrollViewer { Content = _cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
@@ -95,20 +96,32 @@ namespace YeGuo.Light.Desktop
             }
             if (_cards.Children.Count == 0) _cards.Children.Add(new TextBlock { Text = "暂无收藏", Foreground = Brushes.Gray, Margin = new Thickness(8) });
         }
+        private void RestoreOriginal() {
+            Run(()=>{
+                int[] ids;
+                if(!_service.TryGetOriginalOutfit(_actorId,out ids) || ids==null || ids.Length!=10)
+                    throw new InvalidOperationException("尚未记录原始穿搭，请重新进入游戏后重试");
+                _selectedName=null;
+                _name.Text="我的穿搭";
+                _code.Text=BlueprintCodec.FormatShare(new OutfitState { Slots=ids },false);
+                _deleteAction.IsEnabled=false;
+                CancelDelete();
+                foreach(var child in _cards.Children) if(child is Button card)card.Background=Brushes.White;
+                Accept(ids);
+                Status("已恢复原始穿搭");
+            });
+        }
         private void SaveAsOutfit() { SaveOutfitCore(true); }
         private void SaveOutfit() { SaveOutfitCore(false); }
         private void SaveOutfitCore(bool saveAs) {
             try {
-                string name=_name.Text.Trim(); string file=DressBlueprint.GetFile(_root,_actorId,name);
-                string original=saveAs?null:_selectedName;
-                bool renamed=original!=null && original!=name;
-                if(File.Exists(file) && name!=original) { Status("已存在同名穿搭，请使用其他名称。",true); return; }
+                string name=_name.Text.Trim();
+                string file=DressBlueprint.GetFile(_root,_actorId,name);
+                // Saving a new outfit must never silently overwrite or rename the
+                // selected card. Explicitly reject duplicate names instead.
+                if(File.Exists(file)) { Status("名称已存在，请换一个名称",true); return; }
                 DressBlueprint.SaveShare(_root,_actorId,name,_code.Text);
-                if(renamed) {
-                    try { File.Delete(DressBlueprint.GetFile(_root,_actorId,original)); }
-                    catch { File.Delete(file); throw; }
-                }
-                RefreshCards(); SelectSaved(name); Status("穿搭已保存");
+                RefreshCards();SelectSaved(name);Status("已保存");
             } catch(Exception ex) { Status(ex.Message,true); }
         }
         private void Status(string message,bool error=false) {
@@ -136,7 +149,12 @@ namespace YeGuo.Light.Desktop
             try
             {
                 bool rendered=await OutfitPreviewRenderer.Render(share,cache);
-                if(!rendered || generation!=_previewGeneration)return;
+                if(generation!=_previewGeneration)return;
+                if(!rendered) {
+                    preview.Children.Clear();
+                    preview.Children.Add(new TextBlock { Text="素材缺失", Foreground=Brushes.Gray,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center });
+                    return;
+                }
                 var bitmap=new BitmapImage();
                 bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.UriSource=new Uri(cache);bitmap.EndInit();bitmap.Freeze();
                 image.Source=bitmap;
@@ -144,7 +162,11 @@ namespace YeGuo.Light.Desktop
             }
             catch(Exception ex)
             {
-                System.Diagnostics.Trace.TraceWarning("Outfit preview: "+ex.Message);
+                System.Diagnostics.Trace.TraceWarning("Outfit preview: "+ex);
+                if(generation==_previewGeneration) {
+                    preview.Children.Clear();
+                    preview.Children.Add(new TextBlock { Text="预览失败",ToolTip=ex.Message,Foreground=Brushes.Gray,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center });
+                }
             }
         }
         private string PreviewCachePath(string share)
@@ -163,13 +185,34 @@ namespace YeGuo.Light.Desktop
     {
         internal static readonly Brush Background = new SolidColorBrush(Color.FromRgb(235,239,243));
         internal static void Field(TextBox field) { field.Padding = new Thickness(10,7,10,7); field.BorderBrush = new SolidColorBrush(Color.FromRgb(210,219,226)); field.Background = Brushes.White; }
+
+        internal static void Dialog(Window window)
+        {
+            window.Background=Background;
+            window.FontFamily=new FontFamily("Microsoft YaHei UI");
+            window.FontSize=13;
+            window.ShowInTaskbar=false;
+            window.WindowStartupLocation=WindowStartupLocation.CenterOwner;
+            window.ResizeMode=ResizeMode.NoResize;
+        }
+        internal static void Notice(Window owner, string message, string title="提示")
+        {
+            var window=new Window { Owner=owner,Title=title,Width=400,SizeToContent=SizeToContent.Height,MinHeight=164 };
+            Dialog(window);
+            var body=new StackPanel { Margin=new Thickness(24) };
+            body.Children.Add(new TextBlock { Text=title,FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12) });
+            body.Children.Add(new TextBlock { Text=message,TextWrapping=TextWrapping.Wrap,Foreground=new SolidColorBrush(Color.FromRgb(70,79,90)),Margin=new Thickness(0,0,0,12) });
+            var button=Action("确定",()=>window.Close(),true);
+            button.Width=96;button.HorizontalAlignment=HorizontalAlignment.Right;
+            body.Children.Add(button);window.Content=body;window.ShowDialog();
+        }
         internal static Button Action(string label, Action action, bool primary = false)
         {
             var b = new Button { Content=label, Height=38, Margin=new Thickness(0,8,0,0), Background=primary ? new SolidColorBrush(Color.FromRgb(49,145,170)) : Brushes.White, Foreground=primary ? Brushes.White : new SolidColorBrush(Color.FromRgb(48,54,62)), Cursor=System.Windows.Input.Cursors.Hand };
             var t = new ControlTemplate(typeof(Button));
             var border = new FrameworkElementFactory(typeof(Border)); border.SetValue(Border.CornerRadiusProperty,new CornerRadius(10)); border.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(Control.BackgroundProperty));
             var cp = new FrameworkElementFactory(typeof(ContentPresenter)); cp.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center); cp.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center); border.AppendChild(cp); t.VisualTree=border;
-            var hover = new Trigger { Property=UIElement.IsMouseOverProperty, Value=true }; hover.Setters.Add(new Setter(UIElement.OpacityProperty,.8)); t.Triggers.Add(hover); var disabled=new Trigger { Property=UIElement.IsEnabledProperty,Value=false }; disabled.Setters.Add(new Setter(UIElement.OpacityProperty,.42)); t.Triggers.Add(disabled); b.Template=t; b.Click += (o,e) => action(); return b;
+            var hover = new Trigger { Property=UIElement.IsMouseOverProperty, Value=true }; hover.Setters.Add(new Setter(UIElement.OpacityProperty,.8)); t.Triggers.Add(hover); var disabled=new Trigger { Property=UIElement.IsEnabledProperty,Value=false }; disabled.Setters.Add(new Setter(UIElement.OpacityProperty,.42)); t.Triggers.Add(disabled); b.Template=t; if (action != null) b.Click += (o,e) => action(); return b;
         }
     }
 }

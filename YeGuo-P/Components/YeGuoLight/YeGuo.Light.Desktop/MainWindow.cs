@@ -38,16 +38,19 @@ namespace YeGuo.Light.Desktop
         private DockPanel _rootPanel;
         private TabItem _gameTab;
         private int _officialNavigationVersion;
+        private volatile bool _partnerViewportEnabled = true;
         private const string GameUrl = "https://www.picatown.com/info/";
         // Official Flash viewport's original CSS-pixel dimensions.
         private const double OfficialGameWidth = 950;
         private const double OfficialGameHeight = 562;
         private const double LauncherWidth = OfficialGameWidth;
         private const double LauncherHeight = OfficialGameHeight + 34;
-        public MainWindow()
+        public MainWindow(string initialChannel = null, bool embedded = false)
         {
             _bridgeFactory = PrivateBridgeLoader.LoadFactory(); _bridge = _bridgeFactory.Create();
             Title = "YeGuo Light";
+            FontFamily = new FontFamily("Microsoft YaHei UI");
+            FontSize = 13;
             ResizeMode = ResizeMode.NoResize;
             SizeToContent = SizeToContent.WidthAndHeight;
             MinWidth = 800;
@@ -55,6 +58,13 @@ namespace YeGuo.Light.Desktop
             Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Icon.ico"));
             Background = new SolidColorBrush(Color.FromRgb(246,247,249)); WindowStyle = WindowStyle.None;
             var root = new DockPanel { Margin = new Thickness(0), Width = LauncherWidth, Height = LauncherHeight };
+            if (embedded)
+            {
+                SizeToContent = SizeToContent.Manual;
+                MinWidth = 0; MinHeight = 0;
+                Width = LauncherWidth; Height = LauncherHeight;
+                root.Width = double.NaN; root.Height = double.NaN;
+            }
             _rootPanel = root;
             Content = root;
             var toolbar = new DockPanel
@@ -65,6 +75,7 @@ namespace YeGuo.Light.Desktop
             };
             DockPanel.SetDock(toolbar, Dock.Top);
             root.Children.Add(toolbar);
+            if (embedded) toolbar.Visibility = Visibility.Collapsed;
             var title = new TextBlock
             {
                 Text = "YeGuo Light", Foreground = new SolidColorBrush(Color.FromRgb(54,60,68)),
@@ -74,10 +85,9 @@ namespace YeGuo.Light.Desktop
                 Margin = new Thickness(12, 0, 22, 0)
             };
             _titleText = title;
-            var iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Icon.ico");
-            if (File.Exists(iconPath))
+            // Embedded icon works in both development and clean published builds.
             {
-                var decoder = new System.Windows.Media.Imaging.IconBitmapDecoder(new Uri(iconPath), System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                var decoder = new System.Windows.Media.Imaging.IconBitmapDecoder(new Uri("pack://application:,,,/Assets/Icon.ico"), System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
                 var frame = System.Linq.Enumerable.First(System.Linq.Enumerable.OrderByDescending(decoder.Frames, f => f.PixelWidth));
                 var brand = new Image { Source = frame, Width = 24, Height = 24, Margin = new Thickness(10,0,0,0), VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true, UseLayoutRounding = true };
                 RenderOptions.SetBitmapScalingMode(brand, BitmapScalingMode.HighQuality);
@@ -92,13 +102,12 @@ namespace YeGuo.Light.Desktop
             {
                 if (!_bridge.CanApplyLocalOutfit)
                 {
-                    MessageBox.Show(this, "需要先进入游戏并建立本地协议代理连接，才能执行本地换装。",
-                        "本地换装", MessageBoxButton.OK, MessageBoxImage.Information);
+                    ConsoleStyle.Notice(this, "需要先进入游戏并建立本地协议代理连接，才能执行本地换装。", "本地换装");
                     return;
                 }
                 if (!_bridge.ActorId.HasValue)
                 {
-                    MessageBox.Show(this, "尚未识别当前角色，请进入游戏后重试。", "本地换装");
+                    ConsoleStyle.Notice(this, "尚未识别当前角色，请进入游戏后重试。", "本地换装");
                     return;
                 }
                 if (_dressWindow != null)
@@ -119,7 +128,7 @@ namespace YeGuo.Light.Desktop
                     catch (Exception ex)
                     {
                         Log("Local Dress failed: " + ex.Message);
-                        MessageBox.Show(editor, ex.Message, "本地换装失败");
+                        ConsoleStyle.Notice(editor, ex.Message, "本地换装失败");
                     }
                 };
                 editor.Show();
@@ -138,9 +147,25 @@ namespace YeGuo.Light.Desktop
                 var panel = new StackPanel { Margin = new Thickness(24) };
                 panel.Children.Add(new TextBlock { Text="设置", FontSize=24, FontWeight=FontWeights.SemiBold, Margin=new Thickness(0,0,0,16) });
                 panel.Children.Add(ConsoleStyle.Action("本地穿搭目录", () => { var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YeGuo Light"); Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe",dir); }));
-                panel.Children.Add(ConsoleStyle.Action("运行日志", () => { new Window { Owner=this, Title="运行日志", Width=640, Height=420, WindowStartupLocation=WindowStartupLocation.CenterOwner, Content=new TextBox { Text=_log.Text, IsReadOnly=true, TextWrapping=TextWrapping.Wrap, VerticalScrollBarVisibility=ScrollBarVisibility.Auto } }.Show(); }));
-                new Window { Owner=this, Title="设置", Width=380, Height=230, Background=ConsoleStyle.Background, WindowStartupLocation=WindowStartupLocation.CenterOwner, ResizeMode=ResizeMode.NoResize, Content=panel }.ShowDialog();
-            }; var tabs = new TabControl { BorderThickness = new Thickness(0), Padding = new Thickness(0),
+                panel.Children.Add(ConsoleStyle.Action("运行日志", () => { var logWindow=new Window { Owner=this, Title="运行日志", Width=640, Height=420, Content=new TextBox { Text=_log.Text, IsReadOnly=true, TextWrapping=TextWrapping.Wrap, VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(16) } }; ConsoleStyle.Dialog(logWindow);logWindow.ResizeMode=ResizeMode.CanResize;logWindow.Show(); }));
+                if (_browser != null && PartnerGameViewport.Matches(_browser.Address))
+                    panel.Children.Add(ConsoleStyle.Action("切换原网页 / 精简视图", () => {
+                        var browser = _browser;
+                        if (browser == null || !PartnerGameViewport.Matches(browser.Address)) return;
+                        _partnerViewportEnabled = !_partnerViewportEnabled;
+                        browser.ExecuteScriptAsync("if(window.__ygPartnerViewport)window.__ygPartnerViewport.setEnabled(" +
+                            (_partnerViewportEnabled ? "true" : "false") + ");");
+                        if (!PartnerGameViewport.IsQqGamePage(browser.Address)) return;
+                        var cef = browser.GetBrowser();
+                        foreach (var id in cef.GetFrameIdentifiers())
+                        {
+                            using (var frame = cef.GetFrame(id))
+                                if (frame != null && frame.IsValid)
+                                    frame.ExecuteJavaScriptAsync(PartnerGameViewport.QqConsultScript(frame.IsMain, _partnerViewportEnabled));
+                        }
+                    }));
+                var settingsWindow=new Window { Owner=this, Title="设置", Width=380, Height=(_browser != null && PartnerGameViewport.Matches(_browser.Address)) ? 280 : 230, Content=panel }; ConsoleStyle.Dialog(settingsWindow);settingsWindow.ShowDialog();
+            }; toolbar.Children.Remove(settingsButton); toolbar.Children.Remove(_backButton); toolbar.Children.Remove(dressButton); toolbar.Children.Add(settingsButton); toolbar.Children.Add(_backButton); toolbar.Children.Add(dressButton); var tabs = new TabControl { BorderThickness = new Thickness(0), Padding = new Thickness(0),
                 Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center };
             _tabs = tabs;
             var gameTab = new TabItem { Header = "游戏", Padding = new Thickness(0) };
@@ -173,7 +198,10 @@ namespace YeGuo.Light.Desktop
             root.Children.Add(_gameScreen);
             // Game and log content are switched without putting tabs in the game area.
             _gameScreen.Children.Add(_flashPanel);
-            BuildChannelSelector(root); Action updateChrome = () => { var v = _channelScreen.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; _backButton.Visibility = v; dressButton.Visibility = Visibility.Visible; }; _channelScreen.IsVisibleChanged += (o,e) => updateChrome(); updateChrome();
+            BuildChannelSelector(root);
+            if (!string.IsNullOrEmpty(initialChannel))
+                Loaded += (sender, args) => SelectInitialChannel(initialChannel);
+            Action updateChrome = () => { var v = _channelScreen.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; _backButton.Visibility = v; dressButton.Visibility = Visibility.Visible; }; _channelScreen.IsVisibleChanged += (o,e) => updateChrome(); updateChrome();
             tabs.SelectionChanged += delegate
             {
                 if (tabs.SelectedItem == logTab)
@@ -258,7 +286,7 @@ namespace YeGuo.Light.Desktop
                 new[] { "官方服", "official", GameUrl },
                 new[] { "腾讯服", "qq", "https://game.qzone.qq.com/1105053800" },
                 new[] { "4399", "4399", "https://my.4399.com/yxpkt/" },
-                new[] { "7k7k", "7k7k", "https://www.7k7k.com/special/pikatang/" },
+                new[] { "7k7k", "7k7k", "https://news.7k7k.com/pkt/" },
                 new[] { "2144", "2144", "https://web.2144.cn/pkt" }
             };
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -270,6 +298,20 @@ namespace YeGuo.Light.Desktop
             _gameScreen.Children.Add(_channelScreen);
         }
 
+        private void SelectInitialChannel(string channel)
+        {
+            var row = _channelScreen.Child as Panel;
+            if (row == null) return;
+            foreach (var item in row.Children)
+            {
+                var button = item as Button;
+                if (button != null && string.Equals(button.Tag as string, channel, StringComparison.OrdinalIgnoreCase))
+                {
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    break;
+                }
+            }
+        }
         private void AddChannelButton(Panel container, string name, string host, string url)
         {
             
@@ -279,7 +321,7 @@ namespace YeGuo.Light.Desktop
             visual.Children.Add(tile);
             var content = new Grid { Margin = new Thickness(12) };
             tile.Child = content;
-            var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Channels", host + ".png");
+            var path = Path.Combine(LightPaths.ComponentDirectory, "Assets", "Channels", host + ".png");
             if (File.Exists(path))
             {
                 try { content.Children.Add(new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(path)), Stretch = Stretch.Uniform, Height = 92, VerticalAlignment = VerticalAlignment.Center }); }
@@ -288,6 +330,7 @@ namespace YeGuo.Light.Desktop
             visual.Children.Add(new TextBlock { Text = name, Foreground = new SolidColorBrush(Color.FromRgb(48,54,62)), FontSize = 15, FontWeight = FontWeights.Medium, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0,0,0,12) });
             var button = new Button { Content = visual, Margin = new Thickness(10), Padding = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, RenderTransformOrigin = new Point(.5,.5), RenderTransform = new ScaleTransform(1,1) };
             StyleChrome(button);
+            button.Tag = host;
             System.Windows.Automation.AutomationProperties.SetName(button, name);
             Action<bool> animate = selected =>
             {
@@ -309,6 +352,7 @@ namespace YeGuo.Light.Desktop
             button.Click += async delegate
             {
                 _selectedUrl = url;
+                _partnerViewportEnabled = true;
                 _officialNavigationVersion++;
 
                 _tabs.SelectedItem = _gameTab;
@@ -336,7 +380,14 @@ namespace YeGuo.Light.Desktop
             System.Windows.Automation.AutomationProperties.SetName(button,label);
             var canvas = new Canvas { Width = 24, Height = 24 };
             var xml = new System.Xml.XmlDocument();
-            xml.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Lucide",iconName+".svg"));
+            var iconPath=Path.Combine(LightPaths.ComponentDirectory,"Assets","Lucide",iconName+".svg");
+            if (!File.Exists(iconPath))
+            {
+                button.Content=label;
+                return;
+            }
+            try { xml.Load(iconPath); }
+            catch (System.Xml.XmlException) { button.Content=label; return; }
             var ink = new SolidColorBrush(Color.FromRgb(61,72,84));
             foreach (System.Xml.XmlElement node in System.Linq.Enumerable.OfType<System.Xml.XmlElement>(xml.DocumentElement.ChildNodes))
             {
@@ -422,7 +473,7 @@ namespace YeGuo.Light.Desktop
             {
                 // Keep the original Flash binary outside the repository.
                 // Self-contained local runtime layout; no system Flash installation required.
-                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string baseDir = LightPaths.ComponentDirectory;
                 string assets = Path.Combine(baseDir, "Assets");
                 string runtime = Path.Combine(baseDir, "Runtime");
                 string flash = Path.Combine(assets, "Plugins", "pepflashplayer.dll");
@@ -448,7 +499,7 @@ namespace YeGuo.Light.Desktop
                     }
                     var settings = new BundledFlashSettings
                     {
-                        BackgroundColor = 0xFF222230u, EnableSystemFlash = false,
+                        BackgroundColor = 0xFF222230u, EnableSystemFlash = false, RemoteDebuggingPort = 9222,
                         PpapiFlashPath = flash,
                         PpapiFlashVersion = FileVersionInfo.GetVersionInfo(flash).FileVersion.Replace(',', '.'),
                         CachePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuo-Light", "CefCache"),
@@ -466,7 +517,16 @@ namespace YeGuo.Light.Desktop
                     _cefStarted = true;
                 }
                 _browser = new ChromiumFlashBrowser();
-                if (_proxyEnabled) _browser.RequestHandler = (CefSharp.IRequestHandler)_bridgeFactory.CreateRequestHandler(_bridge, message => Dispatcher.BeginInvoke(new Action(() => { Log(message); RecordChannelStage(message); })), () => new OfficialGameViewportResourceHandler(() => false));
+                // Presentation filtering is required on direct connections too.
+                // Keep the bridge handler intact when the protocol proxy is active.
+                var presentation = new Func<CefSharp.IResourceRequestHandler>(() => new OfficialGameViewportResourceHandler(() => false));
+                if (_proxyEnabled)
+                {
+                    var bridgeHandler = (CefSharp.IRequestHandler)_bridgeFactory.CreateRequestHandler(_bridge,
+                        message => Dispatcher.BeginInvoke(new Action(() => { Log(message); RecordChannelStage(message); })), null);
+                    _browser.RequestHandler = new CompositeRequestHandler(bridgeHandler, presentation);
+                }
+                else _browser.RequestHandler = new PresentationRequestHandler(presentation);
                 _browser.FrameLoadEnd += OnGameFrameLoadEnd;
                 _browser.LifeSpanHandler = new ChannelLifeSpanHandler(this);
                 RecordChannelStage(_proxyEnabled ? "waiting-for-list" : "direct");
@@ -485,11 +545,29 @@ namespace YeGuo.Light.Desktop
         // Keep the original official login/runtime page; show only its embedded game surface.
         private async void OnGameFrameLoadEnd(object sender, FrameLoadEndEventArgs e)
         {
-            if (e == null || e.Frame == null || !e.Frame.IsMain) return;
+            if (e == null || e.Frame == null) return;
+            if (PartnerGameViewport.IsQqGamePage(_selectedUrl))
+            {
+                // Only adjusts presentation. Subdocuments with a sign-in or outside the
+                // Tencent/provider allowlist are not modified by this script.
+                if (e.Frame.IsMain && PartnerGameViewport.IsQqGamePage(e.Url))
+                    e.Frame.ExecuteJavaScriptAsync(PartnerGameViewport.QqConsultScript(true, _partnerViewportEnabled));
+                else if (!e.Frame.IsMain)
+                {
+                    using (var mainFrame = e.Browser.MainFrame)
+                        if (mainFrame != null && PartnerGameViewport.IsQqGamePage(mainFrame.Url))
+                            e.Frame.ExecuteJavaScriptAsync(PartnerGameViewport.QqConsultScript(false, _partnerViewportEnabled));
+                }
+            }
+            if (!e.Frame.IsMain) return;
             if (!OfficialGameViewport.IsHomePage(e.Url))
             {
                 if (Channel4399Viewport.Matches(e.Url))
                     e.Frame.ExecuteJavaScriptAsync(Channel4399Viewport.Script);
+                else if (PartnerGameViewport.Matches(e.Url))
+                    e.Frame.ExecuteJavaScriptAsync(PartnerGameViewport.Script +
+                        "if(window.__ygPartnerViewport)window.__ygPartnerViewport.setEnabled(" +
+                        (_partnerViewportEnabled ? "true" : "false") + ");");
                 return;
             }
             try
@@ -497,11 +575,11 @@ namespace YeGuo.Light.Desktop
                 // The response filter already supplies the fixed 950 x 562 layout.
                 // This idempotent pass only covers cached or unfiltered documents.
                 var response = await e.Frame.EvaluateScriptAsync(OfficialGameViewport.BuildScript(false));
-                Dispatcher.BeginInvoke(new Action(() => Log("Official fixed viewport: " + (response != null && response.Success ? Convert.ToString(response.Result) : "script unavailable"))));
+                _ = Dispatcher.BeginInvoke(new Action(() => Log("Official fixed viewport: " + (response != null && response.Success ? Convert.ToString(response.Result) : "script unavailable"))));
             }
             catch (Exception ex)
             {
-                Dispatcher.BeginInvoke(new Action(() => Log("Game viewport: " + ex.Message)));
+                _ = Dispatcher.BeginInvoke(new Action(() => Log("Game viewport: " + ex.Message)));
             }
         }
 
@@ -531,7 +609,7 @@ namespace YeGuo.Light.Desktop
             {
                 var url = _selectedUrl;
                 if (url == null) return;
-                var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
+                var dir = Path.Combine(LightPaths.ComponentDirectory, "Logs");
                 Directory.CreateDirectory(dir);
                 var file = Path.Combine(dir, "channel-stages.log");
                 if (File.Exists(file) && new FileInfo(file).Length > 65536) File.WriteAllText(file, "");

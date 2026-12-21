@@ -10,6 +10,16 @@
     <Description>YeGuo P</Description>
     <TargetFramework>net10.0</TargetFramework>
     <OutputPath Condition="'$(Configuration)' == 'Release'">bin\Compile\Release\</OutputPath>
+    <!-- Standard Release publish is a clean, self-contained single-file test build.
+         build.py uses PublicCandidate=true and retains its independent audited staging. -->
+    <RuntimeIdentifier Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(Configuration)' == 'Release' and '$(SelfContained)' == ''">true</SelfContained>
+    <PublishSingleFile Condition="'$(Configuration)' == 'Release' and '$(PublishSingleFile)' == ''">true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract Condition="'$(Configuration)' == 'Release' and '$(IncludeNativeLibrariesForSelfExtract)' == ''">true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract Condition="'$(Configuration)' == 'Release' and '$(IncludeAllContentForSelfExtract)' == ''">false</IncludeAllContentForSelfExtract>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release' and '$(PublishTrimmed)' == ''">false</PublishTrimmed>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
     <PathMap Condition="'$(Configuration)' == 'Release' And '$(PathMap)' == ''">$(MSBuildProjectDirectory)=/_/</PathMap>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -68,6 +78,9 @@
   <Target Name="ValidateCanonicalFonts" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('..\LibreSprite\data\fonts\font.ttf') Or !Exists('..\LibreSprite\data\fonts\font-ar.ttf') Or !Exists('..\LibreSprite\data\fonts\font-jp.ttf') Or !Exists('..\LibreSprite\data\fonts\font-kr.ttf') Or !Exists('..\LibreSprite\data\fonts\font-zh.ttf')" Text="The corresponding LibreSprite source tree with canonical fonts is required." />
   </Target>
+  <Target Name="BlockPublicRelease" BeforeTargets="PrepareForBuild;Publish" Condition="'$(PublicRelease)' == 'true'">
+    <Error Text="Public distribution is blocked. See THIRD_PARTY_NOTICES.md. PublicCandidate only selects a local asset allowlist and does not grant distribution permission." />
+  </Target>
   <Target Name="ValidatePublicCandidate" BeforeTargets="PrepareForBuild" Condition="'$(PublicCandidate)' == 'true'">
     <Error Condition="'$(PublicNativeRuntime)' == '' Or !Exists('$(PublicNativeRuntime)\yeguo-editor-host.dll') Or !Exists('$(PublicNativeRuntime)\libresprite.exe')" Text="A freshly built and audited native runtime directory is required." />
   </Target>
@@ -76,4 +89,40 @@
     <Content Update="@(Content)" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <ItemGroup><Compile Remove="Tests\**\*.cs" /><Compile Remove="Components\YeGuoLight\**\*.cs" /></ItemGroup>
-</Project>
+  <!-- Local publish convenience only; formal build.py performs its own audited staging. -->
+  <PropertyGroup>
+    <LightDesktopProject>$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.Desktop\YeGuo.Light.Desktop.csproj</LightDesktopProject>
+    <LightOutput>$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.Desktop\bin\x64\Release\net462\</LightOutput>
+    <LightBridge Condition="'$(YEGUO_LIGHT_BRIDGE)' != ''">$(YEGUO_LIGHT_BRIDGE)</LightBridge>
+    <LightBridge Condition="'$(LightBridge)' == ''">$(MSBuildProjectDirectory)\..\..\YeGuo Light Private\src\YeGuo.Light.Bridge\bin\x64\Release\net462\YeGuo.Light.Bridge.dll</LightBridge>
+    <LightFlash>$(YEGUO_LIGHT_FLASH_RUNTIME)</LightFlash>
+  </PropertyGroup>
+  <Target Name="BuildLocalLight" BeforeTargets="Publish" Condition="'$(Configuration)' == 'Release' and '$(PublicCandidate)' != 'true' and '$(PublishLightComponent)' != 'false'">
+    <MSBuild Projects="$(LightDesktopProject)" Targets="Build" Properties="Configuration=Release;Platform=x64" />
+  </Target>
+  <Target Name="StageLocalLight" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release' and '$(PublicCandidate)' != 'true' and '$(PublishLightComponent)' != 'false'">
+    <Error Condition="!Exists('$(LightBridge)')" Text="YeGuo Light private bridge missing; set YEGUO_LIGHT_BRIDGE." />
+    <Error Condition="'$(LightFlash)' != '' and !Exists('$(LightFlash)')" Text="YEGUO_LIGHT_FLASH_RUNTIME points to a missing file." />
+    <Message Condition="'$(LightFlash)' == ''" Text="Optional Flash runtime omitted; legacy Flash game pages will not be playable." Importance="high" />
+    <ItemGroup>
+      <_LightFiles Include="$(LightOutput)**\*" Exclude="$(LightOutput)win-x64\**;$(LightOutput)**\pepflashplayer.dll;$(LightOutput)**\*.pdb;$(LightOutput)**\*.xml;$(LightOutput)**\*.log;$(LightOutput)**\README.txt;$(LightOutput)locales\**;$(LightOutput)swiftshader\**;$(LightOutput)Assets\Plugins\**;$(LightOutput)Runtime\Flash\**;$(LightOutput)CefSharp.BrowserSubprocess.exe;$(LightOutput)CefSharp.BrowserSubprocess.Core.dll;$(LightOutput)devtools_resources.pak" />
+      <_LightCef Include="@(_LightFiles)" Condition="$([System.String]::Copy('%(_LightFiles.RecursiveDir)').Equals('')) and $([System.String]::Copy('%(_LightFiles.Filename)').StartsWith('CefSharp.'))" />
+      <_LightCef Include="$(LightOutput)libcef.dll;$(LightOutput)libEGL.dll;$(LightOutput)libGLESv2.dll;$(LightOutput)chrome_elf.dll;$(LightOutput)d3dcompiler_47.dll;$(LightOutput)icudtl.dat;$(LightOutput)cef.pak;$(LightOutput)cef_100_percent.pak;$(LightOutput)cef_200_percent.pak;$(LightOutput)cef_extensions.pak;$(LightOutput)snapshot_blob.bin;$(LightOutput)v8_context_snapshot.bin" />
+      <_LightRoot Include="@(_LightFiles)" Exclude="@(_LightCef)" />
+      <_LightLocales Include="$(LightOutput)locales\en-US.pak;$(LightOutput)locales\zh-CN.pak" />
+      <_LightSwift Include="$(LightOutput)swiftshader\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_LightRoot)" DestinationFiles="@(_LightRoot->'$(PublishDir)Components\YeGuoLight\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Error Condition="Exists('$(PublishDir)Components\YeGuoLight\win-x64')" Text="Stale Light publish tree: publish into a fresh output directory." />
+    <Copy SourceFiles="@(_LightCef)" DestinationFiles="@(_LightCef->'$(PublishDir)Components\YeGuoLight\Assets\CefSharp\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_LightLocales)" DestinationFiles="@(_LightLocales->'$(PublishDir)Components\YeGuoLight\Assets\CefSharp\locales\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <ItemGroup><_LightNotices Include="$(MSBuildProjectDirectory)\Components\YeGuoLight\ThirdPartyNotices\*" /></ItemGroup>
+    <Copy SourceFiles="@(_LightNotices)" DestinationFolder="$(PublishDir)ThirdParty\Notices\YeGuo-Light" />
+    <Copy SourceFiles="@(_LightSwift)" DestinationFiles="@(_LightSwift->'$(PublishDir)Components\YeGuoLight\Assets\CefSharp\swiftshader\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <MSBuild Projects="$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.Launcher\YeGuo.Light.Launcher.csproj" Targets="Build" Properties="Configuration=Release" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.Launcher\bin\Release\net462\YeGuo.Light.exe" DestinationFiles="$(PublishDir)YeGuo.Light.exe" />    <Copy SourceFiles="$(LightBridge)" DestinationFiles="$(PublishDir)Components\YeGuoLight\YeGuo.Light.Bridge.dll" />
+    <Copy Condition="'$(LightFlash)' != ''" SourceFiles="$(LightFlash)" DestinationFiles="$(PublishDir)Components\YeGuoLight\Assets\Plugins\pepflashplayer.dll" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.EmptyExe\bin\Release\net462\Yeguo.EmptyExe.exe" DestinationFiles="$(PublishDir)Components\YeGuoLight\Assets\Helpers\Yeguo.EmptyExe.exe" Condition="Exists('$(MSBuildProjectDirectory)\Components\YeGuoLight\YeGuo.Light.EmptyExe\bin\Release\net462\Yeguo.EmptyExe.exe')" />
+    <ItemGroup><_LocalPublishDebugFiles Include="$(PublishDir)**\*.pdb;$(PublishDir)createdump.exe" /></ItemGroup>
+    <Delete Files="@(_LocalPublishDebugFiles)" />
+  </Target></Project>

@@ -30,6 +30,10 @@
 - 逐项生成并核验 NuGet 包及原生 DLL 的许可证清单，至少覆盖 Avalonia、SkiaSharp、Newtonsoft.Json、SukiUI、Fluid.Avalonia.Acrylic、SDL2 及 LibreSprite 原生依赖。
 - 保留各依赖随包提供的 LICENSE / NOTICE；不得把整套第三方依赖笼统标成 YeGuo 自有版权。
 
+## 可选的旧版 Flash 运行库
+- 项目负责人确认，曾用于 YeGuo Light 内测的 Adobe `pepflashplayer.dll` 取自 [Mzying2001/CefFlashBrowser 的发行包](https://github.com/Mzying2001/CefFlashBrowser/releases)。这是来源记录，不是对该 DLL 再分发条款的独立核验；不能把宿主项目的许可证当作 Adobe 对该二进制的授权。CEF、CefSharp 与 Adobe Flash 是不同组件，分别保留各自的许可证或来源说明。
+- Flash 不作为构建或项目公开发布检查的独立阻塞项。未设置 `YEGUO_LIGHT_FLASH_RUNTIME` 时照常打包但不附带 Flash；此时依赖 Flash 的旧游戏页面不能游玩。需要验证该功能时可显式提供本地 DLL。编辑器兼容性、对应源码及下列其他发布检查不变。
+
 ## 发布前必须完成
 - [ ] 固定发布 tag、源代码 commit 和构建环境。
 - [ ] 生成对应版本的 LibreSprite 修改源代码包和构建说明。

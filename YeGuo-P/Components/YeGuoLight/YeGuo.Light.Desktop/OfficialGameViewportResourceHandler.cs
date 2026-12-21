@@ -15,7 +15,7 @@ namespace YeGuo.Light.Desktop
             IFrame frame, IRequest request, IResponse response)
         {
             if (_showFullWebsite == null || _showFullWebsite() || request == null || response == null ||
-                !OfficialGameViewport.IsHomePage(request.Url) ||
+                !(OfficialGameViewport.IsHomePage(request.Url) || QqGameViewport.IsPage(request.Url) || Channel4399Viewport.IsPresentationPage(request.Url) || Channel2144Viewport.Matches(request.Url)) ||
                 !string.Equals(request.Method, "GET", StringComparison.OrdinalIgnoreCase) ||
                 response.StatusCode != 200 || !string.Equals(response.MimeType, "text/html", StringComparison.OrdinalIgnoreCase))
                 return null;
@@ -23,14 +23,19 @@ namespace YeGuo.Light.Desktop
             long length;
             if (long.TryParse(response.Headers["Content-Length"], out length) && length > 2 * 1024 * 1024)
                 return null;
-            return new HomeHtmlResponseFilter();
+            return new HomeHtmlResponseFilter(QqGameViewport.IsPage(request.Url), Channel4399Viewport.IsPresentationPage(request.Url), Channel2144Viewport.Matches(request.Url), request.Url.IndexOf("/gateway/enter/gid/12/sid/", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private sealed class HomeHtmlResponseFilter : IResponseFilter
         {
             private readonly MemoryStream input = new MemoryStream();
+            private readonly bool qq;
+            private readonly bool channel4399;
+            private readonly bool channel2144;
+            private readonly bool channel2144Post;
             private byte[] output;
             private int offset;
+            internal HomeHtmlResponseFilter(bool qqPage, bool is4399, bool is2144, bool is2144Post) { qq = qqPage; channel4399 = is4399; channel2144 = is2144; channel2144Post = is2144Post; }
 
             public bool InitFilter() { return true; }
 
@@ -53,13 +58,16 @@ namespace YeGuo.Light.Desktop
                     if (output == null)
                     {
                         bool applied;
-                        output = OfficialGameViewport.RewriteHomeHtml(input.ToArray(), out applied);
+                        output = qq ? QqGameViewport.RewriteHtml(input.ToArray(), out applied)
+                            : channel4399 ? Channel4399Viewport.RewriteHtml(input.ToArray(), out applied)
+                            : channel2144 ? Channel2144Viewport.RewriteHtml(input.ToArray(), out applied, channel2144Post)
+                            : OfficialGameViewport.RewriteHomeHtml(input.ToArray(), out applied);
                         try
                         {
-                            string logs = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
+                            string logs = Path.Combine(LightPaths.ComponentDirectory, "Logs");
                             Directory.CreateDirectory(logs);
                             File.AppendAllText(Path.Combine(logs, "game-viewport.log"),
-                                DateTime.Now.ToString("HH:mm:ss") + " html-filter applied=" + applied + " bytes=" + input.Length + Environment.NewLine);
+                                DateTime.Now.ToString("HH:mm:ss") + (qq ? " qq-html-filter applied=" : channel4399 ? " 4399-html-filter applied=" : channel2144 ? " 2144-html-filter applied=" : " html-filter applied=") + applied + " bytes=" + input.Length + Environment.NewLine);
                         }
                         catch { }
                     }

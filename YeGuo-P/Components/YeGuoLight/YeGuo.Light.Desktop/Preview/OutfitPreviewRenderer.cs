@@ -31,13 +31,41 @@ namespace YeGuo.Light.Desktop
         private static string Code(int sex,string part,int serial) => (sex==1?"m":sex==2?"f":"u")+"_"+part+serial.ToString("000");
         private static string Folder(int sex) => sex==1?"boy":sex==2?"girl":"all";
         private static string ResolveCode(string part,int serial,int sex) {
+            var zipRoot=Path.Combine(BaseRoot,"zips");
             foreach(int candidate in new[]{sex,0,sex==1?2:1}) {
                 var code=Code(candidate,part,serial);
+                var flash=FlashCostume(code);
+                if(flash!=null && flash.IsAvailable)return code;
+                if(PackedCostume(code)!=null)return code;
+                if(Directory.Exists(zipRoot) && (Directory.GetFiles(zipRoot,code+"_*.zip").Length>0 || File.Exists(Path.Combine(zipRoot,code+".zip"))))return code;
                 if(Metadata.Value.Contains(code))return code;
             }
             return Code(sex,part,serial);
         }
+        private static GameVisualAssetSource FlashCostume(string code) {
+            string folder=Folder(code.StartsWith("m_",StringComparison.OrdinalIgnoreCase)?1:code.StartsWith("f_",StringComparison.OrdinalIgnoreCase)?2:0);
+            string key="actorCostume/"+folder+"/"+code+".swf";
+            return GameVisualAssetCache.OpenSource(AppDomain.CurrentDomain.BaseDirectory,"Flash/"+key,key);
+        }
+        private static string PackedCostume(string code) {
+            var root=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","UserData","Resources","CostumePacks"));
+            var file=Path.Combine(root,code+".ygc");
+            return File.Exists(file)?file:null;
+        }
         private static async Task<string> Resource(string code) {
+            // YeGuo P already indexes extracted costume layers in .ygc packs.
+            // Prefer the shared resource store instead of a second downloader.
+            var packed=PackedCostume(code);
+            if(packed!=null)return packed;
+            // Previously downloaded costume archives are valid even without a
+            // release manifest; use them before attempting any network lookup.
+            var zipRoot=Path.Combine(BaseRoot,"zips");
+            if(Directory.Exists(zipRoot)) {
+                var matches=Directory.GetFiles(zipRoot,code+"_*.zip");
+                if(matches.Length>0)return matches[0];
+                var plain=Path.Combine(zipRoot,code+".zip");
+                if(File.Exists(plain))return plain;
+            }
             var relative="actorCostume/"+Folder(code[0]=='m'?1:code[0]=='f'?2:0)+"/"+code+".zip";
             var source=GameVisualAssetCache.OpenSource(AppDomain.CurrentDomain.BaseDirectory,"Display/"+relative,relative);
             if(source!=null && source.IsAvailable) {
@@ -66,6 +94,15 @@ namespace YeGuo.Light.Desktop
             if(path==null)return null;
             try {
                 using(var zip=ZipFile.OpenRead(path)) {
+                    if(path.EndsWith(".ygc",StringComparison.OrdinalIgnoreCase)) {
+                        var layerEntry=zip.GetEntry(layer+".png");
+                        if(layerEntry==null)return null;
+                        using(var input=layerEntry.Open()) using(var memory=new MemoryStream()) {
+                            input.CopyTo(memory);memory.Position=0;
+                            var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=memory;image.EndInit();image.Freeze();
+                            return image;
+                        }
+                    }
                     var dataEntry=zip.GetEntry("data.json"); if(dataEntry==null)return null;
                     JObject data; using(var reader=new StreamReader(dataEntry.Open())) data=JObject.Parse(reader.ReadToEnd());
                     var symbols=data["symbols"] as JArray; if(symbols==null)return null;
@@ -85,7 +122,7 @@ namespace YeGuo.Light.Desktop
                     var cropped=new CroppedBitmap(source,crop);cropped.Freeze();return cropped;
                 }
             }catch(Exception ex) when(ex is InvalidDataException || ex is IOException || ex is NotSupportedException){return null;}
-        }        private static BitmapSource Base(string name) { string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","ActorBase",name); if(!File.Exists(path))return null; var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.UriSource=new Uri(path);image.EndInit();image.Freeze();return image; }
+        }        private static BitmapSource Base(string name) { string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","ActorBase",name); if(!File.Exists(path))path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","Assets","ActorBase",name); if(!File.Exists(path))return null; var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.UriSource=new Uri(path);image.EndInit();image.Freeze();return image; }
         public static async Task<bool> Render(string share,string target) {
             int[] slots,variants;
             if(!BlueprintCodec.TryParse(share,out slots,out variants))return false;

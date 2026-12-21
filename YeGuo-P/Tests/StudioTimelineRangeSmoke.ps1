@@ -2,7 +2,7 @@ param(
     [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
     [string]$LibreSpriteRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'LibreSprite'),
     [string]$ManagedOutput = (Join-Path $ProjectRoot 'bin/Compile/Release/net10.0'),
-    [string]$NativeOutput = (Join-Path $ProjectRoot 'artifacts/libresprite-public-release/cmake-release/bin')
+    [string]$NativeOutput = (Join-Path (Split-Path -Parent $ProjectRoot) 'Build/LibreSpriteTestNative/cmake-release/bin')
 )
 $ErrorActionPreference = 'Stop'
 function Assert([bool]$ok, [string]$what) {

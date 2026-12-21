@@ -8,5 +8,6 @@ namespace YeGuo.Light.Protocol.Abstractions {
   Task ApplyLocalOutfitAsync(long actorId,int[] slots,string source);
   bool TryGetOriginalOutfit(long actorId,out int[] slots); bool TryGetEffectiveOutfit(long actorId,out int[] slots);
  }
+ public interface IRoomBlueprintSource { string GetRoomBlueprint(out int roomType,out int count,out string status); }
  public interface IGameBridgeFactory { IGameBridge Create(); object CreateRequestHandler(IGameBridge bridge,Action<string> diagnostic,Func<object> presentationHandlerFactory); }
 }

@@ -10,3 +10,7 @@
 **/__pycache__/
 *.pdb
 *.log
+# Local build infrastructure and release outputs
+/Build/
+/Release/
+/Assets-Backup/

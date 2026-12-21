@@ -246,10 +246,46 @@ namespace Yeguo.Flash
                     try
                     {
                         frame.ExecuteJavaScriptAsync(YeGuo.Light.Desktop.Channel4399Viewport.Script);
+
+                          // frame.Url can be empty at V8 context creation; JS checks location.href.
+                          frame.ExecuteJavaScriptAsync(YeGuo.Light.Desktop.PartnerGameViewport.Script);
+                          // Also inject QQ consultation filtering before first paint.
+                          // Its own strict URL guard excludes login and other channels.
+                          frame.ExecuteJavaScriptAsync(YeGuo.Light.Desktop.PartnerGameViewport.QqConsultScript(true, true));
                         frame.ExecuteJavaScriptAsync(YeGuo.Light.Desktop.OfficialGameViewport.BuildAtDomReadyScript(false));
                     }
                     catch { }
                 }
+
+                // Initialize QQ portal chrome filtering at JavaScript-context creation,
+                // including dynamically created subframes. FrameLoadEnd remains a fallback.
+                // A new document has a new JS context, so this also covers navigation/reloads.
+                try
+                {
+                    if (frame != null &&
+                        (YeGuo.Light.Desktop.PartnerGameViewport.IsQqGamePage(frame.Url) ||
+                         (!frame.IsMain && browser != null && browser.MainFrame != null &&
+                          YeGuo.Light.Desktop.PartnerGameViewport.IsQqGamePage(browser.MainFrame.Url))))
+                    {
+                        frame.ExecuteJavaScriptAsync(YeGuo.Light.Desktop.PartnerGameViewport.QqConsultScript(
+                            frame.IsMain, true));
+                    }
+                }
+                catch { }
+
+                // Known QQ support provider: suppress its child document itself.  This is
+                // cheaper and more reliable than continuously scanning the QZone parent DOM.
+                try
+                {
+                    if (frame != null && !frame.IsMain &&
+                        YeGuo.Light.Desktop.PartnerGameViewport.IsQqGamePage(browser.MainFrame == null ? null : browser.MainFrame.Url) &&
+                        !string.IsNullOrEmpty(frame.Url) &&
+                        frame.Url.IndexOf("webpage.qidian.qq.com/qidian/", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        frame.ExecuteJavaScriptAsync("document.documentElement.style.setProperty('display','none','important');document.documentElement.style.setProperty('visibility','hidden','important');");
+                    }
+                }
+                catch { }
 
                 // Preserve GET form parameters when target=_blank is redirected
                 // back into YeGuo by MainWindow.OnBeforePopup.

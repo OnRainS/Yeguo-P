@@ -156,6 +156,22 @@ internal static class BlueprintCodec
         return true;
     }
 
+    public static string FormatNamedShare(string name, OutfitState state) =>
+        "穿搭：" + (name ?? "").Trim().Replace("\r", " ").Replace("\n", " ") + "\n" + FormatShare(state);
+
+    public static bool TryExtractNamedShare(string text, out string name, out string code)
+    {
+        name = "";
+        code = (text ?? "").Trim();
+        if (!code.StartsWith("穿搭：", StringComparison.Ordinal) && !code.StartsWith("穿搭:", StringComparison.Ordinal)) return false;
+        int end = code.IndexOf('\n');
+        if (end < 0) return false;
+        int prefix = code[2] == '：' ? 3 : 3;
+        name = code.Substring(prefix, end - prefix).Trim();
+        code = code.Substring(end + 1).Trim();
+        return name.Length > 0 && name.Length <= 60 && !name.Contains("\r") && !name.Contains("\n");
+    }
+
     public static bool TryParse(string text, out int[] slots) => TryParse(text, out slots, out _);
 
     // A null variants array denotes a legacy code; zero in a v3 table means a shared asset.
@@ -165,6 +181,7 @@ internal static class BlueprintCodec
         costumeSexes = null;
         if (string.IsNullOrWhiteSpace(text)) return false;
         text = text.Trim();
+        if (TryExtractNamedShare(text, out _, out var extractedCode)) text = extractedCode;
         if (text.StartsWith(SharePrefix, StringComparison.Ordinal) ||
             text.StartsWith("椰果:", StringComparison.Ordinal))
             return TryParseShare(text.Substring(SharePrefix.Length), out slots, out costumeSexes);

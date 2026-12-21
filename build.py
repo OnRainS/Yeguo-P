@@ -13,6 +13,7 @@ import sys
 import tempfile
 import zipfile
 import argparse
+import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
@@ -20,11 +21,11 @@ APP = ROOT / "YeGuo-P"
 NATIVE = ROOT / "LibreSprite"
 TOOLS = APP / "Tools/LibreSprite/PublicBuild"
 PORTS = NATIVE / "Tools/vcpkg-registry/microsoft-vcpkg-a2f9862/ports"
-BUILD = ROOT.parent / "Build"
-RELEASE = ROOT.parent / "Release"
+BUILD = ROOT / "Build"
+RELEASE = ROOT / "Release"
 VELOPACK_VERSION = "1.2.161"
 LIGHT = APP / "Components/YeGuoLight"
-LIGHT_PRIVATE_BRIDGE = Path(os.environ.get("YEGUO_LIGHT_BRIDGE", ROOT.parent.parent / "YeGuo Light Private/src/YeGuo.Light.Bridge/bin/x64/Release/net462/YeGuo.Light.Bridge.dll"))
+LIGHT_PRIVATE_BRIDGE = Path(os.environ.get("YEGUO_LIGHT_BRIDGE", ROOT.parent / "YeGuo Light Private/src/YeGuo.Light.Bridge/bin/x64/Release/net462/YeGuo.Light.Bridge.dll"))
 VPK = BUILD/"Tools/Velopack/vpk.exe"
 VPK_VENDOR = BUILD/("Tools/Velopack/.store/vpk/"+VELOPACK_VERSION+"/vpk/"+VELOPACK_VERSION+"/vendor")
 VPK_RELEASES = BUILD/"Velopack/Releases"
@@ -143,6 +144,21 @@ def managed_notices(cache, stage):
     if m.get("missing_notices"):
         raise RuntimeError("Missing managed notices; review required")
 
+def stage_optional_flash(light_stage):
+    override = os.environ.get("YEGUO_LIGHT_FLASH_RUNTIME", "")
+    if not override:
+        print("OPTIONAL: Flash runtime omitted; legacy Flash game pages will not be playable.", flush=True)
+        return False
+    flash_file = Path(override)
+    if not flash_file.is_file():
+        raise RuntimeError("YEGUO_LIGHT_FLASH_RUNTIME does not point to a file")
+    target = light_stage/"Assets/Plugins/pepflashplayer.dll"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(flash_file, target)
+    print("NOTICE: Local Flash runtime included; see THIRD_PARTY_NOTICES.md for source and unverified terms.", flush=True)
+    return True
+
+
 def verify_layout(folder, installed=False):
     manifest = folder/"ThirdParty/Notices/YeGuo-P/SHA256SUMS.txt"
     if not manifest.is_file():
@@ -252,7 +268,19 @@ def main():
     ap.add_argument("--velopack", action="store_true", help="Build portable and full/delta Velopack release assets")
     ap.add_argument("--prepare", action="store_true", help="Build into Build/Ready without touching the installed release")
     ap.add_argument("--install-prepared", action="store_true", help="Replace a closed installation, preserving user data")
+    ap.add_argument("--public", action="store_true", help="Public distribution remains blocked; report the gate")
+    ap.add_argument("--internal-rc", metavar="VERSION", help="Build a labeled private Velopack prerelease, e.g. 0.2.2-rc.1")
+    ap.add_argument("--output", type=Path, help="New output directory for --internal-rc (must not exist)")
+    ap.add_argument("--cached-native-only", action="store_true", help="Require a hash-verified native cache; never rebuild it")
     a = ap.parse_args()
+    if a.public:
+        ap.error("PUBLIC DISTRIBUTION BLOCKED: see YeGuo-P/THIRD_PARTY_NOTICES.md. Resolve editor license compatibility, corresponding-source completeness and the remaining independent release checks before distribution. Internal builds are not clearance.")
+    if a.output is not None and not a.internal_rc:
+        ap.error("--output requires --internal-rc")
+    if a.internal_rc:
+        if a.prepare or a.install_prepared or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*", a.internal_rc):
+            ap.error("--internal-rc requires a version like 0.2.2-rc.1 and cannot install/prepare an existing release")
+        a.velopack = True
     if a.velopack and (a.install_prepared or a.prepare):
         ap.error("Velopack has a separate staging and install workflow")
     if a.install_prepared:
@@ -260,10 +288,21 @@ def main():
         return
     if bool(a.seed_runtime) != bool(a.seed_source):
         ap.error("Supply both seed archives or neither")
+    base_version = ET.parse(APP/"YeGuo.UI.Prototype.csproj").findtext("PropertyGroup/Version")
+    version = a.internal_rc or base_version
+    if a.internal_rc and tuple(map(int, version.split("-")[0].split("."))) <= tuple(map(int, base_version.split("-")[0].split("."))):
+        ap.error("Internal prerelease must be newer than the current stable version")
+    if a.internal_rc:
+        destination = (a.output or BUILD/"InternalRC"/version).resolve()
+        if destination.exists():
+            ap.error("Internal RC output already exists; use a fresh directory")
     BUILD.mkdir(exist_ok=True)
-    RELEASE.mkdir(exist_ok=True)
+    if not a.internal_rc:
+        RELEASE.mkdir(exist_ok=True)
     cache = BUILD/"NativeCache"/key()
     if not valid(cache):
+        if a.cached_native_only:
+            raise RuntimeError("No valid native cache for this exact source snapshot")
         if cache.exists():
             raise RuntimeError("Invalid/partial native cache; inspect or remove it before retrying")
         if a.seed_runtime:
@@ -274,16 +313,17 @@ def main():
         raise RuntimeError("Native cache verification failed")
     print("Native cache verified:", len(list((cache/"native").iterdir())), "files", flush=True)
     name = "YeGuo-P-win-x64"
-    version = ET.parse(APP/"YeGuo.UI.Prototype.csproj").findtext("PropertyGroup/Version")
     if a.velopack:
         if not VPK.is_file():
             raise RuntimeError(f"Install pinned vpk: dotnet tool install vpk --tool-path {VPK.parent} --version {VELOPACK_VERSION}")
-        destination = VPK_RELEASES
+        if not a.internal_rc:
+            destination = VPK_RELEASES
     else:
         if version and tuple(map(int, version.split("."))) >= (0,2,0):
             raise RuntimeError("Use --velopack for v0.2.0 and later")
         destination = BUILD/"Ready" if a.prepare else RELEASE
-    destination.mkdir(parents=True, exist_ok=True)
+    if not a.internal_rc:
+        destination.mkdir(parents=True, exist_ok=True)
     final = destination/name
     finalzip = destination/(name+".zip")
     if final.exists() or finalzip.exists():
@@ -293,7 +333,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="publish-", dir=BUILD) as tmp:
             stage = Path(tmp)/name
             run("dotnet","publish", APP/"YeGuo.UI.Prototype.csproj","-c","Release","-r","win-x64",
-                "--self-contained","true", "-p:PublicCandidate=true",
+                "--self-contained","true", "-p:PublicCandidate=true", f"-p:Version={version}",
                 f"-p:PublicNativeRuntime={cache/'native'}","-p:PublishReadyToRun=true",
                 "-p:DebugType=None","-p:DebugSymbols=false",
                 "-p:PublishSingleFile=true","-p:IncludeNativeLibrariesForSelfExtract=true",
@@ -311,6 +351,9 @@ def main():
             for p in files(light_build):
                 rel = p.relative_to(light_build)
                 rel_posix = rel.as_posix().lower()
+                # A prior publish can leave a second entire Light/CEF distribution here.
+                if rel_posix.startswith("win-x64/"):
+                    continue
                 # The Flash host only uses English and Simplified Chinese UI locales.
                 if rel_posix.startswith("locales/") and p.name.lower() not in ("en-us.pak", "zh-cn.pak"):
                     continue
@@ -319,8 +362,8 @@ def main():
                     continue
                 if "assets/preview" in rel_posix or p.suffix.lower() in (".pdb", ".xml") or p.name == "README.txt":
                     continue
-                if rel_posix.startswith(("runtime/flash/", "assets/plugins/")) or p.name in ("CefSharp.BrowserSubprocess.exe", "CefSharp.BrowserSubprocess.Core.dll"):
-                    continue  # no unreviewed Flash binary redistribution
+                if rel_posix.startswith(("runtime/flash/", "assets/plugins/")) or p.name.lower() in ("pepflashplayer.dll", "cefsharp.browsersubprocess.exe", "cefsharp.browsersubprocess.core.dll"):
+                    continue  # copy optional Flash only from the explicit local input
                 if rel_posix.startswith(("locales/", "swiftshader/")):
                     dest = light_stage/"Assets/CefSharp"/rel
                 elif len(rel.parts) == 1 and (p.name.startswith("CefSharp.") or p.name in cef_names):
@@ -329,6 +372,14 @@ def main():
                     dest = light_stage/rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(p,dest)
+            # Two visible entry points; Light runtime stays isolated under Components.
+            light_binary = light_stage/"YeGuo.Light.Desktop.exe"
+            if not light_binary.is_file():
+                raise RuntimeError("YeGuo Light desktop executable missing from component stage")
+            shutil.move(str(light_binary), str(stage/"YeGuo.Light.exe"))
+            light_config = light_stage/"YeGuo.Light.Desktop.exe.config"
+            if light_config.is_file():
+                shutil.move(str(light_config), str(stage/"YeGuo.Light.exe.config"))
             # Legacy Flash launches ComSpec; ship our tiny no-op WinExe to suppress transient black consoles.
             helper_project = LIGHT/"YeGuo.Light.EmptyExe/YeGuo.Light.EmptyExe.csproj"
             run("dotnet", "build", helper_project, "-c", "Release")
@@ -336,26 +387,31 @@ def main():
             helper_dest = light_stage/"Assets/Helpers/Yeguo.EmptyExe.exe"
             helper_dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(helper_binary, helper_dest)
-            # A functional Flash build requires a separately reviewed runtime asset.
-            flash_override = os.environ.get("YEGUO_LIGHT_FLASH_RUNTIME", "")
-            if flash_override:
-                flash_file = Path(flash_override)
-                if not flash_file.is_file():
-                    raise RuntimeError("YEGUO_LIGHT_FLASH_RUNTIME does not point to a file")
-                plugin_dir = light_stage/"Assets/Plugins"
-                plugin_dir.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(flash_file, plugin_dir/"pepflashplayer.dll")
-            if not (light_stage/"Assets/Plugins/pepflashplayer.dll").is_file():
-                raise RuntimeError("Flash runtime missing: set YEGUO_LIGHT_FLASH_RUNTIME for a functional Light release")
+            flash_included = stage_optional_flash(light_stage)
             # Ensure no CEF runtime DLL spills into the YeGuo P root.
-            assert not any(p.name == "libcef.dll" for p in stage.glob("*.dll"))
+            cef = [p.relative_to(stage).as_posix() for p in files(stage) if p.name.lower() == "libcef.dll"]
+            if cef != ["Components/YeGuoLight/Assets/CefSharp/libcef.dll"] or (light_stage/"win-x64").exists():
+                raise RuntimeError("Expected one canonical Light CEF runtime, no nested publish tree")
             shutil.copy2(LIGHT_PRIVATE_BRIDGE, light_stage/"YeGuo.Light.Bridge.dll")
+            # Fail before packaging if managed Light assemblies are stale or entry points are duplicated.
+            run(sys.executable, APP/"Tests/LightAssemblyStagingSmoke.py", "--stage", stage, "--configuration", "Release")
             # Game-owned preview assets and Flash runtime are deliberately not sourced from the public repository.
             for n in ("LICENSE","LICENSE-SCOPE.md","README-PUBLIC.md","THIRD_PARTY_NOTICES.md"):
                 documents = stage/"ThirdParty/Notices/YeGuo-P"
                 documents.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(APP/n, documents/n)
             shutil.copytree(cache/"Notices/Native", stage/"ThirdParty/Notices/Native")
+            shutil.copytree(LIGHT/"ThirdPartyNotices", stage/"ThirdParty/Notices/YeGuo-Light")
+            if a.internal_rc:
+                evidence = ROOT/"internal-rc-source.json"
+                (documents/"INTERNAL-ONLY.txt").write_text(
+                    f"YeGuo P {version}: private internal validation only. Do not publish.\n"
+                    + ("The optional local Flash runtime is included. See THIRD_PARTY_NOTICES.md for provenance and license caveats.\n"
+                       if flash_included else "The optional Flash runtime is not included.\n")
+                    + "See THIRD_PARTY_NOTICES.md for the independent public distribution gates.\n",
+                    encoding="utf-8")
+                if evidence.is_file():
+                    shutil.copy2(evidence, documents/"internal-rc-source.json")
             # The dependency graph is bundled into the executable; use the build copy for notice collection.
             deps = APP/"bin/Compile/Release/net10.0/win-x64/YeGuo.P.deps.json"
             shutil.copy2(deps, stage/"YeGuo.P.deps.json")
@@ -397,7 +453,7 @@ def main():
                 (stage/"createdump.exe").unlink()
             if list(stage.glob("*.dll")) or (stage/"YeGuo.P.exe").stat().st_size < 10*1024*1024:
                 raise RuntimeError("Single-file layout validation failed")
-            if not (stage/"YeGuo.P.exe").is_file():
+            if not (stage/"YeGuo.P.exe").is_file() or not (stage/"YeGuo.Light.exe").is_file():
                 raise RuntimeError("Missing executable")
             if a.velopack:
                 native_notice = VPK_VENDOR/"THIRD_PARTY_NOTICES.md"
@@ -410,10 +466,32 @@ def main():
                 f"{digest(p)}  {p.relative_to(stage).as_posix()}\n" for p in files(stage)),encoding="utf-8")
             if a.velopack:
                 verify_layout(stage)
+                # Pack an internal candidate to a disposable folder, then promote the complete set.
+                # A failed build must not leave a misleading partially published-looking archive.
+                out = Path(tmp)/"release" if a.internal_rc else destination
+                out.mkdir(parents=True, exist_ok=True)
                 run(VPK,"pack","-u","YeGuoP","-v",version,"-p",stage,
                     "-e","YeGuo.P.exe","-r","win-x64","-c","win-x64",
                     "--packTitle","YeGuo P","--icon", APP/"Assets/Branding/YeGuo.ico",
-                    "-o",destination)
+                    "-o",out)
+                # Velopack also creates a redundant Portable.zip. Keep only Setup.exe,
+                # Direct.zip and the update feed; Direct.zip is the extract-and-run edition.
+                redundant = out / "YeGuoP-win-x64-Portable.zip"
+                if redundant.exists():
+                    redundant.unlink()
+                # User-facing flat portable ZIP: extract directly to the application root.
+                portable = out/"YeGuoP-win-x64-Direct.zip"
+                with zipfile.ZipFile(portable, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+                    for entry in files(stage):
+                        z.write(entry, entry.relative_to(stage).as_posix())
+                with zipfile.ZipFile(portable) as z:
+                    for entry in files(stage):
+                        rel = entry.relative_to(stage).as_posix()
+                        if sha(z.read(rel)) != digest(entry):
+                            raise RuntimeError("Direct portable archive verification failed: " + rel)
+                if a.internal_rc:
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    out.rename(destination)
                 for p in sorted(destination.iterdir()):
                     if p.is_file():
                         print("VELOPACK_ASSET",p.name,p.stat().st_size,digest(p),flush=True)

@@ -1867,7 +1867,11 @@ public partial class MainWindow : Window
             for (int slot = 0; slot < WearParts.Length; slot++)
                 if (_equipped.TryGetValue(WearParts[slot], out var garment))
                     share.CostumeSexes[slot] = garment.Sex;
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, BlueprintCodec.FormatShare(share));
+            var matchingOutfit = _wardrobeStore.List().FirstOrDefault(x => x.Slots.SequenceEqual(share.Slots) && x.CostumeSexes.SequenceEqual(share.CostumeSexes));
+            var outfitName = _relatedMode && _selectedRelatedOutfit != null
+                ? GetRelatedDisplayName(_selectedRelatedOutfit.Name)
+                : matchingOutfit?.Name ?? "未命名穿搭";
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, BlueprintCodec.FormatNamedShare(outfitName, share));
             SetBlueprintFeedback("已复制椰果暗号。");
         }
         catch (Exception ex)
@@ -2317,10 +2321,22 @@ public partial class MainWindow : Window
     {
         try
         {
-            var exe = Path.Combine(AppContext.BaseDirectory, "Components", "YeGuoLight", "YeGuo.Light.Desktop.exe");
-            if (!File.Exists(exe)) { ShowStatus("游戏组件未安装，请通过正式版本安装或更新。"); return; }
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            var exe = Path.Combine(AppContext.BaseDirectory, "YeGuo.Light.exe");
+            if (!File.Exists(exe))
+            {
+                ShowStatus("YeGuo Light 未安装，请检查游戏组件。");
+                return;
+            }
+            Process.Start(new ProcessStartInfo(exe)
+            {
+                WorkingDirectory = Path.GetDirectoryName(exe)!,
+                UseShellExecute = true
+            });
         }
-        catch (Exception ex) { CrashLog.Write("OpenYeGuoLight_Click", ex); ShowStatus("游戏组件启动失败：" + ex.Message); }
+        catch (Exception ex)
+        {
+            CrashLog.Write("OpenYeGuoLight_Click", ex);
+            ShowStatus("YeGuo Light 启动失败：" + ex.Message);
+        }
     }
 }
