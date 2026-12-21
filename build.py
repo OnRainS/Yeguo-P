@@ -146,10 +146,18 @@ def managed_notices(cache, stage):
 
 def stage_optional_flash(light_stage):
     override = os.environ.get("YEGUO_LIGHT_FLASH_RUNTIME", "")
-    if not override:
-        print("OPTIONAL: Flash runtime omitted; legacy Flash game pages will not be playable.", flush=True)
-        return False
-    flash_file = Path(override)
+    if override:
+        flash_file = Path(override)
+    else:
+        # CefFlash runtime used by the verified local YeGuo Light build. Formal releases
+        # must remain playable without a developer-only environment variable.
+        candidates = [
+            BUILD/"Debug/Components/YeGuoLight/Assets/Plugins/pepflashplayer.dll",
+            RELEASE/"Current/YeGuoP-win-x64-Direct/Components/YeGuoLight/Assets/Plugins/pepflashplayer.dll",
+        ]
+        flash_file = next((x for x in candidates if x.is_file()), None)
+        if flash_file is None:
+            raise RuntimeError("CefFlash runtime missing; formal package must include pepflashplayer.dll")
     if not flash_file.is_file():
         raise RuntimeError("YEGUO_LIGHT_FLASH_RUNTIME does not point to a file")
     target = light_stage/"Assets/Plugins/pepflashplayer.dll"
@@ -480,6 +488,8 @@ def main():
                 if redundant.exists():
                     redundant.unlink()
                 # User-facing flat portable ZIP: extract directly to the application root.
+                # It already stages the two real entry points (YeGuo.P.exe / YeGuo.Light.exe);
+                # no proxy/outer launcher is permitted.
                 portable = out/"YeGuoP-win-x64-Direct.zip"
                 with zipfile.ZipFile(portable, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
                     for entry in files(stage):
