@@ -380,6 +380,14 @@ def main():
             light_config = light_stage/"YeGuo.Light.Desktop.exe.config"
             if light_config.is_file():
                 shutil.move(str(light_config), str(stage/"YeGuo.Light.exe.config"))
+            # Keep the real Light executable in the versioned current directory, and ship a tiny
+            # root launcher template which YeGuo P repairs into the installation root on startup.
+            outer_project = LIGHT/"YeGuo.Light.OuterLauncher/YeGuo.Light.OuterLauncher.csproj"
+            run("dotnet", "build", outer_project, "-c", "Release")
+            outer_binary = LIGHT/"YeGuo.Light.OuterLauncher/bin/Release/net462/YeGuo.Light.OuterLauncher.exe"
+            if not outer_binary.is_file():
+                raise RuntimeError("YeGuo Light outer launcher missing")
+            shutil.copy2(outer_binary, stage/"YeGuo.Light.OuterLauncher.exe")
             # Legacy Flash launches ComSpec; ship our tiny no-op WinExe to suppress transient black consoles.
             helper_project = LIGHT/"YeGuo.Light.EmptyExe/YeGuo.Light.EmptyExe.csproj"
             run("dotnet", "build", helper_project, "-c", "Release")
