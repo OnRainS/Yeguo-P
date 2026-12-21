@@ -1,7 +1,0 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType><TargetFramework>net462</TargetFramework><AssemblyName>YeGuo.Light.OuterLauncher</AssemblyName><RootNamespace>YeGuo.Light.OuterLauncher</RootNamespace><ApplicationIcon>..\..\..\Assets\Branding\YeGuo.ico</ApplicationIcon><DebugType>none</DebugType><DebugSymbols>false</DebugSymbols>
-  </PropertyGroup>
-  <ItemGroup><Reference Include="System.Windows.Forms" /></ItemGroup>
-</Project>
-
