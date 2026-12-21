@@ -51,25 +51,25 @@ class Program
 
     private static void EnsureLightRootEntry()
     {
-        // Velopack keeps application files in current/. Expose YeGuo Light beside
-        // the main execution stub without introducing a third launcher binary.
+        // Velopack keeps the real Light app in current/. Expose it at the install
+        // root as a normal Windows shortcut; no duplicate runtime and no launcher.
         string root = UserDataLocation.InstallationRoot;
         string source = System.IO.Path.Combine(AppContext.BaseDirectory, "YeGuo.Light.exe");
-        string target = System.IO.Path.Combine(root, "YeGuo Light.exe");
-        if (!System.IO.File.Exists(source) || string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) return;
+        string shortcut = System.IO.Path.Combine(root, "YeGuo Light.lnk");
+        if (!System.IO.File.Exists(source)) return;
         try
         {
-            // A hard link is the real Light executable, uses no duplicate disk space,
-            // and continues to resolve its runtime from current/ through its link target.
-            if (System.IO.File.Exists(target)) System.IO.File.Delete(target);
-            if (!CreateHardLink(target, source, IntPtr.Zero)) System.IO.File.Copy(source, target, true);
+            Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            dynamic link = shell.CreateShortcut(shortcut);
+            link.TargetPath = source;
+            link.WorkingDirectory = AppContext.BaseDirectory.TrimEnd(System.IO.Path.DirectorySeparatorChar);
+            link.IconLocation = source + ",0";
+            link.Save();
         }
-        catch (System.IO.IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch { }
     }
-
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
-    private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr window, string text, string title, uint type);
