@@ -141,7 +141,17 @@ namespace YeGuo.Light.Desktop
                     var cropped=new CroppedBitmap(source,crop);cropped.Freeze();return cropped;
                 }
             }catch(Exception ex) when(ex is InvalidDataException || ex is IOException || ex is NotSupportedException){return null;}
-        }        private static BitmapSource Base(string name) { string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","ActorBase",name); if(!File.Exists(path))path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","Assets","ActorBase",name); if(!File.Exists(path))return null; var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.UriSource=new Uri(path);image.EndInit();image.Freeze();return image; }
+        }        private static BitmapSource Base(string name) {
+            // Formal Light packages share YeGuo P's ActorBase directly under current/Assets.
+            // Keep the historical Preview path and the outer-layout fallback for compatibility.
+            var candidates=new[]{
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","ActorBase",name),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","ActorBase",name),
+                Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","Assets","ActorBase",name))
+            };
+            string path=candidates.FirstOrDefault(File.Exists); if(path==null)return null;
+            var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.UriSource=new Uri(path);image.EndInit();image.Freeze();return image;
+        }
         public static async Task<bool> Render(string share,string target) {
             int[] slots,variants;
             if(!BlueprintCodec.TryParse(share,out slots,out variants))return false;
