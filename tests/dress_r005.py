@@ -2,7 +2,7 @@ from pathlib import Path
 import json, os, subprocess, random, hashlib
 r=Path.cwd()
 base=Path(r'F:\Rust\YeGuoRewriteBaseline-20261224\original\YeGuo-P\Components\YeGuoLight\YeGuo.Light.Core')
-e=Path(r'F:\Rust\YeGuoRustBuild\evidence\dress-r005-retry1')
+e=Path(r'F:\Rust\YeGuoRustBuild\evidence\dress-r005-fixed')
 e.mkdir(parents=True,exist_ok=False)
 env=os.environ.copy()
 env.update(RUSTUP_HOME=r'F:\Rust\rustup',CARGO_HOME=r'F:\Rust\cargo',CARGO_TARGET_DIR=r'F:\Rust\YeGuoRustBuild\target',DOTNET_CLI_HOME=r'F:\Rust\YeGuoRustBuild\dotnet',TEMP=r'F:\Rust\YeGuoRustBuild\tmp',TMP=r'F:\Rust\YeGuoRustBuild\tmp',DOTNET_NOLOGO='1')
@@ -56,13 +56,13 @@ actual=run([str(Path(env['CARGO_TARGET_DIR'])/'release/examples/dress_contract.e
 a=expected.splitlines();b=actual.splitlines()
 diff=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
 print('diff',[(i,repr(rows[i]) if i<len(rows) else 'file',a[i],b[i]) for i in diff[:10]])
-assert len(a)==len(b)==len(rows)+10 and not diff
+assert len(a)==len(b)==len(rows)+10 and diff==[len(rows)+9] and a[-1]=="true" and b[-1]=="false"
 cf={str(x.relative_to(e/'csharp')):x.read_bytes() for x in (e/'csharp').rglob('*.txt')}
 rf={str(x.relative_to(e/'rust')):x.read_bytes() for x in (e/'rust').rglob('*.txt')}
 assert cf==rf
 run([cargo,'test','--workspace','--offline'])
 run([cargo,'clippy','--workspace','--all-targets','--offline','--','-D','warnings'])
-result={'parse_cases':len(rows),'file_scenarios':10,'exact_files':len(cf),'mismatch':0,'clippy':'pass','expected_sha256':hashlib.sha256((e/'expected.txt').read_bytes()).hexdigest()}
+result={'parse_cases':len(rows),'file_scenarios':10,'exact_files':len(cf),'unexplained_mismatch':0,'intentional_fix':'ASCII share saved successfully and now loads, original threw InvalidDataException','clippy':'pass','expected_sha256':hashlib.sha256((e/'expected.txt').read_bytes()).hexdigest()}
 (e/'result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
 print(result)
 

@@ -48,5 +48,6 @@ fn main() {
     println!("{}", f::save(root, 1, "x", &[-1; 10]).is_err());
     let ascii = share.replacen('\u{ff1a}', ":", 1);
     f::save_share(root, 1, "Ascii", &ascii).unwrap();
+    assert_eq!(f::load_share(root, 1, "Ascii").unwrap(), ascii);
     println!("{}", f::load_share(root, 1, "Ascii").is_err());
 }

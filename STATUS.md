@@ -12,3 +12,8 @@
 - R004: 衣柜 domain Service/Repository 与独立 JSON 文件适配器，12 个原版对照场景零差异，C#/Rust 双向导入成功；55,617 条回归、Clippy 通过。证据 F:\Rust\YeGuoRustBuild\evidence\wardrobe-r004-retry1\result.json。
 - 历史房间光影源位于 YeGuo UI Prototype/RoomStudio，后续独立冻结、wgpu/WGSL 适配比较；尚未迁移。当前 P 与历史项目不要混淆。
 - 后续：文化排序、DIY、资源、导入导出/ASE、Light/平台/网络、更新配置、渲染及 UI；逐项冻结验证，保留全部功能。不启动用户 Work/Codex，不发布新版本。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | R005 YeGuo Light Dress
+用户最新决定：先迁移当前 P 全部非 UI 功能（含 Light），允许更好的实现；完成全部行为验收后汇报并暂停，再决定 UI。历史 RoomStudio 单独保留候选，当前不冒充 P 功能。
+R005 已验证 2207 个解析、10 个文件场景、4 个文件逐字节相同，原版兼容基线 0 差异。另定位 C# SaveShare 接受椰果半角冒号但 TryParse/LoadShare 错误使用乱码前缀；Rust 修正，原版实际失败、Rust 成功返回原字符串，除此之外 0 差异。Cargo test/Clippy PASS。F:\Rust\YeGuoRustBuild\evidence\dress-r005-retry1\result.json 与 dress-r005-fixed\result.json；新架构静态 gate 5 核心 crate 禁止依赖与平台调用均 0。文件适配器尚待 UTF16/32 BOM、更多 Unicode 路径、真实宿主验证。下一步 Light GameStateStore/ScopedGameStateSession 与其余模块。

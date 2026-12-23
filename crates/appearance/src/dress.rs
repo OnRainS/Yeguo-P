@@ -1,10 +1,9 @@
 use crate::{Dialect, Outfit, Slots, numbers, parse_for};
 const SHARE: &str = "\u{6930}\u{679c}\u{ff1a}";
 const SHARE_ASCII: &str = "\u{6930}\u{679c}:";
-const HISTORIC_TYPO: &str = "\u{599e}\u{7248}\u{7049}:";
 pub fn parse(text: &str) -> Option<Slots> {
     let line = text.trim().trim_matches('\u{feff}');
-    if line.starts_with(SHARE) || line.starts_with(HISTORIC_TYPO) {
+    if line.starts_with(SHARE) || line.starts_with(SHARE_ASCII) {
         return parse_for(line, Dialect::Light).map(|v| v.slots);
     }
     let normalized = line.replace("\\b", ",");

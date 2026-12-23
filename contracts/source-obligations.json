@@ -33,8 +33,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/DressBlueprint.cs",
     "domain": "light-platform",
     "sha256": "83d5f5f1442b64009c909a6342ef378195022e1e92eeee08d65d935a7b6cb86f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R005 2207 parse cases + 10 file scenarios, 4 exact files, 1 intentional documented ASCII share correction; Windows path/BOM/host cases pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/GameStateStore.cs",
@@ -70,8 +72,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/ScopedStateStorage.cs",
     "domain": "light-platform",
     "sha256": "e7276f1f416ad1e96b772a6078e1514a4a94df8b63d7252effae58ee2bdd2421",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R005 scoped actor file isolation; scoped session model pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/VirtualAppearance.cs",
