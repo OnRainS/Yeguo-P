@@ -765,6 +765,18 @@ name = "yeguo-appearance"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-atlas-files"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "uuid",
+ "yeguo-catalog-face",
+ "yeguo-diy-atlas",
+ "yeguo-h5-package",
+]
+
+[[package]]
 name = "yeguo-catalog"
 version = "0.1.0"
 dependencies = [
@@ -859,6 +871,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-browser-port"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+ "yeguo-light-viewport",
+]
+
+[[package]]
 name = "yeguo-light-core"
 version = "0.1.0"
 
@@ -868,6 +890,7 @@ version = "0.1.0"
 dependencies = [
  "uuid",
  "yeguo-appearance",
+ "yeguo-text",
 ]
 
 [[package]]
@@ -884,6 +907,7 @@ name = "yeguo-light-paths"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "yeguo-text",
 ]
 
 [[package]]
@@ -907,6 +931,22 @@ name = "yeguo-light-swf"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "serde_json",
+]
+
+[[package]]
+name = "yeguo-light-swf-extract"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-light-swf",
+ "yeguo-light-swf-tables",
+]
+
+[[package]]
+name = "yeguo-light-swf-tables"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -971,6 +1011,7 @@ dependencies = [
  "serde_json",
  "yeguo-resource-manifest-core",
  "yeguo-resource-pack",
+ "yeguo-text",
 ]
 
 [[package]]

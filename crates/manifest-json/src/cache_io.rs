@@ -33,49 +33,7 @@ fn nonempty(p: &Path) -> io::Result<bool> {
 fn read_text(mut r: impl Read) -> io::Result<String> {
     let mut b = vec![];
     r.read_to_end(&mut b)?;
-    if let Some(bytes) = b.strip_prefix(&[0xff, 0xfe, 0, 0]) {
-        return Ok(bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|v| {
-                char::from_u32(u32::from_le_bytes([v[0], v[1], v[2], v[3]]))
-                    .unwrap_or(char::REPLACEMENT_CHARACTER)
-            })
-            .collect());
-    }
-    if let Some(bytes) = b.strip_prefix(&[0, 0, 0xfe, 0xff]) {
-        return Ok(bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|v| {
-                char::from_u32(u32::from_be_bytes([v[0], v[1], v[2], v[3]]))
-                    .unwrap_or(char::REPLACEMENT_CHARACTER)
-            })
-            .collect());
-    }
-    if let Some(bytes) = b.strip_prefix(&[0xff, 0xfe]) {
-        return Ok(String::from_utf16_lossy(
-            &bytes
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|x| u16::from_le_bytes([x[0], x[1]]))
-                .collect::<Vec<_>>(),
-        ));
-    }
-    if let Some(bytes) = b.strip_prefix(&[0xfe, 0xff]) {
-        return Ok(String::from_utf16_lossy(
-            &bytes
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|x| u16::from_be_bytes([x[0], x[1]]))
-                .collect::<Vec<_>>(),
-        ));
-    }
-    Ok(String::from_utf8_lossy(b.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&b)).into_owned())
+    Ok(yeguo_text::decode_bom(&b))
 }
 fn read_optional(p: &Path) -> io::Result<Option<String>> {
     if !exists(p) {

@@ -10,3 +10,5 @@ chrono = {version="0.4",default-features=false,features=["std"]}
 md-5 = "0.10"
 
 yeguo-resource-pack={path="../resource-pack"}
+
+yeguo-text={path="../text"}

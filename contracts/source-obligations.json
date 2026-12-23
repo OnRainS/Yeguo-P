@@ -299,8 +299,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/MainWindow.cs",
     "domain": "light-platform",
     "sha256": "f59d72cf09979ad7474d6b318bb5b239e041b4831b1f037fa14b8473c9919a7e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light browser port scoped tests 128 combinations, 11 IPC, isolated actual Ruffle AVM1/2; only Light main native host and private game bridge pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/OfficialGameViewport.cs",
@@ -378,7 +380,8 @@
     "sha256": "9f972aa0e14e7374834719c70bb20ec94ece98e81ee0fe180174c84d20460e6f",
     "state": "partially_verified_behavior",
     "evidence": [
-      "1629 SWF+328 H5 symbol original C# fixture differential zero; root test/clippy; extraction full tables/host pending"
+      "1629 SWF+328 H5 symbol original C# fixture differential zero; root test/clippy; extraction full tables/host pending",
+      "504 table cases +3 complete extraction flows 24CSV/42JSON/15strings independent C# parity; root workspace gates PASS; actual real host pending"
     ]
   },
   {
@@ -1314,7 +1317,8 @@
     "sha256": "de9343467a006bee927f2bbb38a63af8ba7da9ea8f8eaa41a0f7475e27fc9cb3",
     "state": "partially_verified_behavior",
     "evidence": [
-      "721 original C# rules, float bitwise, root replay PASS; image host pending"
+      "721 original C# rules, float bitwise, root replay PASS; image host pending",
+      "138 atlas IO scenarios 64PNG 37,632,000 pixels zero diff; root workspace gates PASS"
     ]
   },
   {

@@ -60,9 +60,7 @@ fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     result
 }
 fn read(path: &Path) -> io::Result<String> {
-    Ok(String::from_utf8_lossy(&fs::read(path)?)
-        .trim_start_matches('\u{feff}')
-        .into())
+    Ok(yeguo_text::decode_bom(&fs::read(path)?))
 }
 pub fn save(root: &Path, actor: i64, name: &str, slots: &[i32]) -> io::Result<()> {
     let path = file(root, actor, name)?;

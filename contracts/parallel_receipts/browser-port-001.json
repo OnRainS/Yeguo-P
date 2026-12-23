@@ -1,0 +1,159 @@
+{
+  "status": "PASS",
+  "ipc_count": 11,
+  "rows": [
+    {
+      "version": 1,
+      "id": 1,
+      "event": {
+        "type": "rejected",
+        "code": "host_unavailable"
+      }
+    },
+    {
+      "version": 1,
+      "id": 2,
+      "event": {
+        "type": "rejected",
+        "code": "host_unavailable"
+      }
+    },
+    {
+      "version": 1,
+      "id": 3,
+      "event": {
+        "type": "session_opened",
+        "session": "e3e5512a-dce2-4fa4-a538-893d0682c70a",
+        "host": "ruffle",
+        "fixture_only": true,
+        "profile": "\\\\?\\F:\\Rust\\YeGuoRustBuild\\parallel\\light_browser_port\\profiles\\run-6e44a0f9\\e3e5512a-dce2-4fa4-a538-893d0682c70a"
+      }
+    },
+    {
+      "version": 1,
+      "id": 4,
+      "event": {
+        "type": "rejected",
+        "code": "stale_session"
+      }
+    },
+    {
+      "version": 1,
+      "id": 5,
+      "event": {
+        "type": "rejected",
+        "code": "live_not_authorized"
+      }
+    },
+    {
+      "version": 1,
+      "id": 6,
+      "event": {
+        "type": "navigation_prepared",
+        "session": "e3e5512a-dce2-4fa4-a538-893d0682c70a",
+        "url": "http://127.0.0.1:51632/smoke.html"
+      }
+    },
+    {
+      "version": 1,
+      "id": 7,
+      "event": {
+        "type": "handlers_selected",
+        "session": "e3e5512a-dce2-4fa4-a538-893d0682c70a",
+        "selection": {
+          "cookie": "bridge",
+          "resource": "presentation",
+          "response": "presentation"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "id": 8,
+      "event": {
+        "type": "closed",
+        "session": "e3e5512a-dce2-4fa4-a538-893d0682c70a"
+      }
+    },
+    {
+      "version": 1,
+      "id": 9,
+      "event": {
+        "type": "session_opened",
+        "session": "df337ff4-cc54-4ac8-8d2d-9f43789bad4f",
+        "host": "ruffle",
+        "fixture_only": true,
+        "profile": "\\\\?\\F:\\Rust\\YeGuoRustBuild\\parallel\\light_browser_port\\profiles\\run-6e44a0f9\\df337ff4-cc54-4ac8-8d2d-9f43789bad4f"
+      }
+    },
+    {
+      "version": 1,
+      "id": 10,
+      "event": {
+        "type": "rejected",
+        "code": "stale_session"
+      }
+    },
+    {
+      "version": 1,
+      "id": 11,
+      "event": {
+        "type": "closed",
+        "session": "df337ff4-cc54-4ac8-8d2d-9f43789bad4f"
+      }
+    }
+  ],
+  "denied_paths": [
+    "/LICENSE_MIT",
+    "/smoke.html?x=1",
+    "/%2e%2e/README.md",
+    "/../README.md"
+  ],
+  "actual_browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "rust_launch_wrapper_exit": 0,
+  "ruffle": {
+    "success": true,
+    "rows": [
+      {
+        "name": "avm1",
+        "metadata": {
+          "width": 100,
+          "height": 50,
+          "frameRate": 12,
+          "numFrames": 1,
+          "swfVersion": 8,
+          "backgroundColor": "#0055AA",
+          "isActionScript3": false,
+          "uncompressedLength": 67
+        },
+        "readyState": 2
+      },
+      {
+        "name": "avm2",
+        "metadata": {
+          "width": 100,
+          "height": 50,
+          "frameRate": 12,
+          "numFrames": 1,
+          "swfVersion": 9,
+          "backgroundColor": "#224466",
+          "isActionScript3": true,
+          "uncompressedLength": 279
+        },
+        "readyState": 2
+      }
+    ],
+    "traces": [
+      "YEGO_RUFFLE_AVM1_FIXTURE",
+      "YEGO_RUFFLE_AVM2_FIXTURE",
+      "YEGO_RUFFLE_AVM2_OK"
+    ],
+    "calls": [
+      "from-avm2"
+    ],
+    "callbacks": [
+      "from-js"
+    ]
+  },
+  "scope": "Rust IPC + actual loopback Rust server + actual Rust-led isolated Chromium process + Ruffle AVM1/AVM2; no actual CEF84/private bridge, WRY, real game, accounts or external endpoints"
+}

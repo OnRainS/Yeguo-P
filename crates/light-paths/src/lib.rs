@@ -39,51 +39,6 @@ fn name_is(p: &Path, n: &str) -> bool {
         .and_then(|x| x.to_str())
         .is_some_and(|x| x.eq_ignore_ascii_case(n))
 }
-fn decode_text(bytes: &[u8]) -> String {
-    for (bom, big, width) in [
-        (&[0xffu8, 0xfe, 0, 0][..], false, 4),
-        (&[0, 0, 0xfe, 0xff][..], true, 4),
-        (&[0xff, 0xfe][..], false, 2),
-        (&[0xfe, 0xff][..], true, 2),
-    ] {
-        if let Some(data) = bytes.strip_prefix(bom) {
-            if width == 4 {
-                let (chunks, tail) = data.as_chunks::<4>();
-                let mut s = chunks
-                    .iter()
-                    .map(|&b| {
-                        char::from_u32(if big {
-                            u32::from_be_bytes(b)
-                        } else {
-                            u32::from_le_bytes(b)
-                        })
-                        .unwrap_or(char::REPLACEMENT_CHARACTER)
-                    })
-                    .collect::<String>();
-                if !tail.is_empty() {
-                    s.push(char::REPLACEMENT_CHARACTER)
-                }
-                return s;
-            }
-            let (chunks, tail) = data.as_chunks::<2>();
-            let mut units = chunks
-                .iter()
-                .map(|&b| {
-                    if big {
-                        u16::from_be_bytes(b)
-                    } else {
-                        u16::from_le_bytes(b)
-                    }
-                })
-                .collect::<Vec<_>>();
-            if !tail.is_empty() {
-                units.push(0xfffd)
-            }
-            return String::from_utf16_lossy(&units);
-        }
-    }
-    String::from_utf8_lossy(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes)).into_owned()
-}
 pub fn resolve_data_root(content: &Path) -> io::Result<PathBuf> {
     let mut p = std::path::absolute(content)?;
     if name_is(&p, "YeGuoLight")
@@ -109,7 +64,7 @@ pub fn resolve_data_root(content: &Path) -> io::Result<PathBuf> {
     if pointer.is_file() {
         let bytes = fs::read(&pointer)?;
         let json: serde_json::Value =
-            serde_json::from_str(&decode_text(&bytes)).map_err(io::Error::other)?;
+            serde_json::from_str(&yeguo_text::decode_bom(&bytes)).map_err(io::Error::other)?;
         let object = json.as_object().ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidData,

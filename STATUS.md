@@ -69,3 +69,8 @@ H5 root replay: F:\Rust\YeGuoRustBuild\evidence\root-h5-raster-5475f295\result.j
 - Editor runtime 34真实 C#对照0差，实际 synthetic Python worker协议、4独立Rust保存/退出测试，真实LibreSprite原生 HWND/第三方程序未验收。
 - 资源索引926、Light离屏渲染119状态107 PNG验收，workspace test/clippy通过。共享 raster decoder 13实测原 Skia字节完全一致，H5 root replay 438PNG全相同（含明确旧错修正）。根合入后各组件详细原版 replay 正逐步补；尚未宣布完整迁移。用户确认保留 LibreSprite 稳定中文方案并验证 Ruffle+现代WebView，旧CEF后备。
 - 已授权原生6助手继续剩余模块：browser port、编辑器候选与非UI功能树审核、hair/rig、资源导入真实H5/pack适配、DIY atlas及实际H5桥、SWF全量导出；后续按真实证据逐项收口。原项目/正式包保持保护。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel G + Nanolize shared text
+新增 Light SWF 完整表格/提取、Atlas IO、Browser port，工作区 cargo test/clippy PASS，17纯核心+4纯格式闸门通过。独立原C#对照：SWF tables 504案例；extract 3流程24 CSV/42 JSON/15 strings；Atlas 138场景64 PNG/37,632,000像素零差；Browser 128组合/5单测/11 IPC/4路径拒绝，实际隔离 Ruffle AVM1/AVM2/JS；真实五服和私有CEF桥仍需宿主验收。
+Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文件官方 tokenizer 6649→5940 tokens（-10.66%），无删测试。根 cargo test/clippy 和原版重放 manifest1453、storage56、light path26/文件4，未解释差异0；Light BOM 21文件零差。证据 F:/Rust/YeGuoRustBuild/evidence/nano-shared-text-001/result.json，任务329/331 exit 0。完成全部非UI功能后再做全项目同功能 token 验收。仍在整合 hair/rig、DIY-H5、Light preview桥、RoomBlueprint、ResourceImport、P actor、Studio custom publish 等冻结模块；不把 crate 数量当作完成率，UI 最后。

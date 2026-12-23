@@ -1,0 +1,17 @@
+{
+  "cases": 138,
+  "by_op": {
+    "empty": 1,
+    "inspect": 68,
+    "place": 57,
+    "replace": 12
+  },
+  "mismatch": 0,
+  "pixel_files": 64,
+  "exact_pixel_files": 64,
+  "pixels_compared": 37632000,
+  "actual_skia": "3.119.4",
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "oracle_sha256": "33aa1f38fa81313fe764f4f0b936ad6afa6f144f58e6b5743f65e0f233f4cb63"
+}

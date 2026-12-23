@@ -7,3 +7,5 @@ publish.workspace = true
 yeguo-appearance = { path = "../appearance" }
 uuid = {version = "1", features = ["v4"]}
 
+
+yeguo-text={path="../text"}

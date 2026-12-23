@@ -1,0 +1,14 @@
+{
+  "scenarios": 3,
+  "counts": [
+    "1|1|1|28|1|1|1|1|1",
+    "0|0|0|0|0|0|1|1|0",
+    "0|0|0|0|0|0|0|0|0"
+  ],
+  "csv_candidate_files_exact": 24,
+  "json_semantic": 42,
+  "text_sidecar_exact": 15,
+  "mismatch": 0,
+  "clippy": "pass",
+  "report_note": "summary counts verified; human diagnostic wording and injected timestamp differ by design"
+}
