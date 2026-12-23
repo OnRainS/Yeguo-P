@@ -25,6 +25,17 @@ mod system {
     type Compare = unsafe extern "C" fn(*const c_void, *const u16, i32, *const u16, i32) -> i32;
     type Close = unsafe extern "C" fn(*mut c_void);
     type Upper = unsafe extern "C" fn(i32) -> i32;
+    type SearchOpen = unsafe extern "C" fn(
+        *const u16,
+        i32,
+        *const u16,
+        i32,
+        *const c_void,
+        *mut c_void,
+        *mut i32,
+    ) -> *mut c_void;
+    type SearchFirst = unsafe extern "C" fn(*mut c_void, *mut i32) -> i32;
+    type SearchClose = unsafe extern "C" fn(*mut c_void);
     struct Api {
         open: Open,
         get_rules: GetRules,
@@ -32,6 +43,9 @@ mod system {
         compare: Compare,
         close: Close,
         upper: Upper,
+        search_open: SearchOpen,
+        search_first: SearchFirst,
+        search_close: SearchClose,
     }
     static API: OnceLock<Result<Api, &'static str>> = OnceLock::new();
     fn api() -> Result<&'static Api, &'static str> {
@@ -59,6 +73,9 @@ mod system {
                 compare: symbol!("ucol_strcoll", Compare),
                 close: symbol!("ucol_close", Close),
                 upper: symbol!("u_toupper", Upper),
+                search_open: symbol!("usearch_openFromCollator", SearchOpen),
+                search_first: symbol!("usearch_first", SearchFirst),
+                search_close: symbol!("usearch_close", SearchClose),
             })
         })
         .as_ref()
@@ -107,6 +124,39 @@ mod system {
                     api,
                     collator: result,
                 })
+            }
+        }
+        /// CurrentCulture IgnoreCase substring search with the same locale collator.
+        pub fn culture_contains(&self, haystack: &str, needle: &str) -> bool {
+            if needle.is_empty() || self.name_equal("", needle) {
+                return true;
+            }
+            if haystack.is_empty() {
+                return false;
+            }
+            let h: Vec<u16> = haystack.encode_utf16().collect();
+            let n: Vec<u16> = needle.encode_utf16().collect();
+            let (Ok(hl), Ok(nl)) = (i32::try_from(h.len()), i32::try_from(n.len())) else {
+                return false;
+            };
+            unsafe {
+                let mut status = 0;
+                let p = (self.api.search_open)(
+                    n.as_ptr(),
+                    nl,
+                    h.as_ptr(),
+                    hl,
+                    self.collator.as_ptr(),
+                    ptr::null_mut(),
+                    &mut status,
+                );
+                if p.is_null() {
+                    return false;
+                }
+                let found =
+                    status <= 0 && (self.api.search_first)(p, &mut status) >= 0 && status <= 0;
+                (self.api.search_close)(p);
+                found
             }
         }
         fn upper(&self, s: &str) -> String {

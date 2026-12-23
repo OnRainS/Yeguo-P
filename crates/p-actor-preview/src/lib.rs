@@ -56,6 +56,22 @@ pub enum Draw {
     Layer { path: String, mask: bool },
     FinalWhiteMask,
 }
+/// Semantic role of a directional actor draw; permits a private room host to
+/// substitute leg/arm pose strips without reimplementing layer ordering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SmallRole {
+    Ordinary,
+    BaseLeg,
+    BaseArm,
+    CostumeLeg(usize),
+    CostumeArm(usize),
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SmallDraw {
+    pub role: SmallRole,
+    pub draw: Option<Draw>,
+}
+
 fn parent(path: &str) -> String {
     path.rsplit_once(['\\', '/'])
         .map_or(String::new(), |(p, _)| p.to_owned())
@@ -356,6 +372,12 @@ impl Preview<'_> {
         self.file(a, i, &format!("dir{}_{layer}.png", self.direction))
     }
     pub fn small(&self, a: &mut impl Assets, f: &mut Frames) -> Vec<Draw> {
+        self.small_with_roles(a, f)
+            .into_iter()
+            .filter_map(|d| d.draw)
+            .collect()
+    }
+    pub fn small_with_roles(&self, a: &mut impl Assets, f: &mut Frames) -> Vec<SmallDraw> {
         let mut d = vec![];
         let suit = self.outfit.slots[0] > 0;
         let suit_head = suit && self.flag(0, |m| m.cover_head);
@@ -375,18 +397,42 @@ impl Preview<'_> {
         macro_rules! push {
             ($p:expr) => {
                 if let Some(path) = $p {
-                    d.push(Draw::Layer { path, mask: false })
+                    d.push(SmallDraw {
+                        role: SmallRole::Ordinary,
+                        draw: Some(Draw::Layer { path, mask: false }),
+                    })
                 }
             };
         }
         macro_rules! layer {
             ($i:expr,$l:expr) => {
-                push!(self.small_layer(a, f, $i, $l));
+                let role = match $l {
+                    "leg" => SmallRole::CostumeLeg($i),
+                    "arm" => SmallRole::CostumeArm($i),
+                    _ => SmallRole::Ordinary,
+                };
+                let draw = self
+                    .small_layer(a, f, $i, $l)
+                    .map(|path| Draw::Layer { path, mask: false });
+                if draw.is_some() || role != SmallRole::Ordinary {
+                    d.push(SmallDraw { role, draw });
+                }
             };
         }
         macro_rules! base {
             ($l:expr) => {
-                push!(Some(self.base_small(a, $l)));
+                let role = match $l {
+                    "leg" => SmallRole::BaseLeg,
+                    "arm" => SmallRole::BaseArm,
+                    _ => SmallRole::Ordinary,
+                };
+                d.push(SmallDraw {
+                    role,
+                    draw: Some(Draw::Layer {
+                        path: self.base_small(a, $l),
+                        mask: false,
+                    }),
+                });
             };
         }
         macro_rules! head {
@@ -443,7 +489,10 @@ impl Preview<'_> {
             push!(hat.clone());
         }
         if mask {
-            d.push(Draw::FinalWhiteMask);
+            d.push(SmallDraw {
+                role: SmallRole::Ordinary,
+                draw: Some(Draw::FinalWhiteMask),
+            });
         }
         if defer {
             push!(hat);

@@ -258,12 +258,23 @@ impl<F: MigrationFence, T: TextComparison> PApp<F, T> {
             })
         })
     }
-    pub fn preview(&mut self, small: bool, direction: i32, elapsed: i64) -> RgbaImage {
-        let state = self.history.current().clone();
-        let eq = self.view_equipped(&state);
+    /// Read-only outfit selection using the same catalog resolution as the normal preview.
+    pub fn preview_equipped(&self, state: &Outfit) -> [Option<Equipped>; 10] {
+        self.view_equipped(state)
+    }
+    /// Execute a headless actor preview over the shared renderer context, without
+    /// applying the supplied outfit to the wardrobe history.
+    pub fn with_actor_preview<R>(
+        &mut self,
+        state: &Outfit,
+        eq: &[Option<Equipped>; 10],
+        direction: i32,
+        elapsed: i64,
+        op: impl FnOnce(&Preview<'_>, &mut Host, &mut Frames) -> R,
+    ) -> R {
         let view = Preview {
-            outfit: &state,
-            equipped: &eq,
+            outfit: state,
+            equipped: eq,
             official: &self.official_meta,
             diy: &self.diy_meta,
             motion: &self.motion,
@@ -273,12 +284,19 @@ impl<F: MigrationFence, T: TextComparison> PApp<F, T> {
             direction,
             elapsed,
         };
-        let plan = if small {
-            view.small(&mut self.assets, &mut self.frames)
-        } else {
-            view.large(&mut self.assets, &mut self.frames)
-        };
-        render(&plan, &mut self.assets, small)
+        op(&view, &mut self.assets, &mut self.frames)
+    }
+    pub fn preview(&mut self, small: bool, direction: i32, elapsed: i64) -> RgbaImage {
+        let state = self.history.current().clone();
+        let eq = self.view_equipped(&state);
+        self.with_actor_preview(&state, &eq, direction, elapsed, |view, assets, frames| {
+            let plan = if small {
+                view.small(assets, frames)
+            } else {
+                view.large(assets, frames)
+            };
+            render(&plan, assets, small)
+        })
     }
     pub fn catalog_thumbnail(&self, id: i32, w: u32, h: u32) -> io::Result<RgbaImage> {
         let g = self
