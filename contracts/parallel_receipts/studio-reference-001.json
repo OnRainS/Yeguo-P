@@ -1,0 +1,9 @@
+{
+  "scenarios": 29,
+  "reference_files": 9,
+  "mismatch": 0,
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "4009662147ac2f29744664be38729f4fab8e57d4aca8d0b77d91f87c9e82c95c",
+  "scope": "Actual StudioAssetImporter.Supports/SupportsReference/PrepareReference and actual StudioActorPose.ReadRgba; unrelated import branches fail closed. Candidate validated RGBA -> ordinary ASE + isolated output path, not Rust PNG/JPEG/BMP/WebP decoding."
+}

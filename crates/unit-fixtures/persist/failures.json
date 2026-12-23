@@ -1,0 +1,15 @@
+{
+  "checkedAt": "1970-01-01T00:00:00Z",
+  "failures": [
+    {
+      "attempts": 4,
+      "code": "m_hair001",
+      "httpStatus": null,
+      "reason": "timeout",
+      "retryable": true
+    }
+  ],
+  "manifest": "resource_list_a.txt",
+  "recovered": 0,
+  "retryAttempts": 3
+}

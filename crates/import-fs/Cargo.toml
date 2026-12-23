@@ -1,0 +1,13 @@
+﻿[package]
+name="yeguo-import-fs"
+version.workspace=true
+edition.workspace=true
+publish.workspace=true
+[dependencies]
+yeguo-import-core={path="../import-core"}
+yeguo-storage-fs={path="../storage-fs"}
+serde_json="1"
+uuid={version="1",features=["v4"]}
+chrono={version="0.4",default-features=false,features=["clock"]}
+zip={version="2.4",default-features=false,features=["deflate"]}
+

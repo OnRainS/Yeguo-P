@@ -1,0 +1,113 @@
+{
+  "cases": 21,
+  "rows": 24,
+  "metadata_mismatch": 0,
+  "png_count": 438,
+  "pixels": 7674010,
+  "pixel_mismatch": 0,
+  "intentional_primary_fix": [
+    {
+      "case": "standard_hair",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "standard_clot",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "standard_coat",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "standard_pant",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "standard_wing",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "standard_cset",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "small_head",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "small_one",
+      "pixels_restored": 300,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "fallback",
+      "pixels_restored": 16330,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "animation_trim",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "animation_eye",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "body_animation",
+      "pixels_restored": 539700,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "metadata",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "bad_root",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "bad_alpha",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    },
+    {
+      "case": "bad_uuid",
+      "pixels_restored": 3040,
+      "source_rgba_exact": true
+    }
+  ],
+  "other_files": 46,
+  "packages": 3,
+  "zip_payload_semantic_mismatch": 0,
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "expected_sha256": "dc63a9b9b94c42aff84a56fb3daeeccd29ef441da21850367b2c477fe1b96eb8",
+  "source_sha256": {
+    "Cargo.toml": "4d9fceb17d5b8fc7b31a0bd3bfefafd74c09dbc228f95300d475abaa49eb5c45",
+    "Cargo.lock": "85852a16bc1fb32fd5edd891d537a931fa419399c2f113492fc82c05efc4e0f0",
+    "README.md": "a4f9c5c5abdbdc7729f9ce30c50caf5979b8638e600a413b8ae7112447d176ec",
+    "verify.py": "bba085a601730740ab9731747003f1b2192e06488e0329360ea058b62ef309ef",
+    "oracle/Program.cs": "9b6039828f449b8821c8a5e4379f9b0da9adac381629b77b4507669129de71c6",
+    "oracle/Oracle.csproj": "a94408adb4b974e94bea7284fe61a0ec75f0480f0bb043343148c5868111add3",
+    "src/codec.rs": "8973a03f33750e4dda08cc3c6ec990df567cdc518f6a9fded5bd36ba77ee64f6",
+    "src/lib.rs": "d1dd6f9064864a77758fa856c5af5e277721f99b1e015f9e6a926b0469568593",
+    "src/pixels.rs": "2f60392c2168ab6f7a11be3318c025cc28b24d6fa552057f9fdf9d741e49c0a3",
+    "src/previews.rs": "2bb9059ce2c5ea9e605f0412b3b9a0d38f1cc8ac47fc07847350f58c849cc16d",
+    "src/tests.rs": "96053d4f6dc067e4b6d8dd2a8d709d8146ced44012c096597c5e29ca7c55071b",
+    "src/bin/contract.rs": "111216198a6944c38a51a92dc6729b0707a81c684a36c611bcb23b6fdc9bfbb2"
+  },
+  "unit_tests": 3,
+  "intentional_restored_pixels": 3815810,
+  "accepted_run": "run-8cae0ca7"
+}

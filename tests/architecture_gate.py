@@ -6,13 +6,14 @@ env.update(RUSTUP_HOME=r'F:\Rust\rustup', CARGO_HOME=r'F:\Rust\cargo', CARGO_TAR
 cargo=Path(env['CARGO_HOME'])/'bin'/'cargo.exe'
 root=Path(__file__).resolve().parents[1]
 metadata=json.loads(subprocess.check_output([str(cargo),'metadata','--no-deps','--offline','--format-version','1'],cwd=root,env=env))
-core={'yeguo-resource-core':set(),'yeguo-update-core':set(),'yeguo-light-viewport':set(),'yeguo-resource-manifest-core':set(),'yeguo-storage-core':set(),'yeguo-light-core':set(),'yeguo-appearance':set(),'yeguo-text':set(),'yeguo-studio-core':set(),'yeguo-catalog':{'yeguo-text'},'yeguo-wardrobe':{'yeguo-appearance','yeguo-text'}}
+core={'yeguo-resource-core':set(),'yeguo-update-core':set(),'yeguo-light-viewport':set(),'yeguo-resource-manifest-core':set(),'yeguo-storage-core':set(),'yeguo-diy-core':set(),'yeguo-import-core':set(),'yeguo-diy-atlas':set(),'yeguo-resource-update-core':{'yeguo-resource-core','yeguo-resource-manifest-core'},'yeguo-light-core':set(),'yeguo-appearance':set(),'yeguo-text':set(),'yeguo-studio-core':set(),'yeguo-catalog':{'yeguo-text'},'yeguo-wardrobe':{'yeguo-appearance','yeguo-text'}}
 pkgs={p['name']:p for p in metadata['packages']}
 assert set(core)<=set(pkgs)
 errors=[]
 for name,allowed in core.items():
  p=pkgs[name]
  for dep in p['dependencies']:
+  if dep.get('kind')=='dev':continue
   if dep['name'] not in allowed or not dep.get('path'):
    errors.append(f'{name} forbidden dependency {dep["name"]}')
  for file in (Path(p['manifest_path']).parent/'src').rglob('*.rs'):

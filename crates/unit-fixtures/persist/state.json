@@ -1,0 +1,19 @@
+{
+  "checkOnly": false,
+  "checkedAt": "1970-01-01T00:00:00Z",
+  "complete": 0,
+  "downloaded": 0,
+  "failed": 1,
+  "fullAudit": true,
+  "manifest": "resource_list_a.txt",
+  "missing": 0,
+  "outdated": 0,
+  "overrides": 0,
+  "preview": 0,
+  "recovered": 0,
+  "remoteCount": 1,
+  "retryAttempts": 3,
+  "unavailable": 0,
+  "uniqueCostumes": 1,
+  "updated": 0
+}

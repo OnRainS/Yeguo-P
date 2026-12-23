@@ -34,3 +34,7 @@ pub fn create_blank(
 
 pub mod layer_manifest_files;
 pub mod session_files;
+
+pub mod document_files;
+
+pub mod reference_files;

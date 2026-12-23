@@ -1,0 +1,12 @@
+{
+  "scenarios": 129,
+  "operations": 8197,
+  "mismatch": 0,
+  "sidecar_files_semantic_or_byte_equal": 1136,
+  "cross_read_sidecars": 122,
+  "intentional_security_delta": "reject parent traversal in sidecar frame names",
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "c3706c4061e3d5de74d9e708d33c2bbecdfc8ab50848403f0043247848b2682a",
+  "note": "Frozen C# actual source linked against installed Avalonia.Base 12.1.4; sampled composite both methods. UI WriteableBitmap platform rendering not tested."
+}

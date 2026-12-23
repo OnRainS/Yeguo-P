@@ -41,3 +41,12 @@ R009 软件更新纯策略：735 个版本解析、3000 个优先级比较、301
 - Resource-pack 194 行、20 双向实读与4个 ZIP payload哈希完全一致，保留小包内存和大包磁盘路径。Root replay 已消除 CP936 测试读出误差，冻结 expected SHA 完全一致。
 - Manifest 1453 场景，3个明确的非规范URL安全拒绝（未解释差异0）；实际 manifest-json ↔ PackStore 通过流式 digest bridge，真实合成 .ygc 测试通过。存储 56、Light 路径26及4文件全部原 C# 对照一致。真实网络/平台/宿主机待验收。
 - 证据 F:\Rust\YeGuoRustBuild\evidence\parallel-integrated-a、parallel-integrated-pack-retry1、parallel-integrated-b/result.json；根 workspace test/clippy、11 个纯核心架构闸门均通过。并行包原始回执在 contracts/parallel_receipts；原项目保持冻结。继续集成 DIY、预览、ASE第二三四批、资源导入/编排/H5等。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel batch C+D
+六个原生助手继续分组。C批已合入并通过 cargo workspace test/clippy：DIY 2042、图集721、资源更新420、原生文档8197顺序操作+1136文件重新在根 replay 通过，旧冻结55,617条全部通过。Light Preview 缓存422原C#独立对照零差异，根合入构建通过；Studio模板24/pose最终21场景204帧（161 linked cels）/reference29场景的原版独立验收通过，根集成 workspace test/clippy通过，仍待根完整像素复验。
+D批已合入 H5 package（原C#24状态0差、438PNG 7,674,010像素位置无未解释差异；16主图原版透明缺失3815810像素，Rust与原ZIP PNG精确匹配），资源import 44原C#场景0差（处理器仍需实际端口联调）；根 workspace test/clippy/15纯核心架构闸门 PASS。现有 P/Light 未宣称整软件完成。
+文化适配：NLS 原C# 13456场景名称排序1710差；Windows system ICU 加 .NET IgnoreCase-only width/kana tailoring，Rust实际四种文化 zh-CN/en-US/tr-TR/ja-JP 共13456行零差异（名称、OrdinalIgnoreCase等值/包含），无新正式第三方依赖；F:\Rust\YeGuoRustBuild\evidence\culture-icu-rust\result.json。跨平台/真实宿主接入待验。
+用户最新决定：浏览器核心不强行重写，成熟开源 Rust 可替代，保留现有 Flash 兼容，worker 正评估 CEF84 隔离适配或 Ruffle/H5；绘图原 LibreSprite 不强制重写，先评估 MIT Rust PixelCraft（https://github.com/asad-albadi/PixelCraft，独立引擎与 headless CLI，ASE）及 OniAnvil（https://github.com/rbm13s/OniAnvil），实际功能/文件兼容验收后再决定；用户等待全部非UI功能完成再一起选UI。
+下一步：集成独立已通过资源索引926/Light离屏119状态107 PNG、SWF、PicaLayerExporter、资源导入真实H5/DIY/pack端口、共享像素decoder统一，继续独立模块验证与全量真实宿主接入。禁止直接改原软件或发布。
+C replay: F:\Rust\YeGuoRustBuild\evidence\parallel-integrated-c-679c1a06\result.json

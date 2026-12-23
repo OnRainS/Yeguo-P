@@ -1,0 +1,11 @@
+{
+  "scenarios": 24,
+  "static_valid": 9,
+  "animation_valid": 3,
+  "invalid_rejected": 12,
+  "mismatch": 0,
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "947f53c49abfc5f69e963a5a7991fce2099091d0af05c284536faff6aa7ebabb",
+  "scope": "Actual frozen StudioTemplateImporter + StudioAnimationImporter + StudioActorPose + MotionFrameSelector with real Skia; root path port only, H5 extraction stub fails if entered; Rust consumes frozen RGBA decoder/atlas output, not yet PNG/Skia rendering adapter or animation acquisition."
+}

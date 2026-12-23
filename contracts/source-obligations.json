@@ -340,22 +340,28 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/GameVisualAssetCache.cs",
     "domain": "light-platform",
     "sha256": "cf6cb1b4454ab3f874c54b378323fbec2d4398536fdcbd0d39e22a9b17017885",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/GameVisualAssetSource.cs",
     "domain": "light-platform",
     "sha256": "2845195ba548bd299336a7ad5b345e6ec84c571b46a0ad2d249bba1877e673e9",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/NativeGameAssetIndex.cs",
     "domain": "light-platform",
     "sha256": "45934eb45aa73d107175e1602e3a5cfee07d198406537178186c9110c665dce4",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/OutfitPreviewRenderer.cs",
@@ -442,7 +448,8 @@
     "sha256": "35e94e910ac539d7819065b75af79634b1807095ea73b5c89f5d677bf7c9ef66",
     "state": "partially_verified_behavior",
     "evidence": [
-      "R003 55617 differential cases; only covered public behaviors; production host pending"
+      "R003 55617 differential cases; only covered public behaviors; production host pending",
+      "R010 Windows ICU 13456 actual comparisons (four cultures) zero diff; actual host use pending"
     ]
   },
   {
@@ -484,15 +491,19 @@
     "original": "YeGuo-P/Features/Catalog/OfficialCostumeNameResolver.cs",
     "domain": "catalog",
     "sha256": "5395d010d753340076828f916dc5bc548241dad7fe86d04362853578aa7fdc0a",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Catalog/RelatedOutfitCatalog.cs",
     "domain": "catalog",
     "sha256": "5b6e027df64781e61f4118dbf05d2c412e1e58b0de65e33c15b3b0c3d4d70379",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Catalog/WhiteMaskCompositor.cs",
@@ -535,15 +546,19 @@
     "original": "YeGuo-P/Features/ImportExport/CostumePackageProcessor.cs",
     "domain": "import-export",
     "sha256": "6092e81a686a0121d3b18283cf905c69368b2c421a854f915690af5531284489",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/H5CostumePackageCodec.cs",
     "domain": "import-export",
     "sha256": "7703f6ea70eab06416341f87fdfa099ea07428f71396b3e903da24a4c00f8cc4",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/HairDraftSplitter.cs",
@@ -563,8 +578,10 @@
     "original": "YeGuo-P/Features/ImportExport/StudioAnimationImporter.cs",
     "domain": "import-export",
     "sha256": "f4a8fc8d323d9cc78b9ea599eabd84d99a92cb504413f92ba5d3182375ad381d",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImport.cs",
@@ -577,22 +594,28 @@
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImporter.cs",
     "domain": "import-export",
     "sha256": "63a11a1a3dadbdee82e45324d091b8fbeae0ed4c1b3a12a64911587ae8480f70",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioPoseImporter.cs",
     "domain": "import-export",
     "sha256": "a2c2472fcc5fddcf710bd87fad13efccec1aaf2131686092e349b9fb14bfafe0",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioTemplateImporter.cs",
     "domain": "import-export",
     "sha256": "9b71ec847620eb2a490331b3eaeebc41c8da19ae5eb4ed13bd14d8b7e34aaf28",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/ComboBoxAppearance.cs",
@@ -660,8 +683,10 @@
     "original": "YeGuo-P/Features/Resources/PlayerResourceOverrides.cs",
     "domain": "assets-platform",
     "sha256": "e790cdb156cdd15d555e943cf6d63288c823d6a5be4b9347c38b60333ebe7e98",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/PortableData.cs",
@@ -683,15 +708,19 @@
     "original": "YeGuo-P/Features/Resources/ResourceImportService.cs",
     "domain": "assets-platform",
     "sha256": "24151044e918aafb4c9ad8e03333fd8cab4492be35fc869e331f1900897a847f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceLocator.cs",
     "domain": "assets-platform",
     "sha256": "b6c188d8f7670940b65cd07b91dbd49a6e4919e373900a177dd10e5596a1b74d",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourcePaths.cs",
@@ -699,7 +728,8 @@
     "sha256": "4a210378f651d39c8d7d902d23d6663659b81e44165b35521e0a779fac454851",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending"
+      "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending",
+      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
     ]
   },
   {
@@ -726,7 +756,8 @@
     "sha256": "aa27d88d4ec519ea78f62772db85eac02934793942398e1bdee36224ce180561",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
+      "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending",
+      "420 bulk/transfer C# replay 0 diff; real network concurrency pending"
     ]
   },
   {
@@ -767,8 +798,10 @@
     "original": "YeGuo-P/Features/Resources/WorkshopResourceIndex.cs",
     "domain": "assets-platform",
     "sha256": "76368a4b1c3107581e3a1dd8103aa71ad18f7d3bdc38b4f289e530288836e66e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/ActionPoseExpander.cs",
@@ -874,8 +907,10 @@
     "original": "YeGuo-P/Features/Studio/StudioActorPose.cs",
     "domain": "studio-animation",
     "sha256": "7c19a10b6d573ab2145da88945a048f86e98a8930a80a92ecf466ee7f96e16c3",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioAnimatedPublish.cs",
@@ -948,7 +983,8 @@
     "sha256": "62eaa8cd49274ea36d1d136132eaa539b7a0efb9a151bbe1c3a2ed96c16709da",
     "state": "partially_verified_behavior",
     "evidence": [
-      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
     ]
   },
   {
@@ -1187,8 +1223,10 @@
     "original": "YeGuo-P/Features/Studio/StudioSnapshot.cs",
     "domain": "studio-animation",
     "sha256": "6cb136bbaae134260acd15713274c9510bce176f7c183c7f3afd409e27209fa8",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioTemplateBinding.cs",
@@ -1236,15 +1274,19 @@
     "original": "YeGuo-P/Features/Studio/YeGuoStudioDocument.cs",
     "domain": "studio-animation",
     "sha256": "1acdbcc47a0b90432c8ac2fd76704201696a0bd59cf9dc96ddbd58125c2f46d1",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyAtlasDraft.cs",
     "domain": "wardrobe",
     "sha256": "de9343467a006bee927f2bbb38a63af8ba7da9ea8f8eaa41a0f7475e27fc9cb3",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "721 original C# rules, float bitwise, root replay PASS; image host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyBatchActions.cs",
@@ -1264,8 +1306,10 @@
     "original": "YeGuo-P/Features/Wardrobe/DiyGarmentLibrary.cs",
     "domain": "wardrobe",
     "sha256": "574592f4dcfb8edc606a7b0925d7ca10f8bc63931b1c7ae5ac9061b6ad6b5f7e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyManageActions.cs",
@@ -1326,7 +1370,8 @@
     "sha256": "2ebe893361194b7895403ed4cbd849d574d3324afc3ef20cef69bf82ac86dab6",
     "state": "partially_verified_behavior",
     "evidence": [
-      "R004 12 scenarios + cross-import; synthetic files and ASCII comparator; full production host pending"
+      "R004 12 scenarios + cross-import; synthetic files and ASCII comparator; full production host pending",
+      "R010 Windows ICU 13456 actual comparisons (four cultures) zero diff; actual host use pending"
     ]
   },
   {

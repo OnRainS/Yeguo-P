@@ -1,0 +1,24 @@
+{
+  "cases": 2042,
+  "by_op": {
+    "apply": 1500,
+    "fill": 2,
+    "find": 3,
+    "import": 11,
+    "load": 6,
+    "parse_related": 7,
+    "related": 500,
+    "render": 1,
+    "resolve": 1,
+    "validyg": 9,
+    "workshop": 2
+  },
+  "unexplained_mismatch": 0,
+  "intentional_difference": 1,
+  "intentional_reason": "reject trailing newline in yg immutable namespace (C# regex $ accepts it)",
+  "file_diff": 0,
+  "synthetic_import_port": true,
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "oracle_sha256": "5cd2600099849740fafc7069eb9c40d54656e3a527803b90eef2d83342cb0988"
+}

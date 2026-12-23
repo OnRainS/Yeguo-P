@@ -1,0 +1,10 @@
+{
+  "url_cases": 372,
+  "path_cases": 13,
+  "cache_and_source_cases": 37,
+  "total": 422,
+  "mismatch": 0,
+  "materialized_files": 4,
+  "clippy": "pass",
+  "expected_sha": "0124ae205aaa94b4b873c90cc277101bf9b3ceaa0091af393b9f0eb18abdc1f3"
+}
