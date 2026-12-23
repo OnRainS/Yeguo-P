@@ -247,3 +247,5 @@ impl Default for Outfit {
     }
 }
 pub mod history;
+
+pub mod dress;

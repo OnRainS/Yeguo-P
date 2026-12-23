@@ -1,0 +1,25 @@
+﻿"""Enforce current Rust core dependency directions without adding runtime layers."""
+import os, json, re, subprocess
+from pathlib import Path
+env=os.environ.copy()
+env.update(RUSTUP_HOME=r'F:\Rust\rustup', CARGO_HOME=r'F:\Rust\cargo', CARGO_TARGET_DIR=r'F:\Rust\YeGuoRustBuild\target')
+cargo=Path(env['CARGO_HOME'])/'bin'/'cargo.exe'
+root=Path(__file__).resolve().parents[1]
+metadata=json.loads(subprocess.check_output([str(cargo),'metadata','--no-deps','--offline','--format-version','1'],cwd=root,env=env))
+core={'yeguo-appearance':set(),'yeguo-text':set(),'yeguo-studio-core':set(),'yeguo-catalog':{'yeguo-text'},'yeguo-wardrobe':{'yeguo-appearance','yeguo-text'}}
+pkgs={p['name']:p for p in metadata['packages']}
+assert set(core)<=set(pkgs)
+errors=[]
+for name,allowed in core.items():
+ p=pkgs[name]
+ for dep in p['dependencies']:
+  if dep['name'] not in allowed or not dep.get('path'):
+   errors.append(f'{name} forbidden dependency {dep["name"]}')
+ for file in (Path(p['manifest_path']).parent/'src').rglob('*.rs'):
+  code=file.read_text(encoding='utf-8-sig')
+  # Intentionally conservative source guard, supplemented by code review and dependency metadata.
+  forbidden=r'\bstd::(?:fs|net|process|env)\b|\b(?:SystemTime|Instant)\s*::\s*now|\bstd::\{[^}]*\b(?:fs|net|process|env)\b'
+  if re.search(forbidden,code):errors.append(f'{name}: forbidden platform call/import in {file.name}')
+assert not errors,'\n'.join(errors)
+print(json.dumps({'core_crates':len(core),'forbidden_edges':0,'forbidden_platform_calls_detected':0,'scope':'static guard, not proof of semantic completeness'}))
+

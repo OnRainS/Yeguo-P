@@ -418,6 +418,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-files"
+version = "0.1.0"
+dependencies = [
+ "uuid",
+ "yeguo-appearance",
+]
+
+[[package]]
 name = "yeguo-studio-core"
 version = "0.1.0"
 
