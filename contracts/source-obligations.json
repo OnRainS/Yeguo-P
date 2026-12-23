@@ -220,8 +220,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/DressWindow.cs",
     "domain": "light-platform",
     "sha256": "b864a3e796d8a3e20535a2aab0aef818326b9cf5b298c4847aedc59a552e3cd9",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "80 real C# Save/Rename/cache behavior with exact files,selection/restore unit test,root workspace gates pass; actual game bridge pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/BundledFlashSettings.cs",
@@ -1156,8 +1158,10 @@
     "original": "YeGuo-P/Features/Studio/StudioPalettePresets.cs",
     "domain": "studio-animation",
     "sha256": "750e8b2df5369b28f8476cb18d620310975afcd12bd908303226573fa300404f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPreferences.cs",
@@ -1205,8 +1209,10 @@
     "original": "YeGuo-P/Features/Studio/StudioPyxelAi.cs",
     "domain": "studio-animation",
     "sha256": "9dac29d5caafe041cc917fdb76f6ef97016fca124ae8a5bf70bc0e131a45e973",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPyxelService.cs",
@@ -1433,7 +1439,8 @@
     "sha256": "f07e357ed4d7a942d9a632babb33a30abf808da10a48246795481ffb29f38363",
     "state": "partially_verified_behavior",
     "evidence": [
-      "180 actual C# P actor offscreen preview cases, pixels and dynamic signatures exact; host Assets and other UI/application functions pending"
+      "180 actual C# P actor offscreen preview cases, pixels and dynamic signatures exact; host Assets and other UI/application functions pending",
+      "2100 real original C# P catalog orchestration cases,2440 official index rows,1000 outfits,root gates pass; real Assets port and other UI/application functions pending"
     ]
   },
   {

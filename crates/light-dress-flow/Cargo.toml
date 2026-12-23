@@ -1,0 +1,12 @@
+[package]
+name = "yeguo-light-dress-flow"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+yeguo-light-files = {path = "../light-files"}
+yeguo-appearance = {path = "../appearance"}
+sha2 = "0.10.9"
+uuid = {version="1",features=["v4"]}
+image = {version="0.25.10",default-features=false,features=["png"]}
+

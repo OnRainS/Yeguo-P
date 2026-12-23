@@ -933,6 +933,17 @@ name = "yeguo-light-core"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-light-dress-flow"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "sha2",
+ "uuid",
+ "yeguo-appearance",
+ "yeguo-light-files",
+]
+
+[[package]]
 name = "yeguo-light-files"
 version = "0.1.0"
 dependencies = [
@@ -1025,6 +1036,17 @@ dependencies = [
  "yeguo-appearance",
  "yeguo-catalog-face",
  "yeguo-light-preview-render",
+ "yeguo-studio-core",
+]
+
+[[package]]
+name = "yeguo-p-catalog"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-appearance",
+ "yeguo-catalog",
+ "yeguo-diy-core",
  "yeguo-studio-core",
 ]
 
@@ -1129,6 +1151,16 @@ dependencies = [
  "sha2",
  "uuid",
  "yeguo-storage-core",
+]
+
+[[package]]
+name = "yeguo-studio-ai-policy"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+ "yeguo-h5-package",
 ]
 
 [[package]]

@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_dress_flow\\evidence\\result.json",
+  "worker_evidence_sha256": "a6e61277acee1026cfaa3b1d2335cedb0def5787158810a8d1f4ffc97f10c852",
+  "scope": "80 real C# scenes,9 matching final file hashes; selection/restore and safe non-overwrite",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}
