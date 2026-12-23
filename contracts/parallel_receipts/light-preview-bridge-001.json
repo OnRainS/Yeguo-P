@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_preview_bridge\\evidence\\result.json",
+  "worker_evidence_sha256": "9f0cf14ecc9561209a3ca411d9575ff67b2de5c05176ae77b042b93f8b8106a0",
+  "scope": "20 original WPF/cache/SWF states,9 success exact pixels,11 equal rejects",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

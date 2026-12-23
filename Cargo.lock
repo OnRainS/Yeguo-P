@@ -825,6 +825,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-diy-h5-bridge"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-diy-core",
+ "yeguo-diy-files",
+ "yeguo-h5-package",
+]
+
+[[package]]
 name = "yeguo-editor-core"
 version = "0.1.0"
 
@@ -851,6 +861,44 @@ dependencies = [
  "serde_json",
  "uuid",
  "yeguo-raster",
+ "zip",
+]
+
+[[package]]
+name = "yeguo-hair-rig-adapter"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde_json",
+ "uuid",
+ "yeguo-h5-package",
+ "yeguo-hair-rig-core",
+ "yeguo-pica-export-plan",
+ "yeguo-pica-export-raster",
+]
+
+[[package]]
+name = "yeguo-hair-rig-core"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "yeguo-import-bridge"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "yeguo-diy-core",
+ "yeguo-diy-files",
+ "yeguo-diy-h5-bridge",
+ "yeguo-h5-package",
+ "yeguo-import-fs",
+ "yeguo-resource-pack",
+ "yeguo-storage-fs",
  "zip",
 ]
 
@@ -918,6 +966,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-preview-bridge"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "yeguo-light-preview",
+ "yeguo-light-preview-render",
+ "yeguo-light-swf",
+]
+
+[[package]]
 name = "yeguo-light-preview-render"
 version = "0.1.0"
 dependencies = [
@@ -925,6 +983,10 @@ dependencies = [
  "serde_json",
  "zip",
 ]
+
+[[package]]
+name = "yeguo-light-room-blueprint"
+version = "0.1.0"
 
 [[package]]
 name = "yeguo-light-swf"
@@ -953,6 +1015,18 @@ dependencies = [
 [[package]]
 name = "yeguo-light-viewport"
 version = "0.1.0"
+
+[[package]]
+name = "yeguo-p-actor-preview"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "yeguo-appearance",
+ "yeguo-catalog-face",
+ "yeguo-light-preview-render",
+ "yeguo-studio-core",
+]
 
 [[package]]
 name = "yeguo-pica-export-plan"
@@ -1060,6 +1134,24 @@ dependencies = [
 [[package]]
 name = "yeguo-studio-core"
 version = "0.1.0"
+
+[[package]]
+name = "yeguo-studio-custom-publish"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "yeguo-diy-atlas",
+ "yeguo-diy-core",
+ "yeguo-diy-files",
+ "yeguo-h5-package",
+ "yeguo-pica-export-plan",
+ "yeguo-pica-export-raster",
+ "yeguo-studio-core",
+ "yeguo-studio-format",
+ "yeguo-text",
+ "yeguo-text-icu",
+]
 
 [[package]]
 name = "yeguo-studio-files"

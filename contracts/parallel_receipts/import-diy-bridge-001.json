@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_import_bridge\\evidence\\diy-01e9edd7\\result.json",
+  "worker_evidence_sha256": "7504b85ad1dd1551447d6c7cb0b4211423f69667e1685f52d4f003529f3de835",
+  "scope": "8 actual C# scenarios,31 PNG 318600 pixels,12 file checks,0 differences after random ID normalization",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

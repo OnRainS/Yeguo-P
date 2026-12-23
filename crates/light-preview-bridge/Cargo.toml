@@ -1,0 +1,11 @@
+[package]
+name="yeguo-light-preview-bridge"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+image={version="0.25.10",default-features=false,features=["png"]}
+yeguo-light-preview={path="../light-preview"}
+yeguo-light-preview-render={path="../light-preview-render"}
+yeguo-light-swf={path="../light-swf"}
+

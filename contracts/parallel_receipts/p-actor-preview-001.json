@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\p_actor_preview\\evidence\\rust_result.json",
+  "worker_evidence_sha256": "ffb6b03d26c7a29ee4ad6c8ccf38911e2cae515096420555158fdb3539c95a7f",
+  "scope": "180 actual C# offscreen methods,885600 pixels and 180 dynamic signatures zero differences,actual host assets pending",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

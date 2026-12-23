@@ -74,3 +74,7 @@ H5 root replay: F:\Rust\YeGuoRustBuild\evidence\root-h5-raster-5475f295\result.j
 ## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel G + Nanolize shared text
 新增 Light SWF 完整表格/提取、Atlas IO、Browser port，工作区 cargo test/clippy PASS，17纯核心+4纯格式闸门通过。独立原C#对照：SWF tables 504案例；extract 3流程24 CSV/42 JSON/15 strings；Atlas 138场景64 PNG/37,632,000像素零差；Browser 128组合/5单测/11 IPC/4路径拒绝，实际隔离 Ruffle AVM1/AVM2/JS；真实五服和私有CEF桥仍需宿主验收。
 Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文件官方 tokenizer 6649→5940 tokens（-10.66%），无删测试。根 cargo test/clippy 和原版重放 manifest1453、storage56、light path26/文件4，未解释差异0；Light BOM 21文件零差。证据 F:/Rust/YeGuoRustBuild/evidence/nano-shared-text-001/result.json，任务329/331 exit 0。完成全部非UI功能后再做全项目同功能 token 验收。仍在整合 hair/rig、DIY-H5、Light preview桥、RoomBlueprint、ResourceImport、P actor、Studio custom publish 等冻结模块；不把 crate 数量当作完成率，UI 最后。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel H integrated
+根工作区 52 crate、17纯核心+5纯格式架构门，workspace test/clippy PASS。新增 DIY-H5 bridge、HairRig core/adapter、Light preview bridge、RoomBlueprint、Import bridge、P actor preview、Studio custom publish 共8 crate。各独立真实原C#验收的9份冻结回执已保存 contracts/parallel_receipts；根重新编译通过，根全量 fixture replay 和宿主真实 asset port 仍待验，绝不宣布全功能完成。用户数据、原208源码、0.2.3正式包原样。六助手继续各自独立任务，UI不开始。注意历史光影在 YeGuo UI Prototype 分支，当前冻结 P 仅 RoomBlueprint 导出，不把未来渲染需求伪装成现有迁移。

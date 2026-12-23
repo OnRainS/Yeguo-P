@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\diy_h5_bridge\\evidence-r002\\result.json",
+  "worker_evidence_sha256": "5e9447076ade166687b1a2b2c31a3a8d5183291212d4a013b69f25f7a3ebc736",
+  "scope": "22 original C# behaviors,134 files,97 PNG/2721600 pixels,9 ZIP,28 payloads zero differences,6 rollback cases",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

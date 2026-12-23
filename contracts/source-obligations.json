@@ -371,7 +371,8 @@
     "sha256": "59744777ce47f62fa3c3df8a9df1110428e9f1edfb80aaf781cbd1e96650dbab",
     "state": "partially_verified_behavior",
     "evidence": [
-      "119 actual WPF scenario,107 PNG identical; root test/clippy; native SWF and transparency/real host pending"
+      "119 actual WPF scenario,107 PNG identical; root test/clippy; native SWF and transparency/real host pending",
+      "Preview bridge 20 actual WPF cache/SWF, 9 valid exact pixels and11 errors match; live host pending"
     ]
   },
   {
@@ -411,8 +412,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/RoomBlueprintWindow.cs",
     "domain": "light-platform",
     "sha256": "fb4a9464cd08c30cad8c7d48c74097c633009d1194cce86fc6e150f7fac39091",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "40 actual C# save fixture cases; safe device-name rejection; private host data port pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/YeGuo.Light.Desktop.csproj",
@@ -582,8 +585,10 @@
     "original": "YeGuo-P/Features/ImportExport/HairDraftSplitter.cs",
     "domain": "import-export",
     "sha256": "85ada183461ffc5c9e9ffdf26ff48c475e1e427a16640d4c368943b3eb794846",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/PicaLayerExporter.cs",
@@ -730,7 +735,8 @@
     "sha256": "24151044e918aafb4c9ad8e03333fd8cab4492be35fc869e331f1900897a847f",
     "state": "partially_verified_behavior",
     "evidence": [
-      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
+      "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending",
+      "19 official +8 DIY actual C# scenarios, fixture pixel/file parity; integrated root workspace gates pass; root repeated replay and real host pending"
     ]
   },
   {
@@ -837,8 +843,10 @@
     "original": "YeGuo-P/Features/Studio/ClothingRigGenerator.cs",
     "domain": "studio-animation",
     "sha256": "29635094675e2e4051adff95d22105679fb30695e01985a94c08eb9e745c63d1",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/CustomStudioTemplateActions.cs",
@@ -851,8 +859,10 @@
     "original": "YeGuo-P/Features/Studio/CustomStudioTemplates.cs",
     "domain": "studio-animation",
     "sha256": "04213754fbb399e968f57679019db03c9686c8d386840ef96a07955814b34580",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/DiyStudioActions.cs",
@@ -938,15 +948,18 @@
     "sha256": "7c19a10b6d573ab2145da88945a048f86e98a8930a80a92ecf466ee7f96e16c3",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
+      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
     ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioAnimatedPublish.cs",
     "domain": "studio-animation",
     "sha256": "79d535272955d328ab944009128606523a97d7d824e991987397f63350f35c59",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioBlankDocument.cs",
@@ -1418,8 +1431,10 @@
     "original": "YeGuo-P/MainWindow.axaml.cs",
     "domain": "desktop-host-build",
     "sha256": "f07e357ed4d7a942d9a632babb33a30abf808da10a48246795481ffb29f38363",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "180 actual C# P actor offscreen preview cases, pixels and dynamic signatures exact; host Assets and other UI/application functions pending"
+    ]
   },
   {
     "original": "YeGuo-P/Program.cs",
