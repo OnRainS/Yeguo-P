@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "blank": 104,
+    "order": 405,
+    "session": 251,
+    "layer": 350
+  },
+  "valid_ase": 90,
+  "total": 1110,
+  "mismatches": 0,
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "d9cd86fb4aa7868112e3568ca8708e3361f75078fcfe53d9439b17ae3603fce0",
+  "note": "ASE validated after decompression: fixed header/frame/chunks and SHA-256 raw cel bytes; source inputs actual frozen C#"
+}

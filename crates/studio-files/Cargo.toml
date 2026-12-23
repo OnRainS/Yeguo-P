@@ -1,0 +1,10 @@
+[package]
+name="yeguo-studio-files"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-studio-format={path="../studio-format"}
+serde_json="1"
+uuid={version="1",features=["v4"]}
+chrono={version="0.4",default-features=false,features=["clock"]}

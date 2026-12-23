@@ -195,15 +195,19 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Channel2144Viewport.cs",
     "domain": "light-platform",
     "sha256": "5cc9abf1a768d8fbfa535610fc95fd7057f73df4f658807f5d8ecff595e3ae6c",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Channel4399Viewport.cs",
     "domain": "light-platform",
     "sha256": "efac81a4114238502edc74ec5d5291d6506cabb1feac238d777bef53a92f7a1c",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/CompositeRequestHandler.cs",
@@ -286,8 +290,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/LightPaths.cs",
     "domain": "light-platform",
     "sha256": "7ad19690fc57c28b2d0c6e4981864c4587de7c6dd69c1e3ade49bbbbc3abea1c",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "26 actual C# paths/import, 4 exact files; actual C# Initialize not invoked, Rust isolated only"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/MainWindow.cs",
@@ -300,22 +306,28 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/OfficialGameViewport.cs",
     "domain": "light-platform",
     "sha256": "7a1e271be7d2fb7db18d738e485e290746598286f8e2667f713935ce0d68f1e4",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/OfficialGameViewportResourceHandler.cs",
     "domain": "light-platform",
     "sha256": "33bbd7cd39bc01d72b659236d263a618e36c9322a736b71485f54c6ad37ac56b",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PartnerGameViewport.cs",
     "domain": "light-platform",
     "sha256": "32babde686a24ba202abcb5f579a7c8069a587d27255ffc62dfd4821779fc4d9",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PresentationRequestHandler.cs",
@@ -377,8 +389,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/QqGameViewport.cs",
     "domain": "light-platform",
     "sha256": "7d26fd5ae4a6991fd53c0f7a80035015a1b98ffe05bf086b4e08c9581343cb2b",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light viewport 4026 differential rows; real CEF host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/RoomBlueprintWindow.cs",
@@ -619,22 +633,28 @@
     "original": "YeGuo-P/Features/Resources/AtomicTextFile.cs",
     "domain": "assets-platform",
     "sha256": "7590621fef286c1f0ec32015d951eb58175e4dfb9d060c2cd47de7e5e611a9dc",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "56 actual C# storage scenarios 0 diff; host and process race pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/CostumePackStore.cs",
     "domain": "assets-platform",
     "sha256": "9ac6841eecdd29cdb312d62f289696bfcc8672a86b6f618f9b93986f6c81e1a8",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/OfficialResourceSnapshot.cs",
     "domain": "assets-platform",
     "sha256": "65e3f5e8384a6016cae15a89b29193277b87d8f46f8c62985c17afe0acf61c49",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/PlayerResourceOverrides.cs",
@@ -647,8 +667,10 @@
     "original": "YeGuo-P/Features/Resources/PortableData.cs",
     "domain": "assets-platform",
     "sha256": "62d7c32d5466e8bbb59342a348af7f3f9e420885ea31b1dfc21d24cb6a378f13",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "56 actual C# storage scenarios 0 diff; host and process race pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceCenterWindow.cs",
@@ -675,8 +697,10 @@
     "original": "YeGuo-P/Features/Resources/ResourcePaths.cs",
     "domain": "assets-platform",
     "sha256": "4a210378f651d39c8d7d902d23d6663659b81e44165b35521e0a779fac454851",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceRetryPolicy.cs",
@@ -691,15 +715,19 @@
     "original": "YeGuo-P/Features/Resources/ResourceStartupChecker.cs",
     "domain": "assets-platform",
     "sha256": "455253c88ac4b35b8217b3d750caa3c6b5e8a1654210fd7dadc6f0cbe9c9b185",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceUpdateService.cs",
     "domain": "assets-platform",
     "sha256": "aa27d88d4ec519ea78f62772db85eac02934793942398e1bdee36224ce180561",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/SoftwareUpdateService.cs",
@@ -714,8 +742,10 @@
     "original": "YeGuo-P/Features/Resources/StoragePreferences.cs",
     "domain": "assets-platform",
     "sha256": "d5f8d9a38ad58e587d7f619901a02e29e16fe1a13faa40fec63cc7e6e4a0ffdc",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "56 actual C# storage scenarios 0 diff; host and process race pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/StorageSettingsWindow.cs",
@@ -728,8 +758,10 @@
     "original": "YeGuo-P/Features/Resources/UserDataLocation.cs",
     "domain": "assets-platform",
     "sha256": "d91b2dce6422226e4c3af703b6a36e6f1823d7948d67a4368b69c1682887bfd1",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "56 actual C# storage scenarios 0 diff; host and process race pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/WorkshopResourceIndex.cs",
@@ -856,8 +888,10 @@
     "original": "YeGuo-P/Features/Studio/StudioBlankDocument.cs",
     "domain": "studio-animation",
     "sha256": "be39095eb2199e33f335009d10542f09ff9cbcd257be1207e97e5fc87d91b97f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioCanvasDialogs.cs",
@@ -912,8 +946,10 @@
     "original": "YeGuo-P/Features/Studio/StudioDocuments.cs",
     "domain": "studio-animation",
     "sha256": "62eaa8cd49274ea36d1d136132eaa539b7a0efb9a151bbe1c3a2ed96c16709da",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioDrawingOptions.cs",
@@ -977,8 +1013,10 @@
     "original": "YeGuo-P/Features/Studio/StudioLayerManifest.cs",
     "domain": "studio-animation",
     "sha256": "3f1814b0562c10c16d42e34e019a6103934ba90eab2dabb587d353f50ef4d41f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioLayerProperties.cs",
@@ -1110,15 +1148,19 @@
     "original": "YeGuo-P/Features/Studio/StudioSessionRestore.cs",
     "domain": "studio-animation",
     "sha256": "8578e1988204fbf0cd7621a01604d1940347edf3e156e3b9f12b2a8e64b43ea0",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSessionState.cs",
     "domain": "studio-animation",
     "sha256": "05075e1263243cb0dff822b0e4d659b40c227d9c3413a37bb5cb787731d5c8ff",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSettingCatalog.cs",

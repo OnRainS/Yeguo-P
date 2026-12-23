@@ -1,0 +1,11 @@
+{
+  "resolve_cases": 22,
+  "actual_import_cases": 4,
+  "copied_files": 4,
+  "reparse_fixture_created": false,
+  "initialize_fixture": "PASS (Rust independently, no real C# Initialize invocation)",
+  "launch_fixture": "PASS (Rust independent unit)",
+  "mismatch": 0,
+  "clippy": "pass",
+  "expected_sha": "714449a53276432901acba52ddd557079d04b63dc6c8c2c28b544c44a4bd7c9d"
+}

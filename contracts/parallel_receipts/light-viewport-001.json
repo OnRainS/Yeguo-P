@@ -1,0 +1,10 @@
+{
+  "route_cases": 1956,
+  "canonical_route_cases": 1956,
+  "filter_cases": 700,
+  "html_cases": 1365,
+  "scripts": 5,
+  "mismatch": 0,
+  "expected_sha": "6197df993c36067181ff23ff33d19b3108d5c5cf9cebd7cf55c043a7dbddb175",
+  "clippy": "pass"
+}

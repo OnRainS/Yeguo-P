@@ -1,0 +1,15 @@
+{
+  "cases": 1453,
+  "by_op": {
+    "manifest": 160,
+    "live": 200,
+    "cache": 243,
+    "plan": 250,
+    "inspect": 600
+  },
+  "diff": 3,
+  "intentional_noncanonical_url_rejections": 3,
+  "unexplained": 0,
+  "input_sha256": "8723f94d761536c0b6bfda839e7177afb54d78d90111e141006509eda376a3f2",
+  "expected_sha256": "9957a4fb9e3c254332773c040b15d93b5d296ac18c8c3276218119b371f792ba"
+}
