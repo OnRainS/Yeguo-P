@@ -86,3 +86,7 @@ Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文�
 
 ## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel J integrated
 58 crate，17纯核心+5纯格式闸门；首次全 workspace --all-features test/clippy PASS。新增 app bootstrap（11实际C#+4负例）、Studio native→host协议+实际合成文件ACK和双向动画桥（38原C#+5测试）、Light session port（46状态，38完全相同和8安全增强）。Root H preview/Room/P actor 20/40/180 实际原证据重放完成；P actor 885600像素零差，166绝对路径签名仅归一复制fixture前缀后180全一致；证据 F:/Rust/YeGuoRustBuild/evidence/root-h-render-d5b5270b/result.json。原208和正式包保护通过。Hair rig workflow 与 DIY manage已真实独立验收，P Assets host合成真实10 pack与180双模式像素初验通过；等待最终收据合并。六助手继续最后真实功能缺口、应用层编排和精简审计。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel K integrated
+62 crate，workspace all-features test/clippy 与17纯核心+5格式闸门全部PASS。Hair rig全事务12实际C#（152 ASE帧/4704000像素）+6编辑器trace，复用 studio-format 单一parser；DIY 620实际C#和真实Windows锁回滚；P Assets host真实10个ygc、180图两模式每885600像素一致、36 baked、20缩略图、12索引；Light 1501路径+32配置+3真实Win32跨进程互斥/激活。合并测试已实际运行 P Assets physical fixture；其它详细根replay有待补。Light完整闭环宿主差距清单在 contracts/LIGHT_NON_UI_CLOSURE.md。原208/正式包/Git dirty核验未改。仍待收尾增量：Light PE版本查询64、色彩/曲线8582、资源单飞8、DIY H5扫描合一、P组合与正式Nanolize去重。不可宣布生产/真实私桥和UI已经完成。

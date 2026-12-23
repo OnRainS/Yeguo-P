@@ -230,8 +230,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/BundledFlashSettings.cs",
     "domain": "light-platform",
     "sha256": "adc3cf7d441b614ed60f90020a1e498193f3ebb16c1cbdda67a7d905632554f3",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/ChromiumFlashBrowser.cs",
@@ -400,8 +402,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Program.cs",
     "domain": "light-platform",
     "sha256": "088dd7aadbf6c94670fae89478a36324c0e25af04d37efafb7bf5391e1e1998b",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/QqGameViewport.cs",
@@ -432,8 +436,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.EmptyExe/Program.cs",
     "domain": "light-platform",
     "sha256": "26271f58570b3291f1934972da1c70628cdaf2961b4b4df72e80739a812fb1c9",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.EmptyExe/YeGuo.Light.EmptyExe.csproj",
@@ -634,7 +640,8 @@
     "sha256": "a2c2472fcc5fddcf710bd87fad13efccec1aaf2131686092e349b9fb14bfafe0",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
     ]
   },
   {
@@ -851,7 +858,8 @@
     "sha256": "29635094675e2e4051adff95d22105679fb30695e01985a94c08eb9e745c63d1",
     "state": "partially_verified_behavior",
     "evidence": [
-      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
+      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending",
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
     ]
   },
   {
@@ -1233,8 +1241,10 @@
     "original": "YeGuo-P/Features/Studio/StudioRigActions.cs",
     "domain": "studio-animation",
     "sha256": "c9ac5850035ab0e9590dfb8dea7a8a7fe2ab4aab7c557d6747db7a66557fde57",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSessionRestore.cs",
@@ -1357,8 +1367,10 @@
     "original": "YeGuo-P/Features/Wardrobe/DiyBatchImport.cs",
     "domain": "wardrobe",
     "sha256": "fba4d54541986c8d46eb04d9ab6895d4176d086673a79911322a997a4962e04c",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyGarmentLibrary.cs",
@@ -1373,8 +1385,10 @@
     "original": "YeGuo-P/Features/Wardrobe/DiyManageActions.cs",
     "domain": "wardrobe",
     "sha256": "bbf92e1df12f36611a8d5f260f2c14389197b11b6988f0eb9c36c73e81b18049",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/LayeredHairPreview.cs",
@@ -1446,7 +1460,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "180 actual C# P actor offscreen preview cases, pixels and dynamic signatures exact; host Assets and other UI/application functions pending",
-      "2100 real original C# P catalog orchestration cases,2440 official index rows,1000 outfits,root gates pass; real Assets port and other UI/application functions pending"
+      "2100 real original C# P catalog orchestration cases,2440 official index rows,1000 outfits,root gates pass; real Assets port and other UI/application functions pending",
+      "Actual physical P Assets host 10 ygc,180 images per loose/packed mode exact,36 baked+20 thumbs+12 rows; root file fixture and gates pass; actual user data not used"
     ]
   },
   {

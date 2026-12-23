@@ -491,3 +491,52 @@ pub fn read_pose(meta: &Value, frame: i32) -> Result<Option<PoseSelection>, Impo
         back_row: front + 420,
     }))
 }
+
+// Format owns the existing ASE parser; pixels are supplied through two explicit callbacks.
+// No second parser and no coupling of the format crate to Skia/image/platform.
+pub fn refresh_actor_references(
+    mut doc: ImportedTemplate,
+    mut masks: impl FnMut(&[u8]) -> Result<(u8, u8), ImportError>,
+    mut replace: impl FnMut(&[u8], u8, u8, &PoseSelection) -> Result<Vec<u8>, ImportError>,
+) -> Result<ImportedTemplate, ImportError> {
+    if !doc.manifest["poseFrames"]
+        .as_array()
+        .is_some_and(|x| !x.is_empty())
+        || doc.manifest["actorPoseReferenceVersion"].as_i64() == Some(1)
+    {
+        return Ok(doc);
+    }
+    let mut frames = read_frames(&doc.ase)?;
+    let first = frames.first().ok_or(ImportError::InvalidTemplate)?;
+    let paint = doc.manifest["layers"]
+        .as_array()
+        .ok_or(ImportError::InvalidMetadata)?
+        .iter()
+        .map(|x| x["export"].as_bool().ok_or(ImportError::InvalidMetadata))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut references = HashMap::new();
+    for c in first.chunks.iter().filter(|c| c.kind == 0x2005) {
+        let index = u16_at(&c.body, 0).ok_or(ImportError::InvalidTemplate)?;
+        if paint.get(usize::from(index)).is_none_or(|x| *x) {
+            continue;
+        }
+        let (front, back) = masks(&c.body)?;
+        if front != 0 || back != 0 {
+            references.insert(index, (c.body.clone(), front, back));
+        }
+    }
+    for (i, frame) in frames.iter_mut().enumerate() {
+        let Some(pose) = read_pose(&doc.manifest, i as i32)? else {
+            continue;
+        };
+        for c in frame.chunks.iter_mut().filter(|c| c.kind == 0x2005) {
+            let index = u16_at(&c.body, 0).ok_or(ImportError::InvalidTemplate)?;
+            if let Some((body, front, back)) = references.get(&index) {
+                c.body = replace(body, *front, *back, &pose)?;
+            }
+        }
+    }
+    doc.ase = encode_frames(&doc.ase, &frames, false)?;
+    doc.manifest["actorPoseReferenceVersion"] = json!(1);
+    Ok(doc)
+}

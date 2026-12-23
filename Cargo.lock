@@ -848,6 +848,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-diy-manage-batch"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "uuid",
+ "yeguo-atlas-files",
+ "yeguo-diy-core",
+ "yeguo-diy-files",
+ "yeguo-diy-h5-bridge",
+ "yeguo-h5-package",
+ "zip",
+]
+
+[[package]]
 name = "yeguo-editor-core"
 version = "0.1.0"
 
@@ -897,6 +912,18 @@ dependencies = [
  "flate2",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "yeguo-hair-rig-workflow"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "yeguo-h5-package",
+ "yeguo-hair-rig-adapter",
+ "yeguo-hair-rig-core",
+ "yeguo-studio-format",
 ]
 
 [[package]]
@@ -1013,6 +1040,13 @@ name = "yeguo-light-room-blueprint"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-light-runtime-contract"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+]
+
+[[package]]
 name = "yeguo-light-session-port"
 version = "0.1.0"
 dependencies = [
@@ -1057,6 +1091,23 @@ dependencies = [
  "yeguo-catalog-face",
  "yeguo-light-preview-render",
  "yeguo-studio-core",
+]
+
+[[package]]
+name = "yeguo-p-asset-host"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "yeguo-appearance",
+ "yeguo-catalog-face",
+ "yeguo-diy-core",
+ "yeguo-p-actor-preview",
+ "yeguo-p-catalog",
+ "yeguo-raster",
+ "yeguo-resource-manifest-core",
+ "yeguo-resource-manifest-json",
+ "yeguo-resource-pack",
 ]
 
 [[package]]

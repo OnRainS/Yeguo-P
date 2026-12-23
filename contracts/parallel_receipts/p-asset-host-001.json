@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\p_asset_host\\result.json",
+  "worker_evidence_sha256": "0cef7cd297422f241f6b8009b42a5722df5f5f383710cf2d6b07e1253fcb01e4",
+  "scope": "10 actual ygc,180 loose and packed each 885600 pixels exact,36 baked,20 thumbnails,12 catalog rows,override/cache test; root test runs physical fixture",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "root physical test passed"
+}
