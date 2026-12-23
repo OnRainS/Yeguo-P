@@ -18,6 +18,8 @@ yeguo-h5-package={path="../h5-package"}
 yeguo-text={path="../text"}
 yeguo-text-icu={path="../text-icu"}
 
+yeguo-diy-h5-bridge={path="../diy-h5-bridge"}
+
 [dev-dependencies]
 yeguo-studio-format={path="../studio-format"}
 

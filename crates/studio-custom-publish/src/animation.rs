@@ -6,10 +6,7 @@ use std::{
 };
 use uuid::Uuid;
 use yeguo_diy_core::{self as core, CostumeKey, Garment, RenderSettings};
-use yeguo_diy_files::{
-    self as files,
-    import::{Processor, Request as ImportRequest},
-};
+use yeguo_diy_files::{self as files, import::Request as ImportRequest};
 use yeguo_h5_package as h5;
 use yeguo_pica_export_raster as raster;
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,57 +109,6 @@ impl yeguo_diy_atlas::AlphaImage for Alpha<'_> {
     }
     fn alpha(&self, x: u32, y: u32) -> u8 {
         self.0.get_pixel(x, y).0[3]
-    }
-}
-pub struct H5Processor;
-impl Processor for H5Processor {
-    fn supported_image(&mut self, png: &Path, part: &str) -> io::Result<bool> {
-        Ok(h5::is_supported_image(&fs::read(png)?, part))
-    }
-    fn process_loose(
-        &mut self,
-        png: &Path,
-        code: &str,
-        part: &str,
-        dest: &Path,
-        use_mask: bool,
-    ) -> io::Result<()> {
-        h5::process_loose_image(png, code, part, dest, use_mask)
-    }
-    fn process_package(
-        &mut self,
-        zip: &Path,
-        code: &str,
-        part: &str,
-        dest: &Path,
-        use_mask: bool,
-        source_code: Option<&str>,
-    ) -> io::Result<()> {
-        h5::process_official_zip_to_dir(zip, code, part, dest, use_mask, source_code)
-    }
-    fn create_single_package(
-        &mut self,
-        e: &Garment,
-        costumes: &Path,
-        dest: &Path,
-    ) -> io::Result<()> {
-        let item = h5::BundleItem {
-            id: e.id,
-            serial: e.serial,
-            sex: e.sex,
-            part: e.part.clone(),
-            name: e.name.clone(),
-            yg_code: e.yg_code.clone(),
-            cover_head: e.render.cover_head,
-            display_template: e.render.display_template,
-            use_mask: e.render.use_mask,
-            motion_name: e.render.motion_name.clone(),
-            animation_durations: e.animation_durations.clone(),
-            auto_generated_action_poses: e.auto_generated_action_poses,
-            code: core::code(e),
-            workshop_yg_code: core::public_code(e),
-        };
-        h5::create_single_package(&item, costumes, dest)
     }
 }
 pub struct PublishRequest<'a> {
@@ -277,28 +223,25 @@ pub fn publish(
         }
         previous = Some(files::load(req.data)?);
         let motion = format!("yg_motion_{}", Uuid::new_v4().simple());
-        let g = files::import::import(
-            &mut H5Processor,
-            ImportRequest {
-                png: &atlas[0],
-                name: req.name,
-                part: req.part,
-                sex: req.sex,
-                data: req.data,
-                costumes: req.costumes,
-                official: req.reserved,
-                source_package: None,
-                source_symbol: None,
-                source_yg: None,
-                render: Some(RenderSettings {
-                    cover_head: false,
-                    display_template: true,
-                    use_mask: false,
-                    motion_name: Some(motion.clone()),
-                }),
-                auto_generated_action_poses: approximate,
-            },
-        )?;
+        let g = yeguo_diy_h5_bridge::import_h5(ImportRequest {
+            png: &atlas[0],
+            name: req.name,
+            part: req.part,
+            sex: req.sex,
+            data: req.data,
+            costumes: req.costumes,
+            official: req.reserved,
+            source_package: None,
+            source_symbol: None,
+            source_yg: None,
+            render: Some(RenderSettings {
+                cover_head: false,
+                display_template: true,
+                use_mask: false,
+                motion_name: Some(motion.clone()),
+            }),
+            auto_generated_action_poses: approximate,
+        })?;
         created = Some(g.clone());
         let dest = req.costumes.join(core::code(&g));
         for (i, p) in atlas.iter().enumerate() {

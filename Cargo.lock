@@ -877,6 +877,7 @@ dependencies = [
  "yeguo-import-fs",
  "yeguo-storage-fs",
  "yeguo-studio-format",
+ "yeguo-text",
 ]
 
 [[package]]
@@ -982,6 +983,10 @@ dependencies = [
  "yeguo-appearance",
  "yeguo-light-files",
 ]
+
+[[package]]
+name = "yeguo-light-file-version"
+version = "0.1.0"
 
 [[package]]
 name = "yeguo-light-files"
@@ -1199,6 +1204,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-resource-update-host"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-resource-update-core",
+]
+
+[[package]]
 name = "yeguo-resource-update-io"
 version = "0.1.0"
 dependencies = [
@@ -1222,6 +1235,7 @@ dependencies = [
  "sha2",
  "uuid",
  "yeguo-storage-core",
+ "yeguo-text",
 ]
 
 [[package]]
@@ -1232,6 +1246,14 @@ dependencies = [
  "serde_json",
  "uuid",
  "yeguo-h5-package",
+ "yeguo-text",
+]
+
+[[package]]
+name = "yeguo-studio-color"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -1247,6 +1269,7 @@ dependencies = [
  "yeguo-diy-atlas",
  "yeguo-diy-core",
  "yeguo-diy-files",
+ "yeguo-diy-h5-bridge",
  "yeguo-h5-package",
  "yeguo-pica-export-plan",
  "yeguo-pica-export-raster",

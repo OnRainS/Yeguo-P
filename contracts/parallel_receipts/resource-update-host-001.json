@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_update_host\\evidence\\run-7b441d8c\\result.json",
+  "worker_evidence_sha256": "f209570337549a922f2d2ca90d03e9ea1ce8848a1775b1d408a520eb8bd19b28",
+  "scope": "8 actual C# concurrency/singleflight/cancel/early-snapshot behavior exact; no remote service",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

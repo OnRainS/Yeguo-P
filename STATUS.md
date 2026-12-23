@@ -90,3 +90,7 @@ Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文�
 
 ## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel K integrated
 62 crate，workspace all-features test/clippy 与17纯核心+5格式闸门全部PASS。Hair rig全事务12实际C#（152 ASE帧/4704000像素）+6编辑器trace，复用 studio-format 单一parser；DIY 620实际C#和真实Windows锁回滚；P Assets host真实10个ygc、180图两模式每885600像素一致、36 baked、20缩略图、12索引；Light 1501路径+32配置+3真实Win32跨进程互斥/激活。合并测试已实际运行 P Assets physical fixture；其它详细根replay有待补。Light完整闭环宿主差距清单在 contracts/LIGHT_NON_UI_CLOSURE.md。原208/正式包/Git dirty核验未改。仍待收尾增量：Light PE版本查询64、色彩/曲线8582、资源单飞8、DIY H5扫描合一、P组合与正式Nanolize去重。不可宣布生产/真实私桥和UI已经完成。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel L integrated + Nanolize
+65 crate，18纯核心+5纯格式闸门，workspace all-features test/clippy PASS。Light PE version 64实际.NET对照、Studio color 8582实际C#计算、resource update singleflight 8真实C#并发对照均零差。Nanolize 共用BOM及DIY H5权威路径，根官方 tokenizer 同8源/配置文件9958→8531，净1427/-14.33%（CRLF统一前后；不算全库），新增453216字节旧算法冻结对照及114实际.NET编码fixture做成默认自动测试，根 targeted test/clippy PASS。独立89原C# palette、530059 Skia像素及6crate测试通过。证据 root-nano-dedup-002/result.json。K p-asset fixture迁F并从Git清理、temp唯一目录用完清理，根实际重测全PASS；原208/dirty/正式包没动。PApp/Light composition、Studio bind-close45、transfer8已独立冻结待合并。最终 mixed DIY组合发现真实透明PNG差异：GetPixel fixed24 与 SKImage.Encode float32 是两种API，保留前者、正确复用后者为共享输出权威，正修复及全量重放，不放宽阈值。用户期待全部非UI收口后再选UI。

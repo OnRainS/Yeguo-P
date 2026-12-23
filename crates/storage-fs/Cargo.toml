@@ -10,3 +10,5 @@ uuid={version="1",features=["v4"]}
 serde_core="1"
 sha2="0.10"
 md-5="0.10"
+
+yeguo-text={path="../text"}

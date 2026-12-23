@@ -21,41 +21,7 @@ pub fn read_palette(p: &Path, built_in: bool) -> io::Result<Palette> {
     parse_gpl(filename(p)?, &p.to_string_lossy(), &read_text(p)?, built_in)
 }
 fn read_text(p: &Path) -> io::Result<String> {
-    let b = fs::read(p)?;
-    if b.starts_with(&[0xff, 0xfe, 0, 0]) || b.starts_with(&[0, 0, 0xfe, 0xff]) {
-        let be = b[0] == 0;
-        return Ok(b[4..]
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|x| {
-                char::from_u32(if be {
-                    u32::from_be_bytes(*x)
-                } else {
-                    u32::from_le_bytes(*x)
-                })
-                .unwrap_or(char::REPLACEMENT_CHARACTER)
-            })
-            .collect());
-    }
-    if b.starts_with(&[0xff, 0xfe]) || b.starts_with(&[0xfe, 0xff]) {
-        let be = b[0] == 0xfe;
-        return Ok(String::from_utf16_lossy(
-            &b[2..]
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|x| {
-                    if be {
-                        u16::from_be_bytes([x[0], x[1]])
-                    } else {
-                        u16::from_le_bytes([x[0], x[1]])
-                    }
-                })
-                .collect::<Vec<_>>(),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&b).into_owned())
+    Ok(yeguo_text::decode_bom(&fs::read(p)?))
 }
 pub fn load_palettes(dir: &Path, user: bool, built_in: bool) -> io::Result<Vec<Palette>> {
     if !dir.is_dir() {
