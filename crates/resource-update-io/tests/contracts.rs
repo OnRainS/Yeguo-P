@@ -2,11 +2,16 @@ use std::{fs, path::PathBuf};
 use yeguo_resource_update_core::*;
 use yeguo_resource_update_io::*;
 fn root(name: &str) -> PathBuf {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("unit-fixtures")
-        .join(name);
+    let p = std::env::temp_dir()
+        .join("yeguo-unit-fixtures")
+        .join(format!(
+            "{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
     fs::create_dir_all(&p).unwrap();
     p
 }
@@ -24,6 +29,7 @@ fn spool_preserves_memory_spill_digest_and_cleanup() {
     assert!(path.is_file());
     s.cleanup();
     assert!(!path.exists());
+    fs::remove_dir_all(&root).unwrap();
 }
 #[test]
 fn state_summary_schema_and_best_effort_failure() {
@@ -64,4 +70,5 @@ fn state_summary_schema_and_best_effort_failure() {
     assert_eq!(j["failures"][0].as_object().unwrap().len(), 5);
     assert!(j["failures"][0]["httpStatus"].is_null());
     assert!(!summary.contains("URL"));
+    fs::remove_dir_all(&p).unwrap();
 }
