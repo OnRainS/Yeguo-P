@@ -10,3 +10,6 @@ Evidence: evidence/run-618254bb/result.json, runnable verify.py and examples/fix
 - Full index/snapshot multi-file crash recovery remains an adapter concern, unchanged existing atomic-per-file IndexFiles behavior. Host UI/progress presentation and actual service account access are outside this acceptance.
 
 All other fixture paths passed. The production performance test, transport and these named integration gates remain open; no official-service acceptance is implied.
+
+## Final headless update
+The bounded parallel round executor has now been implemented and independently verified: original sequential oracle 420 cases, synthetic 32/3/2 worker limits, actual root resource fixture with overlap 2. Local repair and transfer share the local permit pool. The previously listed sequential-only executor is superseded; production HTTP/TLS and official data/runtime validation remain explicit adapter gates.

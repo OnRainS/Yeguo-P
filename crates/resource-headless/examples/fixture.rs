@@ -18,6 +18,8 @@ struct Trace {
     attempts: BTreeMap<String, u32>,
     priority: Vec<String>,
     retry: Vec<(u8, u64, u64)>,
+    active: usize,
+    peak: usize,
 }
 struct Fixture {
     root: PathBuf,
@@ -39,9 +41,21 @@ struct Asset {
     path: PathBuf,
     status: u16,
     stream: Option<fs::File>,
+    trace: Arc<Mutex<Trace>>,
+    opened: bool,
 }
 impl Transport for Asset {
     fn open(&mut self, _: &CostumeRecord, _: u64, cancel: &dyn Fn() -> bool) -> Outcome<Headers> {
+        if cancel() {
+            return Err(TaskError::Cancelled);
+        }
+        {
+            let mut t = self.trace.lock().unwrap();
+            t.active += 1;
+            t.peak = t.peak.max(t.active);
+            self.opened = true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(90));
         if cancel() {
             return Err(TaskError::Cancelled);
         }
@@ -68,7 +82,11 @@ impl Transport for Asset {
         self.stream.as_mut().unwrap().read(b).map_err(ioerr)
     }
     fn close(&mut self) {
-        self.stream = None
+        self.stream = None;
+        if self.opened {
+            self.opened = false;
+            self.trace.lock().unwrap().active -= 1;
+        }
     }
 }
 impl Source for Fixture {
@@ -109,6 +127,8 @@ impl Source for Fixture {
             path: safe(&self.root, path)?,
             status,
             stream: None,
+            trace: self.trace.clone(),
+            opened: false,
         })
     }
     fn now_ticks(&self) -> i64 {
@@ -256,12 +276,14 @@ fn main() -> io::Result<()> {
     assert_eq!(t.priority, ["m_hair001", "m_hair001"]);
     assert_eq!(t.attempts["m_hair002"], 2);
     assert_eq!(t.attempts["m_hair006"], 1);
+    assert_eq!(t.active, 0);
+    assert!(t.peak >= 2);
     let retry = t.retry[0];
     assert_eq!(retry, (1, 10000, 20000));
     assert_eq!(original_worker_limits(20), (24, 16, 40, 2, 3));
     println!(
         "{}",
-        json!({"snapshot":snapshot.count(),"audit_missing":audit.missing,"audit_unavailable":audit.unavailable,"ensure":["official","local","pruned-local","required-redownload","local-repair","override","unavailable"],"bulk":{"downloaded":result.counts.downloaded,"skipped":result.counts.skipped,"unavailable":result.counts.unavailable,"failed":result.counts.failed,"recovered":result.counts.recovered,"retry":result.counts.retry_attempts},"attempts":t.attempts,"priority":t.priority,"retry_delay":t.retry,"metadata_reads":t.meta,"worker_limits":original_worker_limits(20),"packed_archives_verified":3,"state_persisted":true})
+        json!({"snapshot":snapshot.count(),"audit_missing":audit.missing,"audit_unavailable":audit.unavailable,"ensure":["official","local","pruned-local","required-redownload","local-repair","override","unavailable"],"bulk":{"downloaded":result.counts.downloaded,"skipped":result.counts.skipped,"unavailable":result.counts.unavailable,"failed":result.counts.failed,"recovered":result.counts.recovered,"retry":result.counts.retry_attempts},"attempts":t.attempts,"priority":t.priority,"retry_delay":t.retry,"metadata_reads":t.meta,"worker_limits":original_worker_limits(20),"packed_archives_verified":3,"state_persisted":true,"actual_peak_network_overlap":t.peak})
     );
     Ok(())
 }

@@ -1,0 +1,13 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_parallel_profile\\evidence\\run-9a57659c\\result.json",
+  "worker_evidence_sha256": "7c30af42dbadb67e143aa2fc7d247de429be8721de13161fbf076a59ebbaf320",
+  "scope": "actual C# legacy420 replay, 32/3/2 worker limits, cancellations release, six resource snapshot seven ensure, ZIP/protection and real local overlap 2",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": {
+    "status": "pass",
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\evidence\\root-resource-parallel-f735e128\\result.json",
+    "sha256": "d39f3619430034b86987cdc58f6a6b1eb53b8385b6c037bfb68911085f3886cb"
+  }
+}

@@ -1,6 +1,6 @@
 # YeGuo Rust — Headless modular-monolith architecture
 
-Status: independent migration workspace; non-UI functional acceptance in progress. The released C# application and its existing working tree remain immutable. UI design/implementation and publication are explicitly deferred.
+Status: independent migration workspace; headless functional migration and isolated acceptance complete; native production host acceptance deferred. The released C# application and its existing working tree remain immutable. UI design/implementation and publication are explicitly deferred.
 
 ## Architectural direction
 

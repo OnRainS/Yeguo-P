@@ -4,21 +4,24 @@
     "domain": "catalog",
     "sha256": "caa01a4d1d4f3b56e9b86895efb73d911f667a2f47a60e6de83222246f0e1a61",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/App.axaml",
     "domain": "desktop-host-build",
     "sha256": "336c4e537449556999df99965a1b519bf78178c02badc2dd9dbec1fa27f642a1",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/App.axaml.cs",
     "domain": "desktop-host-build",
     "sha256": "4fe79e38497faef203b9cab6c11c6a7c2d5da12875d73e3f283d3fa300d56a67",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/BlueprintCodec.cs",
@@ -27,7 +30,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/DressBlueprint.cs",
@@ -36,7 +40,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R005 2207 parse cases + 10 file scenarios, 4 exact files, 1 intentional documented ASCII share correction; Windows path/BOM/host cases pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/GameStateStore.cs",
@@ -45,7 +50,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/ModuleHost.cs",
@@ -54,7 +60,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R007 1204 original C# lifecycle and capability scenarios 0 diff; actual host module integration pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/OutfitState.cs",
@@ -63,14 +70,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/Properties/AssemblyInfo.cs",
     "domain": "light-platform",
     "sha256": "fe65dcdc3f930ad6c6cf27e4bacf74aa1f0adb5fbd2fa814645343adf509998e",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/ScopedStateStorage.cs",
@@ -80,7 +89,8 @@
     "evidence": [
       "R005 scoped actor file isolation; scoped session model pending",
       "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/VirtualAppearance.cs",
@@ -89,7 +99,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/VirtualWorldState.cs",
@@ -98,98 +109,112 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/YeGuo.Light.Core.csproj",
     "domain": "light-platform",
     "sha256": "745270f5535d3366bba12f254cdcf12a0a57620124f51380cbe9925742e34f2b",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/CefSettings.cs",
     "domain": "light-platform",
     "sha256": "8b896378eb80256a6ca83267cf5eae3a28828267f7af6cdd0318be8e650a39eb",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/ChromiumWebBrowser.cs",
     "domain": "light-platform",
     "sha256": "1e35b0193cbd41323e0a6060b9a8507cefeb68b82e6848f640e5fd4415fdadc3",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/IWpfWebBrowser.cs",
     "domain": "light-platform",
     "sha256": "ef7355fce9c92b3db3d52f6aa6ad1fca459694a462d489e69fd45210e7d083cb",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/ContextMenuHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "b7c5d671e46b9f31780c4ce566b5c4d38256708228f82fac93fb51a57127dec6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/DownloadHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "0ab04741d33297f297b27e31dc9dfbcbeb179bc18cef41f0d2bedbb24937b2f4",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/FocusHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "727891982efd44821bc96f05093e29ca14d257e75e735c6eb6447fba6916c481",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/IHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "bf018921ef142c21f52bf52e9b35fcf6fd1ca6d4474db893812cb524069c61a6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/JsDialogHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "a5eeb5cdcd90973a32467ef690fb5914a62727f2e0d311a6d373f0a0c8cc64f6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/KeyboardHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "ad744bd6289b01c40b5c68891374a2b9237571dc1943e82c3dc6973c735f3596",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/LifeSpanHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "e8ae62a368569e946fb89e66b848f8e537944c4cd38ff6a407f86f00fdbea0c6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/RequestHandlerWrapper.cs",
     "domain": "light-platform",
     "sha256": "f1324630cfd4acd240ca767defa51ad933dc4d86d80ae384343f50977fb0a2f4",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Cef/Internals/Win32.cs",
     "domain": "light-platform",
     "sha256": "19055755dfeddab5feda62369725fe05c4437601e05b26c42aeb261e4716a873",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Channel2144Viewport.cs",
@@ -198,7 +223,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Channel4399Viewport.cs",
@@ -207,14 +233,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/CompositeRequestHandler.cs",
     "domain": "light-platform",
     "sha256": "d163d8c83be889863accdb0cc2837ea907b9c38606bd13e508d3a2787a076e5f",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/DressWindow.cs",
@@ -224,7 +252,8 @@
     "evidence": [
       "80 real C# Save/Rename/cache behavior with exact files,selection/restore unit test,root workspace gates pass; actual game bridge pending",
       "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/BundledFlashSettings.cs",
@@ -234,63 +263,72 @@
     "evidence": [
       "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending",
       "64 original .NET FileVersionInfo PE-version queries actual; no binary execute; host Flash actual runtime deferred"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/ChromiumFlashBrowser.cs",
     "domain": "light-platform",
     "sha256": "01d2a09da0d526c6b75decf99123b59c2948642748334f49f1f73f1ba0dc9975",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/ChromiumWebBrowserEx.cs",
     "domain": "light-platform",
     "sha256": "f0289697da50aca7f3c4a57eba151944d2a65ed9c926058545c505c4801d2b87",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/Handlers/ContextMenuHandler.cs",
     "domain": "light-platform",
     "sha256": "a60fd77683a25216114ce9a8a4b18b43217488e3cee61b7a9cb3b286bf13b438",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/Handlers/DownloadHandler.cs",
     "domain": "light-platform",
     "sha256": "7e4149a747dfdb32caf024dcbd6e600bc87dcfc43c12f280fd19f8d2b389b362",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/Handlers/JsDialogHandler.cs",
     "domain": "light-platform",
     "sha256": "b823728aaff259c28485a5619db29f0ab1c690a38ae5939a46fa1288ecc5ae0e",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/Handlers/LifeSpanHandler.cs",
     "domain": "light-platform",
     "sha256": "b5fa16fbbe51c6f17b40f459a1f297152c71cbd4d94ebd9aa55c25850bab5f61",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/Handlers/RequestHandler.cs",
     "domain": "light-platform",
     "sha256": "d12349cd2ea0c0dce6677c20fd62bef3f3fbe01c5c3d31c3fdab7375b2647260",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Flash/JsContextEventArgs.cs",
     "domain": "light-platform",
     "sha256": "150b799590fd6d8f0babd4c3744b12b40127355a0a09fdb6532fb8fdb70f7663",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/LightPaths.cs",
@@ -299,7 +337,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "26 actual C# paths/import, 4 exact files; actual C# Initialize not invoked, Rust isolated only"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/MainWindow.cs",
@@ -310,7 +349,8 @@
       "Light browser port scoped tests 128 combinations, 11 IPC, isolated actual Ruffle AVM1/2; only Light main native host and private game bridge pending",
       "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque",
       "Light root CLI composition real Win32 +15000 pixels WPF +5 routes+3 stale rejects; private bridge explicit unavailable"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/OfficialGameViewport.cs",
@@ -319,7 +359,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/OfficialGameViewportResourceHandler.cs",
@@ -328,7 +369,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PartnerGameViewport.cs",
@@ -337,14 +379,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PresentationRequestHandler.cs",
     "domain": "light-platform",
     "sha256": "219ff5d6cd5975b0f0fa33b04982aae0020f18943c30b0261ec370e818c7b415",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/GameVisualAssetCache.cs",
@@ -353,7 +397,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/GameVisualAssetSource.cs",
@@ -362,7 +407,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/NativeGameAssetIndex.cs",
@@ -371,7 +417,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "422 independent actual C# fixture differential 0; root build test/clippy; live network pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/OutfitPreviewRenderer.cs",
@@ -381,7 +428,8 @@
     "evidence": [
       "119 actual WPF scenario,107 PNG identical; root test/clippy; native SWF and transparency/real host pending",
       "Preview bridge 20 actual WPF cache/SWF, 9 valid exact pixels and11 errors match; live host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/SwfCatalogExtractor.cs",
@@ -391,14 +439,16 @@
     "evidence": [
       "1629 SWF+328 H5 symbol original C# fixture differential zero; root test/clippy; extraction full tables/host pending",
       "504 table cases +3 complete extraction flows 24CSV/42JSON/15strings independent C# parity; root workspace gates PASS; actual real host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PrivateBridgeLoader.cs",
     "domain": "light-platform",
     "sha256": "3da786af800754e60e936331a5cef243740d27daacf957fc78eaab26a6c8a33e",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Program.cs",
@@ -407,7 +457,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/QqGameViewport.cs",
@@ -416,7 +467,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light viewport 4026 differential rows; real CEF host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/RoomBlueprintWindow.cs",
@@ -425,14 +477,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "40 actual C# save fixture cases; safe device-name rejection; private host data port pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/YeGuo.Light.Desktop.csproj",
     "domain": "light-platform",
     "sha256": "b425af23a4a8822fc016e4ba25c84295e51cae091d6765a48f13241c6562017a",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.EmptyExe/Program.cs",
@@ -441,28 +495,32 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light 1501 path hash and32 runtime settings exact,real Win32 mutex/activation events; root gates pass; Flash/browser host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.EmptyExe/YeGuo.Light.EmptyExe.csproj",
     "domain": "light-platform",
     "sha256": "a0fcdb9f31bde0fca9b5fca4fc87810603b5adfa09c5d3dd431a000e740482eb",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Protocol.Abstractions/BridgeContracts.cs",
     "domain": "light-platform",
     "sha256": "65b8fc6ad0cc935a4213ade858910d3e05d572c7ead7468f68da568b0f140914",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "HOST_BROWSER_PRIVATE_BRIDGE"
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Protocol.Abstractions/YeGuo.Light.Protocol.Abstractions.csproj",
     "domain": "light-platform",
     "sha256": "a9e21c5b669d5ea7c098c57e5f2afe9998d28c369f7ab79a2e51dd4f0dd978d9",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Features/Catalog/CatalogFilterLogic.cs",
@@ -472,14 +530,16 @@
     "evidence": [
       "R003 55617 differential cases; only covered public behaviors; production host pending",
       "R010 Windows ICU 13456 actual comparisons (four cultures) zero diff; actual host use pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/CatalogFilterMenus.cs",
     "domain": "catalog",
     "sha256": "dd663756b04da79f43f4cfaa27835e156017ad064fe7d53b303661952e864cd3",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Catalog/CatalogThumbnailRenderer.cs",
@@ -489,14 +549,16 @@
     "evidence": [
       "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later",
       "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/CategoryStrip.cs",
     "domain": "catalog",
     "sha256": "f37fabc58a236b8f781f8dd8bac88172e94ab90bd16413196423d18030345811",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Catalog/CustomFaceStore.cs",
@@ -505,7 +567,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/FaceLibrary.cs",
@@ -514,7 +577,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/OfficialCostumeNameResolver.cs",
@@ -524,7 +588,8 @@
     "evidence": [
       "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending",
       "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/RelatedOutfitCatalog.cs",
@@ -533,7 +598,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Catalog/WhiteMaskCompositor.cs",
@@ -542,21 +608,24 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Guides/BeginnerGuideView.cs",
     "domain": "guides",
     "sha256": "5ef16a5399ea856e447a8f02c5f2b30d3a84fc4f679e4d20cdcba2dcac3b9f59",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Guides/BeginnerStudyGuide.cs",
     "domain": "guides",
     "sha256": "7de60276baa20954e6bc770f517a021495017f6af449fc67ad2931f6ee81b7cf",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/BlueprintCodec.cs",
@@ -565,7 +634,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/CatalogPngExporter.cs",
@@ -575,7 +645,8 @@
     "evidence": [
       "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later",
       "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/CostumePackageProcessor.cs",
@@ -585,7 +656,8 @@
     "evidence": [
       "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending",
       "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/H5CostumePackageCodec.cs",
@@ -594,7 +666,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/HairDraftSplitter.cs",
@@ -603,7 +676,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/PicaLayerExporter.cs",
@@ -613,7 +687,8 @@
     "evidence": [
       "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending",
       "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAnimationImporter.cs",
@@ -621,8 +696,11 @@
     "sha256": "f4a8fc8d323d9cc78b9ea599eabd84d99a92cb504413f92ba5d3182375ad381d",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
-    ]
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
+      "Studio source map: studio-format::template::combine_animation, studio-template-001 actual animated fixture.",
+      "P-actions 1280 original source/ensure decisions; studio asset prep actual copies/static/3 cached frames and 9 long strip boundary scenes,5973000 pixels exact; actual native editor opening and host selection pending"
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImport.cs",
@@ -630,8 +708,11 @@
     "sha256": "3269c3fadd809b089d26ad4d9a3e80509af6a222b1392a7dd4152458e531ab0a",
     "state": "partially_verified_behavior",
     "evidence": [
-      "1280 original C# asset source/ensure decisions and32 overwrite decisions; root PApp explicit duplicate gate test pass; actual source port/GUI pending"
-    ]
+      "1280 original C# asset source/ensure decisions and32 overwrite decisions; root PApp explicit duplicate gate test pass; actual source port/GUI pending",
+      "Studio source map: import-core/import-fs/import-bridge, catalog PNG exporter/resource materialization, diy-atlas, studio-format/reference/import flow; catalog archive/download fallback and picker/open/try-on host unverified.",
+      "P-actions 1280 original source/ensure decisions; studio asset prep actual copies/static/3 cached frames and 9 long strip boundary scenes,5973000 pixels exact; actual native editor opening and host selection pending"
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImporter.cs",
@@ -639,8 +720,11 @@
     "sha256": "63a11a1a3dadbdee82e45324d091b8fbeae0ed4c1b3a12a64911587ae8480f70",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
-    ]
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
+      "Studio source map: studio-format::reference::{supports,supports_reference,template_kind,encode}, studio-files::reference_files, import bridge; reference-001 29 actual cases.",
+      "P-actions 1280 original source/ensure decisions; studio asset prep actual copies/static/3 cached frames and 9 long strip boundary scenes,5973000 pixels exact; actual native editor opening and host selection pending"
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioPoseImporter.cs",
@@ -649,8 +733,10 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
-      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
-    ]
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending",
+      "Studio source map: studio-format::pose::{append_poses,share_portrait_cels,read_pose,refresh_actor_references}, hair-rig-workflow; pose-003 21/204 frames, full workflow 12/152."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioTemplateImporter.cs",
@@ -658,15 +744,18 @@
     "sha256": "9b71ec847620eb2a490331b3eaeebc41c8da19ae5eb4ed13bd14d8b7e34aaf28",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending"
-    ]
+      "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
+      "Studio source map: studio-format::template::import_template, studio-template-001 24 actual fixtures."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/ComboBoxAppearance.cs",
     "domain": "platform",
     "sha256": "2dbf0d10d6143430edaf8492929bcffee0dc507b01e9c1d3acc7721528faf8d1",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/CrashLog.cs",
@@ -675,28 +764,32 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/DialogUiStyles.cs",
     "domain": "platform",
     "sha256": "61c911057acae63b5380a50ad59166156873d2bbd1a1bad9dd334bdf78336579",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/PreviewCheckerboard.cs",
     "domain": "platform",
     "sha256": "8539983b8c481c527f28ce0aae712477270f27cd3b52c9e92401b1b2006060bb",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/StartupProgress.cs",
     "domain": "platform",
     "sha256": "12d7092e12872c1a9c03d7651f774dc1ffa3a5d34e76d5fefb73a1de965f23b0",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Resources/AtomicTextFile.cs",
@@ -705,7 +798,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "56 actual C# storage scenarios 0 diff; host and process race pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/CostumePackStore.cs",
@@ -714,7 +808,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/OfficialResourceSnapshot.cs",
@@ -723,7 +818,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/PlayerResourceOverrides.cs",
@@ -732,7 +828,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/PortableData.cs",
@@ -741,14 +838,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "56 actual C# storage scenarios 0 diff; host and process race pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceCenterWindow.cs",
     "domain": "assets-platform",
     "sha256": "8062e840c98db80786e746f25d099fc5b2dfecd1fe69892d65a7d9c4b0386186",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceImportService.cs",
@@ -759,7 +858,8 @@
       "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending",
       "19 official +8 DIY actual C# scenarios, fixture pixel/file parity; integrated root workspace gates pass; root repeated replay and real host pending",
       "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceLocator.cs",
@@ -768,7 +868,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourcePaths.cs",
@@ -778,7 +879,8 @@
     "evidence": [
       "Pack 194 differential and 20 cross-reader, 4 payloads exact; broader startup and real host pending",
       "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceRetryPolicy.cs",
@@ -787,7 +889,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R008 509 classification,256 pacing,7 ranges,240 limiter sequences (43185 steps),0 diff; async host adapter pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceStartupChecker.cs",
@@ -796,7 +899,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceUpdateService.cs",
@@ -809,8 +913,10 @@
       "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending",
       "8 original C# concurrent UpdateOperation behaviors actual; root all-features gates; full transport composition pending",
       "8 actual C# localhost HTTP transfer states,18 PNG169200px; root gates pass, production transport/parallel scheduler pending",
-      "6 resource snapshots+7 ensure+3 original zip bytes local composition, root gates pass; production TLS/executor improvement pending"
-    ]
+      "6 resource snapshots+7 ensure+3 original zip bytes local composition, root gates pass; production TLS/executor improvement pending",
+      "Resource parallel profile preserves 420 old C# sequential oracle,32/3/2 scoped limits,actual root six snapshots/seven ensures/retry and simultaneous local transfer peak2; real official TLS port not exercised"
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/SoftwareUpdateService.cs",
@@ -819,7 +925,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R009 735 version,3000 precedence,301 URL cases; 7 intentional repo-dot path rejections; state and integrity Rust tests; updater IO/install host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/StoragePreferences.cs",
@@ -828,14 +935,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "56 actual C# storage scenarios 0 diff; host and process race pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/StorageSettingsWindow.cs",
     "domain": "assets-platform",
     "sha256": "d72344af972ddb9ffcb4bdd81f5b51e2caa56a687e7f20e297789a4f17e03c81",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Resources/UserDataLocation.cs",
@@ -844,7 +953,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "56 actual C# storage scenarios 0 diff; host and process race pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Resources/WorkshopResourceIndex.cs",
@@ -853,7 +963,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/ActionPoseExpander.cs",
@@ -861,8 +972,10 @@
     "sha256": "1e9a7e0b0628dee77b38b8eec536432d7a286ed2d03f94156df57261b7a6da05",
     "state": "partially_verified_behavior",
     "evidence": [
-      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending"
-    ]
+      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending",
+      "Studio source map: pica-export-plan/action, pica-export-raster::render, pica-export-001 32/26 PNG; real assets host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/ClothingRigGenerator.cs",
@@ -871,15 +984,20 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending",
-      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
-    ]
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending",
+      "Studio source map: hair-rig-core::rig::{read_rig,generate,warp}, adapter::generate_atlas, hair-rig-workflow::create; hair-rig-001 + workflow-001 150/12 scenes/152 ASE frames; host call."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/CustomStudioTemplateActions.cs",
     "domain": "studio-animation",
     "sha256": "0fab3cd07e8288df9557bb97ed8b525f877f0b3ad282c5f8f5eee557cc95df21",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-custom-publish::templates::{save,list,working_copy}, studio-custom-publish-001; dialogs/active editor host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/CustomStudioTemplates.cs",
@@ -887,22 +1005,30 @@
     "sha256": "04213754fbb399e968f57679019db03c9686c8d386840ef96a07955814b34580",
     "state": "partially_verified_behavior",
     "evidence": [
-      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending"
-    ]
+      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending",
+      "Studio source map: same templates APIs/receipt; native open host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/DiyStudioActions.cs",
     "domain": "studio-animation",
     "sha256": "674d81e6451d1985820d517d72eec8816c29203805aac8023d8371ea09026488",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: opening UI and garment choice; diy-core/diy-files/p-catalog business separate."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/DiyStudioInline.cs",
     "domain": "studio-animation",
     "sha256": "86c4c32966abf0f76de4f8213384d78d654fd5c53c2bbff14fa87247a7a09d9c",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: view/layout/hide/show."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteBridge.cs",
@@ -910,8 +1036,10 @@
     "sha256": "434689310661833aef766794cd1eda5167d6551effe224190d2c86529ee21f8d",
     "state": "partially_verified_behavior",
     "evidence": [
-      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
-    ]
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending",
+      "Studio source map: editor-core::request/parse_state/poll_policy/localize_error, editor-fs::bridge::{Bridge,read_shared}; editor-runtime-001; actual native ACK not tested."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteExchange.cs",
@@ -919,22 +1047,30 @@
     "sha256": "805d4e5f21e4515e31027cf11901f3ccd663bf9507a43e34b5e5487f429335ee",
     "state": "partially_verified_behavior",
     "evidence": [
-      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
-    ]
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending",
+      "Studio source map: editor-fs::exchange::{copy_template,export_clean,snapshot_directory}, hair-rig-adapter::split_file, Pica exporter, studio-custom-publish, DIY/import; native export/try-on host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteInlineStudio.cs",
     "domain": "studio-animation",
     "sha256": "a15afd69e66b2435fdeef4d4b6dcd3a0a83b0da7b6b7132c3f19b91edff853a6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: start/stop/poll/interface/export/import UI; editor-fs/runtime/bridge/exit, studio-files/session, document-usecases support. Actual host pending."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteNativeHost.cs",
     "domain": "studio-animation",
     "sha256": "9562782fcb958378486b953b2ec9a9885f481f0a1a3aaec148f7f912885bde8d",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: HWND/native lifecycle, keyboard/drop/resize/shutdown; retained engine, no real embed test."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteRuntime.cs",
@@ -942,15 +1078,20 @@
     "sha256": "1331e95e2cecb8f3b3e7426eb55cad8780bb92846e6a6f8f1733563259592db7",
     "state": "partially_verified_behavior",
     "evidence": [
-      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
-    ]
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending",
+      "Studio source map: editor-fs::runtime::{discover,prepare}, editor-core::chinese_ini/preferences; editor-runtime-001; package launch host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteSkinAtlas.cs",
     "domain": "studio-animation",
     "sha256": "d2c33e57db35035d3444a727206b97b8a4d20066241bc7f6b296590ea123cff0",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: UI skin atlas, shared raster available."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/MotionFrameSelector.cs",
@@ -958,15 +1099,20 @@
     "sha256": "565992fa70150f40a6a821b81708d10cca27cd185e193630b8f3765f24182ce0",
     "state": "partially_verified_behavior",
     "evidence": [
-      "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+      "R003 55617 differential cases; only covered public behaviors; production host pending",
+      "Studio source map: studio-core::motion::{select_frame,preview_steps,frame_file_name}; R003 aggregate."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/SidebarIcons.cs",
     "domain": "studio-animation",
     "sha256": "24fef86ab915f159a2f476163375e78b51c8b2e2a842f6a7f2c1696a7adf6e7f",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: icon UI."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioActorPose.cs",
@@ -975,8 +1121,10 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Actual original Skia C# format/template/pose/reference independent fixtures 24/21/29 validated; root build test/clippy; root detailed format replay and rendering adapter pending",
-      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending"
-    ]
+      "150+33 actual C# hair rig/actor fixture pass; one intentional truncated zlib rejection; full generator orchestration and reference refresh pending",
+      "Studio source map: studio-format::pose::read_pose, hair-rig-adapter::actor::{reference_mask,replace_reference,decode_reference_canvas,encode_reference_canvas}, actor_direction; pose-003/hair-actor-reference-001; preview host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioAnimatedPublish.cs",
@@ -984,8 +1132,10 @@
     "sha256": "79d535272955d328ab944009128606523a97d7d824e991987397f63350f35c59",
     "state": "partially_verified_behavior",
     "evidence": [
-      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending"
-    ]
+      "20+7 actual ASE/JSON/save C# cases, publish modes and failure rollback oracle plus Rust real pipeline; live editor/host pending",
+      "Studio source map: studio-custom-publish::animation::{publish,export_snapshot,Bridge,References}, studio-native-protocol::animation_bridge; custom-publish-001; native editor host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioBlankDocument.cs",
@@ -993,29 +1143,40 @@
     "sha256": "be39095eb2199e33f335009d10542f09ff9cbcd257be1207e97e5fc87d91b97f",
     "state": "partially_verified_behavior",
     "evidence": [
-      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
-    ]
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
+      "Studio source map: studio-format::ase::BlankDocument, studio-files::create_blank; studio-format-001 90 exact decompressed ASE."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioCanvasDialogs.cs",
     "domain": "studio-animation",
     "sha256": "a2635674eb2a5a65f119d37bf0b56c0983cd777f08c832cc77cf5779de2f2a95",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: dialog-request.txt 8 kinds (close, filters, cel, palette), validation/de-dupe missing in studio-native-protocol Event (Alert/Picker/Options/Progress only); host dispatch required, not verified."
+    ],
+    "phase_classification": "GAP(host protocol)"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioCelDrag.cs",
     "domain": "studio-animation",
     "sha256": "656b59f8946e08f3a0dde6f5eca0744c0243aeaa53b119dd34ec312612dc4724",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-core::timeline::is_cel_in_range; engine owns actual move/copy; mouse/autoscroll/routing host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioCelProperties.cs",
     "domain": "studio-animation",
     "sha256": "1b2ae3badb29bb724001f4be523ba3deb04fd06a36aa7b7455a9851d398ce265",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: native celProperties/userdata state/opacity clamps/debounce/commands; bridge/color primitives available; full dialog/router not tested."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioColorSpectrum.cs",
@@ -1023,15 +1184,20 @@
     "sha256": "19c27217a27c1ef0766153abf79940682a72ec93ca2beb3a2c1a3df9add53b87",
     "state": "partially_verified_behavior",
     "evidence": [
-      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred"
-    ]
+      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred",
+      "Studio source map: studio-color::{spectrum_color,spectrum_apply,map_hue,tone,harmony,spectrum_pick,wheel_pick}; color evidence-001 8582 aggregate, normalized picks Rust unit only; geometry/render host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioContextStatus.cs",
     "domain": "studio-animation",
     "sha256": "7615842cb815e1d84fd1b24767842d9dfb23ee143cd3c1d2ea516c801bcef118",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: context/status labels."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioCurveEditor.cs",
@@ -1039,8 +1205,10 @@
     "sha256": "4c66921117ec2fd5cf9c0bd1a29ea876d61a718afb23a66a857d57f5e81f86a9",
     "state": "partially_verified_behavior",
     "evidence": [
-      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred"
-    ]
+      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred",
+      "Studio source map: studio-color::{normalize_curve,move_curve,curve_string}; 240 actual cases; pointer/render host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioDocumentClose.cs",
@@ -1048,8 +1216,10 @@
     "sha256": "e0f53e7db4e3d8450fec765632d16a312a68401d9fd035d56e3dca907c44b95e",
     "state": "partially_verified_behavior",
     "evidence": [
-      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later"
-    ]
+      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later",
+      "Studio source map: studio-document-usecases::close_documents,CloseHost,Live/SessionPort; evidence-004 33 exact traces; existing editor-fs ExitProtocol for full exit. Real dialog/owned shutdown host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioDocuments.cs",
@@ -1058,57 +1228,80 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
-      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
-    ]
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending",
+      "Studio source map: studio-format::session::document_order, studio-files::session_files, document-usecases; tab display/native command sync host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioDrawingOptions.cs",
     "domain": "studio-animation",
     "sha256": "809a288b83bc191f04a8ad55e60efdd021d0a517da4f9d7ed47f99f5c7341f96",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: settings/commands to UI; actual brush/symmetry/opacity/fill native engine authority; host command mapping not tested."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioErgonomics.cs",
     "domain": "studio-animation",
     "sha256": "1e2928b74e6cd49cdbedb49f91ce863e441b7f637dd55ab6c3e30cf09e572166",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: tool glyph, fit, compact layout."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioFilterDialogs.cs",
     "domain": "studio-animation",
     "sha256": "48784216f0beb49ad9c6c6f6836f7eae6f79b69367d3cb94a3973a1868d6a748",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-color::curve_string; convolution/invert/despeckle native engine, filter target/presets/dialog encoding host not proven."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioFloatingPreview.cs",
     "domain": "studio-animation",
     "sha256": "186b19934319d5ebc5ad9525fff8abbbe0269cd8538048dd5d977cad6671519d",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: preview docking/floating/ownership."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioFrameProperties.cs",
     "domain": "studio-animation",
     "sha256": "77af4748bda07c2b27288f19df85e3861c3263ffa00b40bdb467b8c0ba58ff02",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: native frame duration dialog/command; studio-format Document set_frame_duration for separate sidecar model."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioHelp.cs",
     "domain": "studio-animation",
     "sha256": "0845e08b1eff251905e904f091da2fb9afa75df95e143b6f9dafeaf9aa2202c8",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: static help."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioIcons.cs",
     "domain": "studio-animation",
     "sha256": "9c4598f5ec35481ff63238410a81509fef7b71c1755a180b2fab714afa075683",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: icon UI."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioInteractionLogic.cs",
@@ -1116,8 +1309,10 @@
     "sha256": "6e2e6e521a6f79699280eb6c898b9385429f6009b7201a5114196997da309fce",
     "state": "partially_verified_behavior",
     "evidence": [
-      "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+      "R003 55617 differential cases; only covered public behaviors; production host pending",
+      "Studio source map: studio-core::timeline::{resolve_frame_release,tag_frame_delta,is_cel_in_range}; R003 aggregate."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioLayerManifest.cs",
@@ -1125,29 +1320,40 @@
     "sha256": "3f1814b0562c10c16d42e34e019a6103934ba90eab2dabb587d353f50ef4d41f",
     "state": "partially_verified_behavior",
     "evidence": [
-      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
-    ]
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
+      "Studio source map: studio-format::layer_manifest::update, studio-files::layer_manifest_files::update; studio-format-001."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioLayerProperties.cs",
     "domain": "studio-animation",
     "sha256": "14944d2e34f157d751b2d1fc41a8058eca5cf959bb115f0f3451d5d932c15f06",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: layer state/userdata color/opacity dialog; actual native engine ownership, shared color API, no complete dialog oracle."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioLayout.cs",
     "domain": "studio-animation",
     "sha256": "e80eb203fb5c9d4d74af1631ae583327b8dd3c2d0c93311fa16fafd396b39619",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: responsive panel sizing/docking."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioLivePreview.cs",
     "domain": "studio-animation",
     "sha256": "41bc0a21912d234d8b5394dbe9b615717ee1aafbd426b9927153d539e48450e5",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: engine preview state/playback sync; studio-core motion and p-actor-preview support; actual UI pending."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioNativeUiBridge.cs",
@@ -1155,22 +1361,30 @@
     "sha256": "ca58134db5d37a7ce9ca167ccf4f7f9f97e230ddf59334b779056cabb77fd758",
     "state": "partially_verified_behavior",
     "evidence": [
-      "38 real C# native request combinations,actual synthetic file IPC and optional animation bridge,root all-features tests pass; native GUI pending"
-    ]
+      "38 real C# native request combinations,actual synthetic file IPC and optional animation bridge,root all-features tests pass; native GUI pending",
+      "Studio source map: studio-native-protocol::alert/picker/progress/options/response, locale/Session/animation_bridge; 38 actual protocol cases; CanvasDialogs/NewDocument separate events."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioNewDocument.cs",
     "domain": "studio-animation",
     "sha256": "7cdc1173624d28ec4f5a4d19a5637a98e619a95f7e98738e0b5eb18b9dee7743",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-files::create_blank/studio-format::ase; new-document command and new-document-request.txt dedupe/defaults 240x250, clamps 1–65535, modes 0–2 host; event/defaults not yet proven."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPaletteDrag.cs",
     "domain": "studio-animation",
     "sha256": "f9a71b8ba44b1442e3a88debe95458c7afadc97ae6bc85f813207728524753fe",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: pointer/drop index/native palette movement."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPaletteEditor.cs",
@@ -1178,15 +1392,20 @@
     "sha256": "7594be2b176ba2c3d5ede7b3364971e5347528669e95a29a32f1622c1c78f724",
     "state": "partially_verified_behavior",
     "evidence": [
-      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred"
-    ]
+      "8582 actual C# calculations,root all-features tests and18 pure core gate; UI controls deferred",
+      "Studio source map: studio-color::{absolute,relative,channels,payload,hex_rgb}; 6036 exact edits/channels+100 payload among 8582. UI debounce/serial/flush/begin/end host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPaletteOperations.cs",
     "domain": "studio-animation",
     "sha256": "aedd86f3f2f75afbf13998825d588cf73697b18d5a6e84fd0cb55f0ed0c9aaf6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: select/range clamping, serial and foreground resync, color mode mapping, native import/save/remap/quantize parameters; studio-color/ai-policy palette and editor bridge primitives; optimistic state not independently proven."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPalettePresets.cs",
@@ -1194,29 +1413,40 @@
     "sha256": "750e8b2df5369b28f8476cb18d620310975afcd12bd908303226573fa300404f",
     "state": "partially_verified_behavior",
     "evidence": [
-      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run"
-    ]
+      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run",
+      "Studio source map: studio-ai-policy::palette/local::{read_palette,load_palettes}; ai-policy-001 40 read+4 index. Non-GPL indexes only, as original."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPreferences.cs",
     "domain": "studio-animation",
     "sha256": "638428c4384f87cd01a8bd4e95d573fc5a92a6701851cadf3682785eb4464752",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: engine settings/style/value dialog; editor-fs runtime language/preferences."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPresetBrowser.cs",
     "domain": "studio-animation",
     "sha256": "279c29c5c026f886585869947c70ea6affda78d464ad21151ba4f03e2bccab87",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-ai-policy palette read/index; native save/import/delete/search/menu user palette host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPreviewInteraction.cs",
     "domain": "studio-animation",
     "sha256": "21a53ed5bb7ad7db3d0d5638662d995aa6d2a25db4a4aaece8e661fe5c1e5475",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: mouse pan/zoom/geometry."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioProjectFiles.cs",
@@ -1224,22 +1454,31 @@
     "sha256": "0a0d6d926c5388486660f43ef2d5bb02bc9e9847bea29dff4ffc11b1167b16d4",
     "state": "partially_verified_behavior",
     "evidence": [
-      "301 sequential,263 sync cases with actual C# sidecars byte exact; root gates, live editor poll host pending"
-    ]
+      "301 sequential,263 sync cases with actual C# sidecars byte exact; root gates, live editor poll host pending",
+      "Studio source map: editor-core::project_file, editor-fs::exchange::{save_workspace,read_resume}, studio-project-tracker::Tracker::sync ordinary SaveAs sidecar, document-usecases binder. Picker/open/remember pointer/folder reveal host.",
+      "301 C# ordinary SaveAs/263 sync, byte exact, host poll integration pending"
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioProperties.cs",
     "domain": "studio-animation",
     "sha256": "b20021f3ce9a890719a23996c84c86e4c336ea994d821d589899b96257876c3c",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: native tool/settings/layer/cel matrix state projection, commands; studio-format Document core separate; presentation state not replayed."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPyxel.cs",
     "domain": "studio-animation",
     "sha256": "04b91c1cb3abd68c2ab56be41f1f20e61c085d8c8fc5da1551ef31d7880cb50e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: editor-fs::pyxel::{PyxelService,RenderResult}, studio-ai-policy::policy Session/target; runtime-001/AI-001; renderer/apply dialog/bridge host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPyxelAi.cs",
@@ -1247,8 +1486,10 @@
     "sha256": "9dac29d5caafe041cc917fdb76f6ef97016fca124ae8a5bf70bc0e131a45e973",
     "state": "partially_verified_behavior",
     "evidence": [
-      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run"
-    ]
+      "89 independent original C# scenarios,530059 exact pixels,root gates pass; live external AI/renderer/editor not run",
+      "Studio source map: studio-ai-policy::local/policy::{start_session,claim_request,context,contact_sheet,Session,commit_args,parse_receipt}; ai-policy-001, positive editor commit host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioPyxelService.cs",
@@ -1256,8 +1497,10 @@
     "sha256": "b8872e0fa2037b679348608e8ac3fa465957147ed0f254d48967f909b34e04fc",
     "state": "partially_verified_behavior",
     "evidence": [
-      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
-    ]
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending",
+      "Studio source map: editor-fs::pyxel::{read_result,discover_python,PyxelService}; runtime-001 synthetic renderer; actual installed runtime pending."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioRigActions.cs",
@@ -1265,8 +1508,10 @@
     "sha256": "c9ac5850035ab0e9590dfb8dea7a8a7fe2ab4aab7c557d6747db7a66557fde57",
     "state": "partially_verified_behavior",
     "evidence": [
-      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending"
-    ]
+      "12 full Create actual C# scenes,152 ASE frames and4704000 pixels,6 editor trace exact; root all-features gates; actual editor host pending",
+      "Studio source map: hair-rig-workflow::{generate,EditorPort}, workflow-port-001 6 exact traces; real host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSessionRestore.cs",
@@ -1275,8 +1520,10 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
-      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
-    ]
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending",
+      "Studio source map: editor-fs::exchange::{save_workspace,close_saved,cancel_exit,read_resume}, studio-files/session and studio-format/session; native reopen/activation host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSessionState.cs",
@@ -1284,29 +1531,40 @@
     "sha256": "05075e1263243cb0dff822b0e4d659b40c227d9c3413a37bb5cb787731d5c8ff",
     "state": "partially_verified_behavior",
     "evidence": [
-      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
-    ]
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
+      "Studio source map: studio-format::session::document_order, studio-files::session_files::{resolve,resolve_from_directory}; format-001."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSettingCatalog.cs",
     "domain": "studio-animation",
     "sha256": "1068e0cd94a6028a2fe44d1c986f8cf53416545acf276593069856610f292895",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: 45 fixed setting ID/range/choices/visibility metadata; preserve in UI option contract, not engine rewrite. No independent oracle."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioShortcuts.cs",
     "domain": "studio-animation",
     "sha256": "a73ff6aff0cc08dcbe136a22550e146fbd9732ec5398543c96e20a0a1a97b9a5",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: parse entries, platform KeyGesture normalization, import/export commands/dialog; native engine authority, input adapter not replayed."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSizeDialogs.cs",
     "domain": "studio-animation",
     "sha256": "cb721280bac85f82d7fa83bc23ea935c40b632804805d8233e09321f5267c767",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: size/canvas dialog constraints and command encoding; actual native transform engine; blank format does not prove resize."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioSnapshot.cs",
@@ -1314,8 +1572,10 @@
     "sha256": "6cb136bbaae134260acd15713274c9510bce176f7c183c7f3afd409e27209fa8",
     "state": "partially_verified_behavior",
     "evidence": [
-      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
-    ]
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending",
+      "Studio source map: editor-fs::exchange::snapshot_directory + revision check, export_clean stop/save; studio-files snapshot loader. Live native snapshot untested."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioTemplateBinding.cs",
@@ -1323,43 +1583,60 @@
     "sha256": "43edfabfcb6572d9ada69fafc8bedb0a00e7b4dbc8f26eaeddc7ac4a6b37b436",
     "state": "partially_verified_behavior",
     "evidence": [
-      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later"
-    ]
+      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later",
+      "Studio source map: studio-document-usecases::bind_template/Live 12 exact binding traces, evidence-004; host pointer/UI state updates."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioTimeline.cs",
     "domain": "studio-animation",
     "sha256": "41c94dff33719ec002496a551e1fe37c2a8188a1ff1ba44586552f1bf46b75ae",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-core::timeline::{resolve_frame_release,select_frame_range,transfer_frame_range,move_tag_range,visible_tag_range,tag_frame_delta}; R003 aggregate; native commands/mouse geometry/display host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioUiState.cs",
     "domain": "studio-animation",
     "sha256": "9a3e1d455e812091af5db403a64ae4dea828cf24d95d622ca17bf993bd30759a",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: framework-neutral presentation model, not domain authority; recreate for UI using engine snapshot. No domain logic."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioWorkspace.cs",
     "domain": "studio-animation",
     "sha256": "26c1dcfcc113b2ad95352a6c6caf856b34d4643084e8ad0a15caf6d3d0bf1f52",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: interface-to-UI state/menus/localizer/tools; editor bridge, protocol locale, timeline and color support; actual sync/routing pending."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/YeGuoNativeStudio.cs",
     "domain": "studio-animation",
     "sha256": "0f6270da59439f8202c55840abbde898d30822af1bdba1140855315878ce93cb",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "Studio source map: studio-format::document, studio-files::document_files (8197 operations/1136 exact files); native tool ownership/playback/render binding host."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Studio/YeGuoStudioCanvas.cs",
     "domain": "studio-animation",
     "sha256": "543ea156f314a1be742690f8d4370d55af9808ea6b24b790500a41e6e50590a1",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [
+      "Studio source map: coordinate transform, draw path geometry/raster display; engine retained, sidecar document pixel edit model tested; no standalone canvas port."
+    ],
+    "phase_classification": "HOST"
   },
   {
     "original": "YeGuo-P/Features/Studio/YeGuoStudioDocument.cs",
@@ -1367,8 +1644,10 @@
     "sha256": "1acdbcc47a0b90432c8ac2fd76704201696a0bd59cf9dc96ddbd58125c2f46d1",
     "state": "partially_verified_behavior",
     "evidence": [
-      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending"
-    ]
+      "8197 sequential original operations,1136 files root replay PASS; parent traversal rejected; native UI rendering pending",
+      "Studio source map: studio-format::document + studio-files::document_files, studio-document-001 8197 ops/1136 files; sidecar safe path rejection."
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyAtlasDraft.cs",
@@ -1378,14 +1657,16 @@
     "evidence": [
       "721 original C# rules, float bitwise, root replay PASS; image host pending",
       "138 atlas IO scenarios 64PNG 37,632,000 pixels zero diff; root workspace gates PASS"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyBatchActions.cs",
     "domain": "wardrobe",
     "sha256": "603758e40a17aefc5f6075e07187059e1ce19383cbed7f16509b7793ef6e14a6",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyBatchImport.cs",
@@ -1395,7 +1676,8 @@
     "evidence": [
       "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending",
       "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyGarmentLibrary.cs",
@@ -1404,7 +1686,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/DiyManageActions.cs",
@@ -1414,14 +1697,16 @@
     "evidence": [
       "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending",
       "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/LayeredHairPreview.cs",
     "domain": "wardrobe",
     "sha256": "266744e31612833e647c257c75d4605fdae5393ce741c986940cd25bd2d222d3",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/OutfitHistory.cs",
@@ -1430,14 +1715,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R003 55617 differential cases; only covered public behaviors; production host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeActions.cs",
     "domain": "wardrobe",
     "sha256": "58b563c023944581074c5d308ec34e54932b1782fdeed59be1f02c628a928465",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeBatch.cs",
@@ -1446,14 +1733,16 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "R004 12 scenarios + cross-import; synthetic files and ASCII comparator; full production host pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeBatchActions.cs",
     "domain": "wardrobe",
     "sha256": "4c86ef2f9584b77b50cecf95c1ab297db2a7b6b5a3cdf0281f889d7b2cd75f24",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeSaveDialog.cs",
@@ -1462,7 +1751,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "1280 original C# asset source/ensure decisions and32 overwrite decisions; root PApp explicit duplicate gate test pass; actual source port/GUI pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeStore.cs",
@@ -1472,14 +1762,16 @@
     "evidence": [
       "R004 12 scenarios + cross-import; synthetic files and ASCII comparator; full production host pending",
       "R010 Windows ICU 13456 actual comparisons (four cultures) zero diff; actual host use pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/MainWindow.axaml",
     "domain": "desktop-host-build",
     "sha256": "815327fb90857e0794dfdae6d078cc0599373b4aeb4a24cea9ee1a3fce2d7671",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "UI_OR_APPLICATION_HOST_MAPPING"
   },
   {
     "original": "YeGuo-P/MainWindow.axaml.cs",
@@ -1491,7 +1783,8 @@
       "2100 real original C# P catalog orchestration cases,2440 official index rows,1000 outfits,root gates pass; real Assets port and other UI/application functions pending",
       "Actual physical P Assets host 10 ygc,180 images per loose/packed mode exact,36 baked+20 thumbs+12 rows; root file fixture and gates pass; actual user data not used",
       "Headless PApp actual startup,10ygc,2400 C# pixels,wardrobe/favorite restart,DIY new and replacement/cache invalidation passed root integration test; UI pending"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Program.cs",
@@ -1500,98 +1793,112 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Tests/AnimationImportSmoke.cs",
     "domain": "verification",
     "sha256": "648086d0c2412ff0ae8be04b7415f131a734221d41ef4b79c8af23051cd83e74",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/CatalogPngRoundtripVerification.cs",
     "domain": "verification",
     "sha256": "83014dab43dcf1e1734d1b4bff014f3653b8af5032e23ac0713b91784c996735",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/CostumePackStoreSmoke.cs",
     "domain": "verification",
     "sha256": "679b57be6d9046287601afe50ab61e357f2b79f67dc750f055dc5425bd8efb99",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/HairSplitCheck.cs",
     "domain": "verification",
     "sha256": "1a18ce2eeb0a147968283dfdfe2bf7e26d71d7c1b4ba2dc08d68ce76dacce660",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/HairSplitCheck.csproj",
     "domain": "verification",
     "sha256": "95743a7d7e23e4aae4bdd208d35758adfd9b0ca2091601d7137c83230a9794b2",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/HistorySmoke.cs",
     "domain": "verification",
     "sha256": "2dd69e0c546c4c86ff0b598bd5d8119106784b40d3cf3f7baaa81107a946ed69",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/HistorySmoke.csproj",
     "domain": "verification",
     "sha256": "d2e6ecf22ebfa8ee9e3aa393bd15a271afc933105375e901e1490b7b397d48d3",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/LegacyPicaLayerExporter.cs",
     "domain": "verification",
     "sha256": "ab245fe1909d762609c1cdbb9a00db7d41de1c1a36b355542090bdac42d41497",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/PoseImportSmoke.cs",
     "domain": "verification",
     "sha256": "20c00eddd384700a384bb1960a33136b8bff54578f0868bb8096160da3f16ef0",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/PyxelSmoke/PyxelSmoke.cs",
     "domain": "verification",
     "sha256": "1ae4772db89e338cc30bed38100137b88458e3ccb2b8f77e76aa50050e9aeb04",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/PyxelSmoke/PyxelSmoke.csproj",
     "domain": "verification",
     "sha256": "aa76cd44598f45a12bf0da709cd0f5ce03855fb5c58bf79207f1219c243f24e8",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/RigGenerationSmoke.cs",
     "domain": "verification",
     "sha256": "67b736a2539ec2271fddc549be73c22fa6a573b95768777d03ae83edcfc90bfc",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/SnapshotExportSmoke.cs",
     "domain": "verification",
     "sha256": "58a32fd0fda452a799b15403782151c37ec804981c10b2fdd4c09d70bdd78f4f",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/SoftwareUpdateSmoke/Program.cs",
@@ -1600,90 +1907,103 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
-    ]
+    ],
+    "phase_classification": "PARTIAL"
   },
   {
     "original": "YeGuo-P/Tests/SoftwareUpdateSmoke/SoftwareUpdateSmoke.csproj",
     "domain": "verification",
     "sha256": "e57cf392b0655eb6d3e0ebd1828a27f7d1a721bba19934fe9ed2d4f05cb007fc",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/StudioBlankDocumentSmoke.cs",
     "domain": "verification",
     "sha256": "bec0ba6a8f95c467d0e6f8ebc353bfa8eb81b8660ad8ae52d601628d7b14a68e",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/Tests/StudioSessionStateSmoke.cs",
     "domain": "verification",
     "sha256": "4765f5191a305ac1a9bd29c6de4dd8145d7e7ab9a041f93eafa6898901616315",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "YeGuo-P/YeGuo.UI.Prototype.csproj",
     "domain": "desktop-host-build",
     "sha256": "ae656427cc3bc5ba741151dffbf27f924194881904c3dfe3185c93aefeaa3be9",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "Build-Local.ps1",
     "domain": "desktop-host-build",
     "sha256": "12b61e2d2c1e494a10f8c0e147d8c3c0414768851a359706e20b22834384b8c0",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "Build.cmd",
     "domain": "desktop-host-build",
     "sha256": "1baeeb2bbf5b0244ca3b51dc8da1a5ee1f92be6727011edc66de6ec05c3b989f",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "build.py",
     "domain": "desktop-host-build",
     "sha256": "ce72d2f40e55b1e4183fce5a71e6d3dbb2062748ed0b66f3a4c2056680bd3363",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "WindowsSetup.cs",
     "domain": "desktop-host-build",
     "sha256": "062db77d505a55713cbf7f46f836d74d87b37e0aca939445e40031e7bf33a61c",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "README.md",
     "domain": "desktop-host-build",
     "sha256": "81d9ffef3bec038e5baa4acdbafc7782e77ab60bf648d496659e58bd12ee4f35",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "releases.win-x64.json",
     "domain": "desktop-host-build",
     "sha256": "3179aab12f7798976c9aeca7864473b5169b5dd621c87093c1bf8e6e4ce4da5a",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "UPDATE-MANIFEST.md",
     "domain": "desktop-host-build",
     "sha256": "9fb654b4c95a712130307bfb4fce28341d836ea711b03e4b12280655fcb5e0fb",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   },
   {
     "original": "update.json",
     "domain": "desktop-host-build",
     "sha256": "a7a5ca813dab4647efe707955bb83f818d0e0fc18025aaecde45989ea5b4135e",
     "state": "unmapped_behavior",
-    "evidence": []
+    "evidence": [],
+    "phase_classification": "LEGACY_TEST_BUILD_OR_METADATA"
   }
 ]

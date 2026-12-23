@@ -40,6 +40,13 @@ pub struct Pools {
     clock: Instant,
     jitter: AtomicU64,
 }
+/// A shared local decode slot for repair paths as well as downloads.
+pub struct LocalPermit<'a>(&'a Pools);
+impl Drop for LocalPermit<'_> {
+    fn drop(&mut self) {
+        self.0.local_exit()
+    }
+}
 impl Default for Pools {
     fn default() -> Self {
         let n = std::thread::available_parallelism()
@@ -120,6 +127,10 @@ impl Pools {
                 .unwrap()
                 .0;
         }
+    }
+    pub fn enter_local(&self, cancelled: &dyn Fn() -> bool) -> Outcome<LocalPermit<'_>> {
+        self.local(cancelled)?;
+        Ok(LocalPermit(self))
     }
     fn local_exit(&self) {
         self.state.lock().unwrap().local_active -= 1;

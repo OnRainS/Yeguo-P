@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_asset_prep_r002\\strip_result.json",
+  "worker_evidence_sha256": "143fa77dcd5946f71be6e5519fd67f2709324fb8b9072140b3547c17713fa59a",
+  "scope": "r002 nine actual C# H5 strip boundary/alpha tests, 5973000 exact pixels plus earlier two physical copy/template/cached-animation fixtures; root three integration tests passed",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "root asset prep three actual fixture integration tests pass"
+}

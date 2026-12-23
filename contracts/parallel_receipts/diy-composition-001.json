@@ -5,5 +5,9 @@
   "root_workspace_test_all_features": true,
   "root_workspace_clippy_all_features": true,
   "root_architecture_gate": true,
-  "root_frozen_fixture_replay": "pending"
+  "root_frozen_fixture_replay": {
+    "status": "pass",
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\diy_root_replay\\evidence-r001\\root_result.json",
+    "sha256": "bd37cbb067b04ce4bc225752db6d55764f5434f4dad6ec6a4811a370978fabc4"
+  }
 }

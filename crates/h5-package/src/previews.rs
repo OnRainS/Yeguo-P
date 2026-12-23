@@ -434,3 +434,64 @@ pub fn needs_animation_preview_repair(
             && s.get("path").is_some()
     }))
 }
+
+/// Studio editor animation source (not the bounded catalog-preview generator).
+/// The full raw strip preserves the original 700x840 sequence and separately
+/// encoded alpha. Missing/unknown variants are errors, never single-frame imports.
+pub fn studio_animation_strip<R: Read + Seek>(
+    reader: R,
+    code: &str,
+) -> io::Result<Option<RgbaImage>> {
+    let mut z = archive(reader)?;
+    let data = read_json(&mut z, "data.json")?;
+    if !data["symbols"].is_array() {
+        return Err(invalid("data.json missing symbols"));
+    }
+    let wanted = format!("{code}_Animate").to_ascii_lowercase();
+    let mut found_variant = false;
+    let mut exact = None;
+    for symbol in objects(&data["symbols"]) {
+        let Some(name) = strval(&symbol["className"]) else {
+            continue;
+        };
+        let name = name.to_ascii_lowercase();
+        if name.starts_with(&wanted) {
+            found_variant = true;
+            if name == wanted && exact.is_none() {
+                exact = Some(symbol);
+            }
+        }
+    }
+    let Some(symbol) = exact else {
+        return if found_variant {
+            Err(invalid("unknown animation symbol"))
+        } else {
+            Ok(None)
+        };
+    };
+    let mut strip = symbol_image(&mut z, symbol, false)?;
+    if let Some(path) = nonblank(&symbol["alpha"]) {
+        let alpha = decode_image(&entry(&mut z, &path)?.ok_or_else(|| missing(&path))?)?;
+        if strip.dimensions() != alpha.dimensions() {
+            return Err(invalid("animation alpha dimensions mismatch"));
+        }
+        apply_alpha(&mut strip, &alpha);
+    }
+    let (w, h) = strip.dimensions();
+    let cell_width = match h {
+        150 => 100,
+        840 => 700,
+        _ => return Err(invalid("unsupported animation strip height")),
+    };
+    let count = w.div_ceil(cell_width);
+    if w > 8192
+        || h > 8192
+        || u64::from(w) * u64::from(h) > 16_000_000
+        || !(1..=256).contains(&count)
+        || (cell_width == 700 && !w.is_multiple_of(cell_width))
+        || count * cell_width - w > 10
+    {
+        return Err(invalid("unsupported animation strip dimensions"));
+    }
+    Ok(Some(strip))
+}

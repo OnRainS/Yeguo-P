@@ -1,4 +1,5 @@
 //! Minimal headless composition using existing policy modules, not a second update engine.
+mod parallel;
 use serde_json::json;
 use std::{
     fs,
@@ -274,7 +275,7 @@ impl<S: Source> Shared<S> {
         if !request.mode.download && !request.mode.full_audit {
             return Ok(RunResult::Confirmed(snapshot.count()));
         }
-        let mut port = Port::new(self, &cancel, None);
+        let mut executor = parallel::Parallel::new(self, &cancel);
         let mut state_files = StateFiles {
             state: self.paths.state_file(),
             failures: self
@@ -283,8 +284,7 @@ impl<S: Source> Shared<S> {
                 .with_file_name("resource_failures.json"),
         };
         if request.mode.download {
-            let result = core::run_bulk(&mut port, snapshot.records())?;
-            port.release();
+            let result = core::run_bulk_with(&mut executor, snapshot.records())?;
             let state = SavedState::checked(
                 name,
                 now,
@@ -297,8 +297,7 @@ impl<S: Source> Shared<S> {
             job.counts(result.counts.ready());
             Ok(RunResult::Updated(result))
         } else {
-            let counts = core::audit(&mut port, snapshot.records())?;
-            port.release();
+            let counts = executor.audit(snapshot.records())?;
             state_files
                 .save_state(&SavedState::checked(
                     name,
@@ -415,6 +414,10 @@ impl<S: Source> ItemPort for Port<'_, S> {
         let Some(archive) = &self.archive else {
             return Ok(false);
         };
+        let _slot = self
+            .shared
+            .pools
+            .enter_local(&|| self.cancel.is_cancelled())?;
         Ok(yeguo_h5_package::process_official_zip_to_dir(
             archive,
             &r.code,
@@ -490,8 +493,8 @@ impl<S: Source> EnsurePort for Port<'_, S> {
         self.release()
     }
 }
-/// Exact frozen C# scheduler limits. The existing sequential core runner is reused here; parallelism
-/// is not claimed by the fixture. Transfer slots still use real adaptive limiter and local admission.
+/// Exact frozen C# scheduler limits. The bounded host uses these values;
+/// transfer slots still use the real adaptive limiter and local admission.
 pub fn original_worker_limits(logical_cpus: usize) -> (usize, usize, usize, usize, usize) {
     let local = logical_cpus
         .saturating_mul(4)

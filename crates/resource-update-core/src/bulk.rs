@@ -132,9 +132,48 @@ fn apply_done(c: &mut BulkCounts, v: ItemDone) {
         ItemDone::Updated => c.updated += 1,
     }
 }
-/// Deterministic headless runner. A production async host uses the same process_item and
-/// round reducer with bounded worker pools (bulk 24+local, retry 2). This runner does not sleep.
+/// A round executor supplies scheduling only. Item behavior, retry selection,
+/// accounting, ordering and failure classification remain in this reducer.
+pub trait RoundExecutor {
+    fn cancelled(&self) -> bool;
+    fn wait_retry(&mut self, round: u8, min_ms: u64, max_ms: u64) -> Outcome<()>;
+    fn execute_round(
+        &mut self,
+        round: u8,
+        records: &[CostumeRecord],
+        queue: &[usize],
+        accept: &mut dyn FnMut(usize, Outcome<ItemDone>) -> Outcome<()>,
+    ) -> Outcome<()>;
+}
+struct Sequential<'a, P>(&'a mut P);
+impl<P: ItemPort> RoundExecutor for Sequential<'_, P> {
+    fn cancelled(&self) -> bool {
+        self.0.cancelled()
+    }
+    fn wait_retry(&mut self, round: u8, min_ms: u64, max_ms: u64) -> Outcome<()> {
+        self.0.wait_retry(round, min_ms, max_ms)
+    }
+    fn execute_round(
+        &mut self,
+        _: u8,
+        records: &[CostumeRecord],
+        queue: &[usize],
+        accept: &mut dyn FnMut(usize, Outcome<ItemDone>) -> Outcome<()>,
+    ) -> Outcome<()> {
+        for &i in queue {
+            canceled(self.0)?;
+            accept(i, process_item(self.0, &records[i]))?;
+        }
+        Ok(())
+    }
+}
 pub fn run_bulk<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<BulkResult> {
+    run_bulk_with(&mut Sequential(p), records)
+}
+pub fn run_bulk_with<E: RoundExecutor>(
+    p: &mut E,
+    records: &[CostumeRecord],
+) -> Outcome<BulkResult> {
     let mut c = BulkCounts::default();
     let mut failures: BTreeMap<String, (usize, FailedItem)> = BTreeMap::new();
     let mut queue = (0..records.len()).collect::<Vec<_>>();
@@ -151,11 +190,12 @@ pub fn run_bulk<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<Bu
             let (lo, hi) = delay_range_ms(i32::from(round));
             p.wait_retry(round, lo, hi)?;
         }
-        for &i in &queue {
-            canceled(p)?;
+        if p.cancelled() {
+            return Err(TaskError::Cancelled);
+        }
+        p.execute_round(round, records, &queue, &mut |i, result| {
             let r = &records[i];
             let key = r.code.to_ascii_lowercase();
-            let result = process_item(p, r);
             if round > 0 {
                 c.retry_attempts += 1
             }
@@ -187,21 +227,24 @@ pub fn run_bulk<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<Bu
                     }
                 }
             }
-        }
+            Ok(())
+        })?;
     }
     Ok(BulkResult {
         counts: c,
         failures: failures.into_values().map(|(_, f)| f).collect(),
     })
 }
-pub fn audit<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<AuditCounts> {
+pub fn inspect_item<P: ItemPort>(p: &mut P, r: &CostumeRecord) -> Outcome<CacheStatus> {
+    canceled(p)?;
+    let archive = r.downloadable() && !p.is_packed(r)? && p.find_archive(r)?;
+    p.inspect(r, archive, false)
+}
+pub fn reduce_audit(
+    results: impl IntoIterator<Item = Outcome<CacheStatus>>,
+) -> Outcome<AuditCounts> {
     let mut counts = AuditCounts::default();
-    for r in records {
-        canceled(p)?;
-        let result = (|| {
-            let archive = r.downloadable() && !p.is_packed(r)? && p.find_archive(r)?;
-            p.inspect(r, archive, false)
-        })();
+    for result in results {
         match result {
             Ok(s) => counts.add(s),
             Err(TaskError::Failed(RetryError::LocalIo)) => counts.failed += 1,
@@ -209,6 +252,9 @@ pub fn audit<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<Audit
         }
     }
     Ok(counts)
+}
+pub fn audit<P: ItemPort>(p: &mut P, records: &[CostumeRecord]) -> Outcome<AuditCounts> {
+    reduce_audit(records.iter().map(|r| inspect_item(p, r)))
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedState {

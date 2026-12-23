@@ -42,6 +42,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "base64"
+version = "0.23.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1342,6 +1348,27 @@ dependencies = [
  "uuid",
  "yeguo-h5-package",
  "yeguo-text",
+]
+
+[[package]]
+name = "yeguo-studio-asset-prep"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "image",
+ "regex",
+ "serde_json",
+ "uuid",
+ "yeguo-diy-core",
+ "yeguo-diy-manage-batch",
+ "yeguo-h5-package",
+ "yeguo-hair-rig-adapter",
+ "yeguo-hair-rig-workflow",
+ "yeguo-raster",
+ "yeguo-studio-core",
+ "yeguo-studio-files",
+ "yeguo-studio-format",
+ "zip",
 ]
 
 [[package]]
