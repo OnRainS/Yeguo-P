@@ -94,3 +94,7 @@ Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文�
 
 ## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel L integrated + Nanolize
 65 crate，18纯核心+5纯格式闸门，workspace all-features test/clippy PASS。Light PE version 64实际.NET对照、Studio color 8582实际C#计算、resource update singleflight 8真实C#并发对照均零差。Nanolize 共用BOM及DIY H5权威路径，根官方 tokenizer 同8源/配置文件9958→8531，净1427/-14.33%（CRLF统一前后；不算全库），新增453216字节旧算法冻结对照及114实际.NET编码fixture做成默认自动测试，根 targeted test/clippy PASS。独立89原C# palette、530059 Skia像素及6crate测试通过。证据 root-nano-dedup-002/result.json。K p-asset fixture迁F并从Git清理、temp唯一目录用完清理，根实际重测全PASS；原208/dirty/正式包没动。PApp/Light composition、Studio bind-close45、transfer8已独立冻结待合并。最终 mixed DIY组合发现真实透明PNG差异：GetPixel fixed24 与 SKImage.Encode float32 是两种API，保留前者、正确复用后者为共享输出权威，正修复及全量重放，不放宽阈值。用户期待全部非UI收口后再选UI。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel M root headless composition
+68生产/适配crate（另Light与通用验收工具），18纯核心+5纯格式，workspace all-features test/clippy PASS。PApp真实10ygc/原C#2400像素、收藏衣柜持久化/重启、DIY真实H5入库及覆盖原衣服缓存重绘的三端到端组合已运行根测试。Light根CLI F:/Rust/YeGuoRustBuild/evidence/root-light-headless-011896bf/result.json：真实Win32激活、WPF 15000px完全一致、保存/读取/缓存、5路由、4改写、3过期拦截、实际私桥明示UNAVAILABLE_NOT_APPLIED；不伪造成功。Studio 45绑定/普通关闭、资源8真实localhost/C#传输及169200px均已合入。新增ARCHITECTURE.md与Studio/Light/Resource宿主明确范围。不动原208/dirty/正式包。最终 alpha fix 已在独立实际Skia穷举458752px、混合DIY 15/121PNG/1797600px、H5 438/Pica26/Catalog198实际原证据重放零差；将统一patch并与scanner共同合入。剩最后少量P actions/asset prep、Studio普通SaveAs、Resource headless组合，之后冻结核心并明确真实宿主欠项。

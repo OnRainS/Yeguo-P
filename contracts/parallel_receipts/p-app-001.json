@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\p_app\\result.json",
+  "worker_evidence_sha256": "b17866c091bba5ef10738f75eb627306b0f821208e31a16d34d8a0009fcab756",
+  "scope": "3 actual headless P composition scenarios,10 ygc +2400 original C# pixels, favorites/wardrobe restart,DIY H5 and replacement/cache refresh; root actual fixture passes",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "root composition integration test pass"
+}

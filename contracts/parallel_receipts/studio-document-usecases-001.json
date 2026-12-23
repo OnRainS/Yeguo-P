@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_document_usecases\\evidence-004\\result.json",
+  "worker_evidence_sha256": "68391384013c430cebe6b62b1a18d7f1f24e7e4fe2dfeba55da3de2b61488e21",
+  "scope": "45 original C# binding/ordinary close control flows, explicit host decisions; root gates pass",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

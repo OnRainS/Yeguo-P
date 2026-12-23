@@ -1,0 +1,13 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_headless_composition\\evidence_final\\result.json",
+  "worker_evidence_sha256": "f44786f9908f57db27bdf3a174050f772fa2f27f1874ad7db89f8208fadb6d5c",
+  "scope": "real Win32 activation,15,000 WPF pixels,5 routes,4 rewrite,3 stale rejections; explicit private bridge unavailable NOT_APPLIED; root CLI replay pass",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": {
+    "status": "pass",
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\evidence\\root-light-headless-011896bf\\result.json",
+    "sha256": "e68884a433ef210a02f6d66f21c9267ee7f27e574d38418e9889a05f65a9abbc"
+  }
+}

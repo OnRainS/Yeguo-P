@@ -308,7 +308,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Light browser port scoped tests 128 combinations, 11 IPC, isolated actual Ruffle AVM1/2; only Light main native host and private game bridge pending",
-      "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque"
+      "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque",
+      "Light root CLI composition real Win32 +15000 pixels WPF +5 routes+3 stale rejects; private bridge explicit unavailable"
     ]
   },
   {
@@ -799,7 +800,8 @@
       "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending",
       "420 bulk/transfer C# replay 0 diff; real network concurrency pending",
       "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending",
-      "8 original C# concurrent UpdateOperation behaviors actual; root all-features gates; full transport composition pending"
+      "8 original C# concurrent UpdateOperation behaviors actual; root all-features gates; full transport composition pending",
+      "8 actual C# localhost HTTP transfer states,18 PNG169200px; root gates pass, production transport/parallel scheduler pending"
     ]
   },
   {
@@ -1036,8 +1038,10 @@
     "original": "YeGuo-P/Features/Studio/StudioDocumentClose.cs",
     "domain": "studio-animation",
     "sha256": "e0f53e7db4e3d8450fec765632d16a312a68401d9fd035d56e3dca907c44b95e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioDocuments.cs",
@@ -1307,8 +1311,10 @@
     "original": "YeGuo-P/Features/Studio/StudioTemplateBinding.cs",
     "domain": "studio-animation",
     "sha256": "43edfabfcb6572d9ada69fafc8bedb0a00e7b4dbc8f26eaeddc7ac4a6b37b436",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "45 actual C# binding/ordinary document-close traces; root all-features gates, native actual GUI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioTimeline.cs",
@@ -1469,7 +1475,8 @@
     "evidence": [
       "180 actual C# P actor offscreen preview cases, pixels and dynamic signatures exact; host Assets and other UI/application functions pending",
       "2100 real original C# P catalog orchestration cases,2440 official index rows,1000 outfits,root gates pass; real Assets port and other UI/application functions pending",
-      "Actual physical P Assets host 10 ygc,180 images per loose/packed mode exact,36 baked+20 thumbs+12 rows; root file fixture and gates pass; actual user data not used"
+      "Actual physical P Assets host 10 ygc,180 images per loose/packed mode exact,36 baked+20 thumbs+12 rows; root file fixture and gates pass; actual user data not used",
+      "Headless PApp actual startup,10ygc,2400 C# pixels,wardrobe/favorite restart,DIY new and replacement/cache invalidation passed root integration test; UI pending"
     ]
   },
   {

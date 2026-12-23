@@ -1007,6 +1007,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-headless-composition"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "yeguo-appearance",
+ "yeguo-light-browser-port",
+ "yeguo-light-core",
+ "yeguo-light-dress-flow",
+ "yeguo-light-files",
+ "yeguo-light-paths",
+ "yeguo-light-preview",
+ "yeguo-light-preview-bridge",
+ "yeguo-light-runtime-contract",
+ "yeguo-light-session-port",
+ "yeguo-light-viewport",
+]
+
+[[package]]
 name = "yeguo-light-paths"
 version = "0.1.0"
 dependencies = [
@@ -1096,6 +1115,34 @@ dependencies = [
  "yeguo-catalog-face",
  "yeguo-light-preview-render",
  "yeguo-studio-core",
+]
+
+[[package]]
+name = "yeguo-p-app"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "yeguo-app-bootstrap",
+ "yeguo-appearance",
+ "yeguo-catalog",
+ "yeguo-catalog-face",
+ "yeguo-diy-core",
+ "yeguo-diy-files",
+ "yeguo-diy-h5-bridge",
+ "yeguo-import-bridge",
+ "yeguo-import-fs",
+ "yeguo-p-actor-preview",
+ "yeguo-p-asset-host",
+ "yeguo-p-catalog",
+ "yeguo-raster",
+ "yeguo-resource-pack",
+ "yeguo-storage-fs",
+ "yeguo-studio-core",
+ "yeguo-text",
+ "yeguo-text-icu",
+ "yeguo-wardrobe",
+ "yeguo-wardrobe-json",
 ]
 
 [[package]]
@@ -1196,6 +1243,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-resource-transfer-host"
+version = "0.1.0"
+dependencies = [
+ "md-5",
+ "serde_json",
+ "yeguo-h5-package",
+ "yeguo-resource-core",
+ "yeguo-resource-pack",
+ "yeguo-resource-update-core",
+ "yeguo-resource-update-io",
+ "yeguo-storage-fs",
+]
+
+[[package]]
 name = "yeguo-resource-update-core"
 version = "0.1.0"
 dependencies = [
@@ -1277,6 +1338,17 @@ dependencies = [
  "yeguo-studio-format",
  "yeguo-text",
  "yeguo-text-icu",
+]
+
+[[package]]
+name = "yeguo-studio-document-usecases"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "uuid",
+ "yeguo-editor-core",
+ "yeguo-editor-fs",
+ "yeguo-studio-format",
 ]
 
 [[package]]

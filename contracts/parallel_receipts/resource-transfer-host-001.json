@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_transfer_host\\evidence\\run-5f5f769c\\result.json",
+  "worker_evidence_sha256": "8982091ede5829450675bb134e40c877690cf51b5ce3233bca5e6ce8dc959e2e",
+  "scope": "8 real C# local HTTP cases,18 PNG 169200 pixels,8 original/JSON entries; no external service",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}
