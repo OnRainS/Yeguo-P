@@ -936,6 +936,7 @@ dependencies = [
  "yeguo-diy-core",
  "yeguo-diy-files",
  "yeguo-diy-h5-bridge",
+ "yeguo-diy-manage-batch",
  "yeguo-h5-package",
  "yeguo-import-fs",
  "yeguo-resource-pack",
@@ -1106,6 +1107,18 @@ name = "yeguo-light-viewport"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-p-actions"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-appearance",
+ "yeguo-diy-core",
+ "yeguo-text",
+ "yeguo-text-icu",
+ "yeguo-wardrobe",
+]
+
+[[package]]
 name = "yeguo-p-actor-preview"
 version = "0.1.0"
 dependencies = [
@@ -1132,6 +1145,7 @@ dependencies = [
  "yeguo-diy-h5-bridge",
  "yeguo-import-bridge",
  "yeguo-import-fs",
+ "yeguo-p-actions",
  "yeguo-p-actor-preview",
  "yeguo-p-asset-host",
  "yeguo-p-catalog",
@@ -1199,6 +1213,26 @@ dependencies = [
 [[package]]
 name = "yeguo-resource-core"
 version = "0.1.0"
+
+[[package]]
+name = "yeguo-resource-headless"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde_json",
+ "yeguo-h5-package",
+ "yeguo-import-fs",
+ "yeguo-resource-index-core",
+ "yeguo-resource-index-json",
+ "yeguo-resource-manifest-core",
+ "yeguo-resource-manifest-json",
+ "yeguo-resource-pack",
+ "yeguo-resource-transfer-host",
+ "yeguo-resource-update-core",
+ "yeguo-resource-update-host",
+ "yeguo-resource-update-io",
+ "yeguo-storage-fs",
+]
 
 [[package]]
 name = "yeguo-resource-index-core"
@@ -1380,6 +1414,17 @@ dependencies = [
  "yeguo-editor-fs",
  "yeguo-storage-fs",
  "yeguo-studio-custom-publish",
+]
+
+[[package]]
+name = "yeguo-studio-project-tracker"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-editor-core",
+ "yeguo-editor-fs",
+ "yeguo-text",
+ "yeguo-text-icu",
 ]
 
 [[package]]

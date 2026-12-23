@@ -98,3 +98,7 @@ Nanolize 按同功能代码统一 BOM decoder 为 yeguo-text::decode_bom，6文�
 
 ## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel M root headless composition
 68生产/适配crate（另Light与通用验收工具），18纯核心+5纯格式，workspace all-features test/clippy PASS。PApp真实10ygc/原C#2400像素、收藏衣柜持久化/重启、DIY真实H5入库及覆盖原衣服缓存重绘的三端到端组合已运行根测试。Light根CLI F:/Rust/YeGuoRustBuild/evidence/root-light-headless-011896bf/result.json：真实Win32激活、WPF 15000px完全一致、保存/读取/缓存、5路由、4改写、3过期拦截、实际私桥明示UNAVAILABLE_NOT_APPLIED；不伪造成功。Studio 45绑定/普通关闭、资源8真实localhost/C#传输及169200px均已合入。新增ARCHITECTURE.md与Studio/Light/Resource宿主明确范围。不动原208/dirty/正式包。最终 alpha fix 已在独立实际Skia穷举458752px、混合DIY 15/121PNG/1797600px、H5 438/Pica26/Catalog198实际原证据重放零差；将统一patch并与scanner共同合入。剩最后少量P actions/asset prep、Studio普通SaveAs、Resource headless组合，之后冻结核心并明确真实宿主欠项。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel N integrated, transparent PNG root cause corrected
+71 crate + 验收工具，18纯核心+5纯格式，workspace --all-features test/clippy PASS。透明混合DIY实际回归根因：原 Skia GetPixel 用fixed24逆预乘，PNG编码用skcms float32；不能混合两个接口或rational补丁。shared raster 正确独立API，H5/Pica/Catalog共用输出算法，保留GetPixel与各画法。独立真实原版689PNG/30,964,732像素、15实际DIY组合/121PNG/1,797,600px/12ZIP、620旧loose对照、458752原Skia双通道像素0差，根合并test/clippy及新增raster回归全过。P-actions 1280+32真源决策，PApp显式同名覆盖，普通SaveAs 301场景263sync，resource headless真实6snapshot/7ensure/3包原字节、retry/状态落盘。原208/dirty/正式包仍保护。正式完整非UI尚待最后Studio asset prep 840/portrait边界与资源并发 round executor（两助手正在收口）；真实GUI/私桥和production网络验收独立。代表当前规模参考老含UI/CEF 431862 tokens vs Rust不含UI 261210，范围不等绝不称作全系统压缩率；同功能精简见Nanolize实测。

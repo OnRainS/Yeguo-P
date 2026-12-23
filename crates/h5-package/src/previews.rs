@@ -1,6 +1,6 @@
 use super::*;
 use crate::pixels::{
-    RgbaImage, apply_alpha, crop, decode_image, encode_png, fit, flip, masked, nearest,
+    RgbaImage, apply_alpha, crop, decode_image, encode_skia_png, fit, flip, masked, nearest,
 };
 pub type PreviewEntries = BTreeMap<String, Vec<u8>>;
 pub(crate) fn head_part(part: &str) -> bool {
@@ -9,7 +9,7 @@ pub(crate) fn head_part(part: &str) -> bool {
         .any(|p| p.eq_ignore_ascii_case(part))
 }
 fn save(entries: &mut PreviewEntries, n: &str, img: &RgbaImage) -> io::Result<()> {
-    entries.insert(n.to_owned(), encode_png(img)?);
+    entries.insert(n.to_owned(), encode_skia_png(img)?);
     Ok(())
 }
 fn direction(img: &RgbaImage, front: u32, back: u32, dir: u32) -> io::Result<RgbaImage> {

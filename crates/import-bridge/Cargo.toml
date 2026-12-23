@@ -14,5 +14,7 @@ zip={version="2.4",default-features=false,features=["deflate"]}
 yeguo-diy-core={path="../diy-core"}
 yeguo-diy-files={path="../diy-files"}
 
+yeguo-diy-manage-batch={path="../diy-manage-batch"}
+
 [dev-dependencies]
 yeguo-diy-h5-bridge={path="../diy-h5-bridge"}

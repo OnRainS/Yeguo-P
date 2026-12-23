@@ -137,6 +137,37 @@ pub fn encode_png(img: &RgbaImage) -> io::Result<Vec<u8>> {
         .map_err(io::Error::other)?;
     Ok(v)
 }
+/// Skia PNG encoder uses skcms float32 inverse on premultiplied channel bytes.
+pub fn skcms_unpremul(mut p: [u8; 4]) -> [u8; 4] {
+    if p[3] == 0 {
+        return [0; 4];
+    }
+    let unit = 1.0f32 / 255.0;
+    let inv = 1.0f32 / (f32::from(p[3]) * unit);
+    for c in &mut p[..3] {
+        *c = (((f32::from(*c) * unit) * inv) * 255.0 + 0.5)
+            .floor()
+            .clamp(0.0, 255.0) as u8;
+    }
+    p
+}
+/// Restores the original premul bytes from GetPixel-normalized RGBA before Skia PNG inverse.
+pub fn normalize_skia_png(img: &mut RgbaImage) {
+    for p in img.pixels_mut() {
+        let a = u32::from(p[3]);
+        let mut pre = p.0;
+        for c in &mut pre[..3] {
+            *c = ((u32::from(*c) * a + 127) / 255) as u8;
+        }
+        p.0 = skcms_unpremul(pre);
+    }
+}
+/// Only for legacy SKImage.Encode(Png) output; raw PNG encoder remains unchanged.
+pub fn encode_skia_png(image: &RgbaImage) -> io::Result<Vec<u8>> {
+    let mut image = image.clone();
+    normalize_skia_png(&mut image);
+    encode_png(&image)
+}
 pub fn crop(img: &RgbaImage, x: u32, y: u32, w: u32, h: u32) -> io::Result<RgbaImage> {
     if w == 0
         || h == 0

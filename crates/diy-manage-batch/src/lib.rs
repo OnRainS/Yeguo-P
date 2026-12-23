@@ -11,6 +11,7 @@ use yeguo_diy_core::{Garment, RenderSettings};
 use yeguo_diy_files as files;
 pub const MAX_FILES: usize = 500;
 pub const MAX_PNG_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_ZIP_ENTRIES: usize = 1024;
 pub const MAX_ZIP_BYTES: u64 = 128 * 1024 * 1024;
 
 fn invalid(msg: impl Into<String>) -> io::Error {
@@ -124,7 +125,7 @@ pub fn scan(
                 }
                 let mut zip = zip::ZipArchive::new(fs::File::open(&file)?)
                     .map_err(|e| invalid(e.to_string()))?;
-                if zip.len() > 1024 {
+                if zip.len() > MAX_ZIP_ENTRIES {
                     return Err(invalid(format!("ZIP 文件条目过多：{name}")));
                 }
                 if zip
@@ -310,9 +311,10 @@ pub struct BatchResult {
 fn trunc_name(name: &str) -> String {
     String::from_utf16_lossy(&name.encode_utf16().take(60).collect::<Vec<_>>())
 }
-/// Loose PNG-only application entry; package import orchestration remains in the H5 adapter.
+/// Shared application batch entry for both loose PNGs and real extracted H5 package candidates.
 /// Callers must resolve the category selection explicitly (no implicit current-category fallback).
-pub fn import_loose_candidates(
+pub fn import_candidates_with(
+    processor: &mut impl files::import::Processor,
     candidates: &[BatchCandidate],
     fallback_part: Option<&str>,
     fallback_sex: Option<i32>,
@@ -323,13 +325,6 @@ pub fn import_loose_candidates(
     let mut result = BatchResult::default();
     let mut reserved = official.to_vec();
     for candidate in candidates {
-        if candidate.package_path.is_some() {
-            result.skipped += 1;
-            result
-                .messages
-                .push(format!("{}：请使用 H5 包导入入口。", candidate.name));
-            continue;
-        }
         let (Some(part), Some(sex)) = (
             candidate.part.as_deref().or(fallback_part),
             candidate.sex.or(fallback_sex),
@@ -351,30 +346,35 @@ pub fn import_loose_candidates(
             continue;
         }
         let attempt = (|| {
-            let inspect = yeguo_atlas_files::inspect(&candidate.path, part)?;
-            if !inspect.can_import_locally() {
-                return Err(invalid(inspect.summary()));
-            }
-            if !inspect.can_wear_in_simulator {
-                result
-                    .messages
-                    .push(format!("{}：{}", candidate.name, inspect.summary()))
+            if candidate.package_path.is_none() {
+                let inspect = yeguo_atlas_files::inspect(&candidate.path, part)?;
+                if !inspect.can_import_locally() {
+                    return Err(invalid(inspect.summary()));
+                }
+                if !inspect.can_wear_in_simulator {
+                    result
+                        .messages
+                        .push(format!("{}：{}", candidate.name, inspect.summary()))
+                }
             }
             let name = trunc_name(&candidate.name);
-            yeguo_diy_h5_bridge::import_h5(files::import::Request {
-                png: &candidate.path,
-                name: &name,
-                part,
-                sex,
-                data,
-                costumes,
-                official: &reserved,
-                source_package: None,
-                source_symbol: None,
-                source_yg: candidate.yg_code.as_deref(),
-                render: candidate.render_settings.clone(),
-                auto_generated_action_poses: candidate.auto_generated_action_poses,
-            })
+            files::import::import(
+                processor,
+                files::import::Request {
+                    png: &candidate.path,
+                    name: &name,
+                    part,
+                    sex,
+                    data,
+                    costumes,
+                    official: &reserved,
+                    source_package: candidate.package_path.as_deref(),
+                    source_symbol: candidate.package_code.as_deref(),
+                    source_yg: candidate.yg_code.as_deref(),
+                    render: candidate.render_settings.clone(),
+                    auto_generated_action_poses: candidate.auto_generated_action_poses,
+                },
+            )
         })();
         match attempt {
             Ok(item) => {
@@ -415,3 +415,24 @@ pub fn import_loose_candidates(
     }
     result
 }
+
+pub fn import_candidates(
+    candidates: &[BatchCandidate],
+    fallback_part: Option<&str>,
+    fallback_sex: Option<i32>,
+    data: &Path,
+    costumes: &Path,
+    official: &[yeguo_diy_core::CostumeKey],
+) -> BatchResult {
+    import_candidates_with(
+        &mut yeguo_diy_h5_bridge::H5Processor,
+        candidates,
+        fallback_part,
+        fallback_sex,
+        data,
+        costumes,
+        official,
+    )
+}
+// Preserve callers of the previous loose-only entry without duplicating business rules.
+pub use import_candidates as import_loose_candidates;

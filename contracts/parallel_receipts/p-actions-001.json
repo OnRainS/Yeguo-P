@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\p_actions\\evidence\\result.json",
+  "worker_evidence_sha256": "674782b12453f8e121b8fc8cdeda320e8dda76495481225414dd9980493d34eb",
+  "scope": "1280 original C# asset import/source and32 wardrobe name gate decisions exact; PApp root default reject duplicate and explicit overwrite integration passes",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

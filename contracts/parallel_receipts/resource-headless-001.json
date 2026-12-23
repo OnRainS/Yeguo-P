@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_headless\\evidence\\run-618254bb\\result.json",
+  "worker_evidence_sha256": "4a6648c138dbe09d77895bf895e1565c103db7450ea9d9daf3e0612ff330874e",
+  "scope": "6 real snapshots,7 ensure routes,3 ZIP original bytes,bulk/retry/persistence local fixture; production concurrent round executor separate",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

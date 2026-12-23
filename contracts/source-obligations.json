@@ -487,7 +487,8 @@
     "sha256": "0d3858b10bec2c8daf27a9c02c5713add935726e6698701b09f2890a33994987",
     "state": "partially_verified_behavior",
     "evidence": [
-      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later",
+      "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
     ]
   },
   {
@@ -572,7 +573,8 @@
     "sha256": "0d42e20cc14a8b2f65d42c74a11efd402e2f603635076b60fadacc940851712d",
     "state": "partially_verified_behavior",
     "evidence": [
-      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later",
+      "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
     ]
   },
   {
@@ -581,7 +583,8 @@
     "sha256": "6092e81a686a0121d3b18283cf905c69368b2c421a854f915690af5531284489",
     "state": "partially_verified_behavior",
     "evidence": [
-      "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending"
+      "24 C# status diff 0,438 PNG independent 7674010 pixels incl 3815810 restored from unchanged source; root build/test; actual host import pending",
+      "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
     ]
   },
   {
@@ -608,7 +611,8 @@
     "sha256": "afc71b4fc8eb9989ef301f603c13a0fdd87e65753065bf1c0f315af350288ab0",
     "state": "partially_verified_behavior",
     "evidence": [
-      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending"
+      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending",
+      "Shared alpha PNG mode corrected; actual 689 PNG30964732 pixels original evidence exact; root raster tests/gates pass"
     ]
   },
   {
@@ -624,8 +628,10 @@
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImport.cs",
     "domain": "import-export",
     "sha256": "3269c3fadd809b089d26ad4d9a3e80509af6a222b1392a7dd4152458e531ab0a",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "1280 original C# asset source/ensure decisions and32 overwrite decisions; root PApp explicit duplicate gate test pass; actual source port/GUI pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAssetImporter.cs",
@@ -751,7 +757,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "44 frozen C# import/init/override cases; root build test/clippy; real Processor/PackPort host pending",
-      "19 official +8 DIY actual C# scenarios, fixture pixel/file parity; integrated root workspace gates pass; root repeated replay and real host pending"
+      "19 official +8 DIY actual C# scenarios, fixture pixel/file parity; integrated root workspace gates pass; root repeated replay and real host pending",
+      "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
     ]
   },
   {
@@ -801,7 +808,8 @@
       "420 bulk/transfer C# replay 0 diff; real network concurrency pending",
       "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending",
       "8 original C# concurrent UpdateOperation behaviors actual; root all-features gates; full transport composition pending",
-      "8 actual C# localhost HTTP transfer states,18 PNG169200px; root gates pass, production transport/parallel scheduler pending"
+      "8 actual C# localhost HTTP transfer states,18 PNG169200px; root gates pass, production transport/parallel scheduler pending",
+      "6 resource snapshots+7 ensure+3 original zip bytes local composition, root gates pass; production TLS/executor improvement pending"
     ]
   },
   {
@@ -1214,8 +1222,10 @@
     "original": "YeGuo-P/Features/Studio/StudioProjectFiles.cs",
     "domain": "studio-animation",
     "sha256": "0a0d6d926c5388486660f43ef2d5bb02bc9e9847bea29dff4ffc11b1167b16d4",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "301 sequential,263 sync cases with actual C# sidecars byte exact; root gates, live editor poll host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioProperties.cs",
@@ -1383,7 +1393,8 @@
     "sha256": "fba4d54541986c8d46eb04d9ab6895d4176d086673a79911322a997a4962e04c",
     "state": "partially_verified_behavior",
     "evidence": [
-      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending"
+      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending",
+      "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
     ]
   },
   {
@@ -1401,7 +1412,8 @@
     "sha256": "bbf92e1df12f36611a8d5f260f2c14389197b11b6988f0eb9c36c73e81b18049",
     "state": "partially_verified_behavior",
     "evidence": [
-      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending"
+      "620 actual C# states and Windows lock rollback; root all-features gates; H5 scanner composition pending",
+      "Unified scan/import transactions 15 original C# states/121PNG/12 ZIP +620 old replay and real Windows lock; root gates pass"
     ]
   },
   {
@@ -1447,8 +1459,10 @@
     "original": "YeGuo-P/Features/Wardrobe/WardrobeSaveDialog.cs",
     "domain": "wardrobe",
     "sha256": "88dc010e90b1457179832dea4aa3948c7d0921893ed71c11ed5d25995e41362f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "1280 original C# asset source/ensure decisions and32 overwrite decisions; root PApp explicit duplicate gate test pass; actual source port/GUI pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Wardrobe/WardrobeStore.cs",

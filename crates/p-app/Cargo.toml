@@ -24,6 +24,7 @@ yeguo-resource-pack={path="../resource-pack"}
 yeguo-studio-core={path="../studio-core"}
 yeguo-storage-fs={path="../storage-fs"}
 serde_json="1"
+yeguo-p-actions={path="../p-actions"}
 [dev-dependencies]
 yeguo-text-icu={path="../text-icu"}
 uuid={version="1",features=["v4"]}

@@ -321,11 +321,25 @@ impl<F: MigrationFence, T: TextComparison> PApp<F, T> {
         Service::new(&self.wardrobe, &self.text).list()
     }
     pub fn save_wardrobe(&mut self, name: &str) -> Result<Entry, WardrobeError<JsonError>> {
+        self.save_wardrobe_with_overwrite(name, false)
+    }
+    pub fn save_wardrobe_with_overwrite(
+        &mut self,
+        name: &str,
+        overwrite: bool,
+    ) -> Result<Entry, WardrobeError<JsonError>> {
         let state = self.history.current().clone();
         let img = self.wardrobe_preview(&state);
         let png =
             yeguo_raster::encode_png(&img).map_err(|e| WardrobeError::Backend(JsonError::Io(e)))?;
-        Service::new(&self.wardrobe, &self.text).save(name, &state, Some(&png))
+        yeguo_p_actions::save_wardrobe(
+            &Service::new(&self.wardrobe, &self.text),
+            &self.text,
+            name,
+            &state,
+            Some(&png),
+            overwrite,
+        )
     }
     pub fn apply_wardrobe(&mut self, entry: &Entry) -> Result<bool, InvalidOutfit> {
         self.set_outfit(entry.outfit.clone())

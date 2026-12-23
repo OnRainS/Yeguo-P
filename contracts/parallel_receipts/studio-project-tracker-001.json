@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_project_tracker\\evidence-002\\result.json",
+  "worker_evidence_sha256": "c205dc8dad265407ff06a65787f5c402b0d56a6471ebd7538c1022c666cb48cf",
+  "scope": "301 sequential scenarios,263 sync operations and every sidecar filename/byte original C# identical",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

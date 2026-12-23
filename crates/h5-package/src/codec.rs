@@ -1,5 +1,5 @@
 use super::*;
-use crate::pixels::{RgbaImage, apply_alpha, crop, decode_image, encode_png};
+use crate::pixels::{RgbaImage, apply_alpha, crop, decode_image, encode_skia_png};
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct PackageImage {
     pub image_path: String,
@@ -136,7 +136,7 @@ pub fn extract_primary_image<R: Read + Seek>(reader: R) -> io::Result<(PackageIm
 }
 pub fn extract_primary_png(path: &Path, out: &Path) -> io::Result<PackageImage> {
     let (mut info, img) = extract_primary_image(File::open(path)?)?;
-    fs::write(out, encode_png(&img)?)?;
+    fs::write(out, encode_skia_png(&img)?)?;
     info.image_path = out.to_string_lossy().into();
     Ok(info)
 }

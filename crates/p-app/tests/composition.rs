@@ -172,6 +172,8 @@ fn p_headless_lifecycle_catalog_actor_wardrobe_import() {
     assert_eq!(model.filter(&f).len(), 1);
     let entry = model.save_wardrobe("搭配一").unwrap();
     assert_eq!(entry.outfit, state);
+    assert!(model.save_wardrobe("搭配一").is_err());
+    assert_eq!(model.save_wardrobe_with_overwrite("搭配一", true).unwrap().outfit, state);
     assert_eq!(model.wardrobe_list().unwrap().len(), 1);
     assert!(model.wear(1).unwrap());
     assert!(model.current().slots[2..=4].iter().all(|&n| n == 0));

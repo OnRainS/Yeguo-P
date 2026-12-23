@@ -1,0 +1,11 @@
+[package]
+name="yeguo-studio-project-tracker"
+version="0.1.0"
+edition="2024"
+[dependencies]
+yeguo-editor-fs={path="../editor-fs"}
+yeguo-editor-core={path="../editor-core"}
+yeguo-text={path="../text"}
+[dev-dependencies]
+serde_json="1"
+yeguo-text-icu={path="../text-icu"}

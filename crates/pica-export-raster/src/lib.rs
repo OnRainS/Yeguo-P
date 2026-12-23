@@ -1,5 +1,5 @@
 use std::io;
-use yeguo_h5_package::{RgbaImage, crop, decode_image, encode_png};
+use yeguo_h5_package::{RgbaImage, crop, decode_image};
 use yeguo_pica_export_plan::{Command, ExportPlan, Rect};
 fn invalid(s: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, s)
@@ -230,24 +230,7 @@ pub fn export_png(
 }
 /// Legacy Skia PNG output uses a normalized float reciprocal (not the
 /// fixed24 GetPixel unpremultiply table). Preserve that visible rounding.
-pub fn encode_skia_png(image: &RgbaImage) -> io::Result<Vec<u8>> {
-    let mut img = image.clone();
-    for p in img.pixels_mut() {
-        let pre = premul(p.0);
-        if pre[3] == 0 {
-            p.0 = [0; 4];
-            continue;
-        }
-        let inv255 = 1.0f32 / 255.0;
-        let inv_a = 1.0f32 / (f32::from(pre[3]) * inv255);
-        for (out, &c) in p.0[..3].iter_mut().zip(&pre[..3]) {
-            *out = (((f32::from(c) * inv255) * inv_a) * 255.0 + 0.5)
-                .floor()
-                .clamp(0.0, 255.0) as u8;
-        }
-    }
-    encode_png(&img)
-}
+pub use yeguo_h5_package::pixels::encode_skia_png;
 pub fn restore_original_small_directions(encoded: &str) -> io::Result<[(u32, RgbaImage); 2]> {
     let source = base_image(encoded)?;
     if source.width() != 160 || source.height() != 60 {

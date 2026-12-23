@@ -22,25 +22,9 @@ fn pre(p: Rgba<u8>) -> [u8; 4] {
     out
 }
 fn unpre(p: [u8; 4]) -> Rgba<u8> {
-    if p[3] == 0 {
-        return Rgba([0; 4]);
-    }
-    // Match Skia's skcms PNG encoder: normalize bytes with a float32 factor,
-    // multiply by the alpha reciprocal, then scale and round back to bytes.
-    // Unlike GetPixel's integer helper, these operations have float32 rounding.
-    let unit = 1.0f32 / 255.0;
-    let inverse = 1.0 / (f32::from(p[3]) * unit);
-    let mut out = p;
-    for c in &mut out[..3] {
-        *c = (((f32::from(*c) * unit) * inverse) * 255.0 + 0.5) as u8;
-    }
-    Rgba(out)
+    Rgba(yeguo_h5_package::pixels::skcms_unpremul(p))
 }
-pub fn normalize_png(img: &mut RgbaImage) {
-    for pixel in img.pixels_mut() {
-        *pixel = unpre(pre(*pixel));
-    }
-}
+pub use yeguo_h5_package::pixels::normalize_skia_png as normalize_png;
 fn over(dst: &mut [u8; 4], src: [u8; 4]) {
     let inverse = 256 - u32::from(src[3]);
     for (d, s) in dst.iter_mut().zip(src) {
