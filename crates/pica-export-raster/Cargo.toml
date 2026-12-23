@@ -1,0 +1,9 @@
+[package]
+name="yeguo-pica-export-raster"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-pica-export-plan={path="../pica-export-plan"}
+yeguo-h5-package={path="../h5-package"}
+serde_json="1"

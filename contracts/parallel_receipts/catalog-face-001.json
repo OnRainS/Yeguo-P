@@ -1,0 +1,19 @@
+{
+  "cases": 154,
+  "by_op": {
+    "export": 20,
+    "face": 13,
+    "list": 1,
+    "thumbnail": 75,
+    "white": 45
+  },
+  "mismatch": 0,
+  "pixel_files": 198,
+  "exact_pixel_files": 198,
+  "pixels_compared": 9463122,
+  "actual_skia": "3.119.4",
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "frozen_oracle": "evidence-r002",
+  "oracle_sha256": "b41a771384bdb3cae3332418d666803fb916ba373f81f9dd9cc0b21d2310b296"
+}

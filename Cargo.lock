@@ -772,6 +772,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-catalog-face"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "uuid",
+ "yeguo-diy-atlas",
+ "yeguo-h5-package",
+]
+
+[[package]]
 name = "yeguo-contract-runner"
 version = "0.1.0"
 dependencies = [
@@ -802,6 +813,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-editor-core"
+version = "0.1.0"
+
+[[package]]
+name = "yeguo-editor-fs"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde_json",
+ "uuid",
+ "yeguo-editor-core",
+ "yeguo-import-fs",
+ "yeguo-storage-fs",
+ "yeguo-studio-format",
+]
+
+[[package]]
 name = "yeguo-h5-package"
 version = "0.1.0"
 dependencies = [
@@ -810,6 +838,7 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
+ "yeguo-raster",
  "zip",
 ]
 
@@ -842,6 +871,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-h5-symbols"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
 name = "yeguo-light-paths"
 version = "0.1.0"
 dependencies = [
@@ -856,12 +894,69 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-light-preview-render"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "yeguo-light-swf"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde_json",
+]
+
+[[package]]
 name = "yeguo-light-viewport"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-pica-export-plan"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "yeguo-pica-export-raster"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-h5-package",
+ "yeguo-pica-export-plan",
+]
+
+[[package]]
+name = "yeguo-raster"
+version = "0.1.0"
+dependencies = [
+ "image",
+]
+
+[[package]]
 name = "yeguo-resource-core"
 version = "0.1.0"
+
+[[package]]
+name = "yeguo-resource-index-core"
+version = "0.1.0"
+dependencies = [
+ "yeguo-resource-manifest-core",
+ "yeguo-resource-update-core",
+]
+
+[[package]]
+name = "yeguo-resource-index-json"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "yeguo-resource-index-core",
+ "yeguo-resource-update-io",
+]
 
 [[package]]
 name = "yeguo-resource-manifest-core"

@@ -1,0 +1,14 @@
+{
+  "scenarios": 32,
+  "status_mismatch": 0,
+  "valid": 25,
+  "invalid_rejected": 7,
+  "output_files": 26,
+  "pixel_exact": 26,
+  "opaque_exact": 14,
+  "alpha_outputs": 12,
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "d318d9433cb5120d8c22e9fdd4f172e8f97cbd848df8746295b8039c7cacbc4d",
+  "scope": "Actual frozen PicaLayerExporter.Export/RestoreOriginalSmallDirections + ActionPoseExpander, SkiaSharp native. Candidate uses existing H5 shared decode/crop/encode, pure plan and CPU premul source-over; alpha differences measured explicitly."
+}

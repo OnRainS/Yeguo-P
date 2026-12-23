@@ -10,3 +10,5 @@ serde_json="1"
 uuid={version="1",features=["v4"]}
 regex="1"
 image={version="0.25",default-features=false,features=["png","jpeg","webp","bmp","gif"]}
+
+yeguo-raster={path="../raster"}

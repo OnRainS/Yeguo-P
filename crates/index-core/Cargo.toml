@@ -1,0 +1,8 @@
+[package]
+name="yeguo-resource-index-core"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-resource-manifest-core={path="../manifest-core"}
+yeguo-resource-update-core={path="../resource-update-core"}

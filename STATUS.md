@@ -50,3 +50,22 @@ D批已合入 H5 package（原C#24状态0差、438PNG 7,674,010像素位置无�
 用户最新决定：浏览器核心不强行重写，成熟开源 Rust 可替代，保留现有 Flash 兼容，worker 正评估 CEF84 隔离适配或 Ruffle/H5；绘图原 LibreSprite 不强制重写，先评估 MIT Rust PixelCraft（https://github.com/asad-albadi/PixelCraft，独立引擎与 headless CLI，ASE）及 OniAnvil（https://github.com/rbm13s/OniAnvil），实际功能/文件兼容验收后再决定；用户等待全部非UI功能完成再一起选UI。
 下一步：集成独立已通过资源索引926/Light离屏119状态107 PNG、SWF、PicaLayerExporter、资源导入真实H5/DIY/pack端口、共享像素decoder统一，继续独立模块验证与全量真实宿主接入。禁止直接改原软件或发布。
 C replay: F:\Rust\YeGuoRustBuild\evidence\parallel-integrated-c-679c1a06\result.json
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT / USER_DECISION | 浏览器与绘画引擎取舍
+用户允许成熟 Rust 开源替代，不强行重写 CEF/绘画内核；成熟优先，最好中文，有可独立替换的语言包也可以。用户回复“可以”同意保留成熟 LibreSprite 与 CEF 兼容后备，继续验证新平台。
+- 浏览器：原 CEF84.4.1/Chromium84 ABI与官方4147头一致，Rust FFI 16MiB栈实际版本探针通过（初次默认栈崩溃留证）；Ruffle0.8.0 实际本地合成 AVM1/AVM2 执行、双向 ExternalInterface、AS3 SocketProxy 经127.0.0.1 WebSocket 往返，128 handler组合/10子进程IPC测试通过。CEF/私桥、真实五服尚未验收，不碰真实账号。报告 F:\Rust\YeGuoRustBuild\parallel\browser_adapter_study\BROWSER_ADAPTER_REPORT.md。
+- 绘画：实际 PixelCraft 0.13.1 Windows headless core/CLI/MCP 编译，27/27 原始 ASE 普通图、10/10 Aseprite像素与层概要通过；9个文件完整Document差异为header长度/调色板/元数据顺序规范化，关键帧2层→1层烘焙确实丢编辑性。INI语言包仅顶层菜单使用，不能完整汉化。OniAnvil 简中1266/1266独立JSON keys（37语言），但两候选发布史仅约2个月，后者代码还对 linked cel/offset/z-order 存编辑保真风险。本轮不强换 LibreSprite（已具中文），等 UI 选型时一起评估。报告 F:\Rust\YeGuoRustBuild\parallel\editor_candidate_study\REPORT.md。
+- 共享 raster 从 H5 pixels 模块提取并保留原 API re-export，Windows Skia 原解码格式特殊舍入规则（普通 premul round/WebP floor、16bit高字节、fixed24 inverse、资源和studio不同上限）；实际13/13原RGBA精确。根H5 replay 24状态、438PNG/7,674,010像素、46文件/3包全一致，源头只有一个 decoder；workspace test/clippy PASS。证据 F:\Rust\YeGuoRustBuild\evidence\raster-actual\result.json 与 root-h5-raster-*。
+- E批资源索引（926原C#差分0）和Light离屏预览（119状态、107PNG实际WPF差分0）已复制并workspace test/clippy/16纯核心架构门通过；F批已复制 SWF/H5 symbol/Pica/editor/face，正在根workspace验收，不将未验收宿主标为通过。
+
+H5 root replay: F:\Rust\YeGuoRustBuild\evidence\root-h5-raster-5475f295\result.json
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | Parallel E/F integrated
+根工作区已合入39个 crate（另有 contract-runner），17纯核心+3纯格式模块架构闸门 0 禁止依赖/平台调用，Cargo workspace test/clippy PASS。独立冻结原C#工作组证据见 contracts/parallel_receipts：
+- SWF 1629 对照、H5 ZIP symbol328（142成功 BGRA逐字节一致），仅文件解码，不执行 ActionScript；Light 既有预览与语义保持，真实数据待验。
+- Pica export/动作扩展32真实 Skia 对照、26 PNG逐像素0差异；Catalog face 154行为、198 PNG/9,463,122像素独立原版对照0差异。
+- Editor runtime 34真实 C#对照0差，实际 synthetic Python worker协议、4独立Rust保存/退出测试，真实LibreSprite原生 HWND/第三方程序未验收。
+- 资源索引926、Light离屏渲染119状态107 PNG验收，workspace test/clippy通过。共享 raster decoder 13实测原 Skia字节完全一致，H5 root replay 438PNG全相同（含明确旧错修正）。根合入后各组件详细原版 replay 正逐步补；尚未宣布完整迁移。用户确认保留 LibreSprite 稳定中文方案并验证 Ruffle+现代WebView，旧CEF后备。
+- 已授权原生6助手继续剩余模块：browser port、编辑器候选与非UI功能树审核、hair/rig、资源导入真实H5/pack适配、DIY atlas及实际H5桥、SWF全量导出；后续按真实证据逐项收口。原项目/正式包保持保护。

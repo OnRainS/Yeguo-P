@@ -1,5 +1,5 @@
 mod codec;
-mod pixels;
+pub use yeguo_raster as pixels;
 mod previews;
 pub use codec::*;
 pub use pixels::{

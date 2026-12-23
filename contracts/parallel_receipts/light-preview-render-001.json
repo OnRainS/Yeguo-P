@@ -1,0 +1,9 @@
+{
+  "rows": 119,
+  "status_diff": 0,
+  "rendered_pngs": 107,
+  "rejected": 12,
+  "pixel_diff": 0,
+  "clippy": "pass",
+  "note": "actual WPF offscreen synthetic opaque/transparent layers and local/pack/ZIP crop; native Flash decoder/network not tested"
+}

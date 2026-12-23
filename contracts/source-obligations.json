@@ -367,15 +367,19 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/OutfitPreviewRenderer.cs",
     "domain": "light-platform",
     "sha256": "59744777ce47f62fa3c3df8a9df1110428e9f1edfb80aaf781cbd1e96650dbab",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "119 actual WPF scenario,107 PNG identical; root test/clippy; native SWF and transparency/real host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/Preview/SwfCatalogExtractor.cs",
     "domain": "light-platform",
     "sha256": "9f972aa0e14e7374834719c70bb20ec94ece98e81ee0fe180174c84d20460e6f",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "1629 SWF+328 H5 symbol original C# fixture differential zero; root test/clippy; extraction full tables/host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Desktop/PrivateBridgeLoader.cs",
@@ -463,8 +467,10 @@
     "original": "YeGuo-P/Features/Catalog/CatalogThumbnailRenderer.cs",
     "domain": "catalog",
     "sha256": "0d3858b10bec2c8daf27a9c02c5713add935726e6698701b09f2890a33994987",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Catalog/CategoryStrip.cs",
@@ -477,15 +483,19 @@
     "original": "YeGuo-P/Features/Catalog/CustomFaceStore.cs",
     "domain": "catalog",
     "sha256": "3bcf26b29c7262d6172f100e4522f3bca61c1d7834fc0af140aa064a21da6ff3",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Catalog/FaceLibrary.cs",
     "domain": "catalog",
     "sha256": "d22f0fb9480556df487278153590cb9b82ae30824b1ff63eeb07b5eecde3a9a9",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Catalog/OfficialCostumeNameResolver.cs",
@@ -493,7 +503,8 @@
     "sha256": "5395d010d753340076828f916dc5bc548241dad7fe86d04362853578aa7fdc0a",
     "state": "partially_verified_behavior",
     "evidence": [
-      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending"
+      "DIY 2042 original C# cases root replay 0 unexplained; intentional trailing newline rejection; image/host pending",
+      "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending"
     ]
   },
   {
@@ -509,8 +520,10 @@
     "original": "YeGuo-P/Features/Catalog/WhiteMaskCompositor.cs",
     "domain": "catalog",
     "sha256": "3420e988ae75e15c685d5cb8f0a5a349d962d5ee24460ce91ab46766ec8fa65e",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Guides/BeginnerGuideView.cs",
@@ -539,8 +552,10 @@
     "original": "YeGuo-P/Features/ImportExport/CatalogPngExporter.cs",
     "domain": "import-export",
     "sha256": "0d42e20cc14a8b2f65d42c74a11efd402e2f603635076b60fadacc940851712d",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "154 original C# cases198 PNG 9463122 RGBA pixels exact, root test/clippy; recheck after shared decoder and UI later"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/CostumePackageProcessor.cs",
@@ -571,8 +586,10 @@
     "original": "YeGuo-P/Features/ImportExport/PicaLayerExporter.cs",
     "domain": "import-export",
     "sha256": "afc71b4fc8eb9989ef301f603c13a0fdd87e65753065bf1c0f315af350288ab0",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/ImportExport/StudioAnimationImporter.cs",
@@ -757,7 +774,8 @@
     "state": "partially_verified_behavior",
     "evidence": [
       "Manifest 1453 cases,3 intentional URL hardenings, real PackLookup adapter validated; whole download/update pending",
-      "420 bulk/transfer C# replay 0 diff; real network concurrency pending"
+      "420 bulk/transfer C# replay 0 diff; real network concurrency pending",
+      "926 source configuration/index/names/ensure scenarios zero independent; root test/clippy; real network/async host pending"
     ]
   },
   {
@@ -807,8 +825,10 @@
     "original": "YeGuo-P/Features/Studio/ActionPoseExpander.cs",
     "domain": "studio-animation",
     "sha256": "1e9a7e0b0628dee77b38b8eec536432d7a286ed2d03f94156df57261b7a6da05",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "32 actual original C# status and26 PNG pixels exact, root test/clippy; real asset loader pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/ClothingRigGenerator.cs",
@@ -849,15 +869,19 @@
     "original": "YeGuo-P/Features/Studio/LibreSpriteBridge.cs",
     "domain": "studio-animation",
     "sha256": "434689310661833aef766794cd1eda5167d6551effe224190d2c86529ee21f8d",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteExchange.cs",
     "domain": "studio-animation",
     "sha256": "805d4e5f21e4515e31027cf11901f3ccd663bf9507a43e34b5e5487f429335ee",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteInlineStudio.cs",
@@ -877,8 +901,10 @@
     "original": "YeGuo-P/Features/Studio/LibreSpriteRuntime.cs",
     "domain": "studio-animation",
     "sha256": "1331e95e2cecb8f3b3e7426eb55cad8780bb92846e6a6f8f1733563259592db7",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/LibreSpriteSkinAtlas.cs",
@@ -1170,8 +1196,10 @@
     "original": "YeGuo-P/Features/Studio/StudioPyxelService.cs",
     "domain": "studio-animation",
     "sha256": "b8872e0fa2037b679348608e8ac3fa465957147ed0f254d48967f909b34e04fc",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioRigActions.cs",
@@ -1186,7 +1214,8 @@
     "sha256": "8578e1988204fbf0cd7621a01604d1940347edf3e156e3b9f12b2a8e64b43ea0",
     "state": "partially_verified_behavior",
     "evidence": [
-      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending"
+      "ASE/session/layer 1110 original scenarios and 90 exact decompressed ASE; native host pending",
+      "34 original C# +4 Rust workflow, synthetic child; production engine/GUI host pending"
     ]
   },
   {

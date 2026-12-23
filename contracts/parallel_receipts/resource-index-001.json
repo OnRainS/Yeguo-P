@@ -1,0 +1,14 @@
+{
+  "cases": 926,
+  "by_op": {
+    "ensure": 256,
+    "migration": 150,
+    "build": 180,
+    "parse": 100,
+    "names": 140,
+    "config": 100
+  },
+  "diff": 0,
+  "input_sha256": "8ceb83d56804ca10de72ed01ae990fdb554150ead30072ca98fabfa967b4a373",
+  "expected_sha256": "73bb3f4f0f389afc85b7ce93427caa8fb5ecb9a8d660ef26b52a88194b3f9a9d"
+}

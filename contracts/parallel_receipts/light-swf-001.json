@@ -1,0 +1,8 @@
+{
+  "cases": 1629,
+  "abc_cases": 326,
+  "text_swf_cases": 16,
+  "mismatch": 0,
+  "clippy": "pass",
+  "expected_sha": "f7ed1b2d42fa34621e6afecc533fa3a63b4e8d5b580a420d303ee7f01853c198"
+}
