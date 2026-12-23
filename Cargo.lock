@@ -442,6 +442,10 @@ name = "yeguo-text"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-update-core"
+version = "0.1.0"
+
+[[package]]
 name = "yeguo-wardrobe"
 version = "0.1.0"
 dependencies = [

@@ -6,7 +6,7 @@ env.update(RUSTUP_HOME=r'F:\Rust\rustup', CARGO_HOME=r'F:\Rust\cargo', CARGO_TAR
 cargo=Path(env['CARGO_HOME'])/'bin'/'cargo.exe'
 root=Path(__file__).resolve().parents[1]
 metadata=json.loads(subprocess.check_output([str(cargo),'metadata','--no-deps','--offline','--format-version','1'],cwd=root,env=env))
-core={'yeguo-resource-core':set(),'yeguo-light-core':set(),'yeguo-appearance':set(),'yeguo-text':set(),'yeguo-studio-core':set(),'yeguo-catalog':{'yeguo-text'},'yeguo-wardrobe':{'yeguo-appearance','yeguo-text'}}
+core={'yeguo-resource-core':set(),'yeguo-update-core':set(),'yeguo-light-core':set(),'yeguo-appearance':set(),'yeguo-text':set(),'yeguo-studio-core':set(),'yeguo-catalog':{'yeguo-text'},'yeguo-wardrobe':{'yeguo-appearance','yeguo-text'}}
 pkgs={p['name']:p for p in metadata['packages']}
 assert set(core)<=set(pkgs)
 errors=[]

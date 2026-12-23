@@ -27,3 +27,8 @@ Light 真实/本地显示分层账本、事件 revision、角色会话绑定及�
 - R007 Light ModuleHost：模块依赖拓扑排序、版本/能力许可校验、注册生命周期、启动失败回滚和逆序停止。1204 组原 C# 行为对照零差异，Cargo test/clippy PASS；F:\Rust\YeGuoRustBuild\evidence\light-r007\result.json。
 - R008 资源重试策略与自适应限流纯核心：509 分类、256 pacing、7 延迟范围、240 组共43185 次限流状态操作，全部原 C# 对照零差异；另有优先级、窗口、冷却、节流确定性测试，Cargo test/clippy PASS。证据 F:\Rust\YeGuoRustBuild\evidence\resource-r008\result.json。来源 ResourceRetryPolicy.cs；仅完成纯决策，真正异步并发/下载取消/时钟适配仍待验证，无网络请求。
 - 下一步 resource package、官方资源快照、路径/缓存/导入，以及其余 P/Light 非 UI 业务。仅在全部核心验收后汇报并暂停等待 UI 选型。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | R009 and parallel migration
+R009 软件更新纯策略：735 个版本解析、3000 个优先级比较、301 个 URL 生成场景，对实际冻结 C# + Velopack 1.2.161 零未解释差异。7 个明确的仓库 dot-segment URL 路径安全拒绝（旧代码许可，Rust拒绝）。状态/单飞 gate、完整性校验 Rust tests，Clippy PASS。证据 F:\Rust\YeGuoRustBuild\evidence\update-r009\result.json；下载/安装/进程适配未完成，未触及真实更新。
+用户授权六个 Dot 原生助手并行：resource_pack、resource_manifest、ase_studio、storage_config、catalog_diy、light_platform，分别写 F:\Rust\YeGuoRustBuild\parallel 下各自目录。主控制统一验收及集成，禁止 Work/Codex、禁止改旧项目；UI 最后。已得到若干工作组初步真实对照通过，未合并前不计入正式验收。

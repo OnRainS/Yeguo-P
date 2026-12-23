@@ -705,8 +705,10 @@
     "original": "YeGuo-P/Features/Resources/SoftwareUpdateService.cs",
     "domain": "assets-platform",
     "sha256": "1966640c05e67bab1da463168e302c6ba24122fd7ea5382812adc368cbbc040c",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R009 735 version,3000 precedence,301 URL cases; 7 intentional repo-dot path rejections; state and integrity Rust tests; updater IO/install host pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/StoragePreferences.cs",
