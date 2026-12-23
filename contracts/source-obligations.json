@@ -51,8 +51,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/ModuleHost.cs",
     "domain": "light-platform",
     "sha256": "a02305f61ee321829658ea0b33dd925f24837de28f91c3312e42048c00a5dcb3",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R007 1204 original C# lifecycle and capability scenarios 0 diff; actual host module integration pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/OutfitState.cs",
@@ -680,8 +682,10 @@
     "original": "YeGuo-P/Features/Resources/ResourceRetryPolicy.cs",
     "domain": "assets-platform",
     "sha256": "4dd5ed9f61e7f5b4dc181e34676aa4dcccb9fe16771fa54124cb2529a264291a",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R008 509 classification,256 pacing,7 ranges,240 limiter sequences (43185 steps),0 diff; async host adapter pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Resources/ResourceStartupChecker.cs",

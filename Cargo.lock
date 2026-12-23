@@ -430,6 +430,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-resource-core"
+version = "0.1.0"
+
+[[package]]
 name = "yeguo-studio-core"
 version = "0.1.0"
 

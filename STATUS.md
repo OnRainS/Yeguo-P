@@ -21,3 +21,9 @@ R005 已验证 2207 个解析、10 个文件场景、4 个文件逐字节相同�
 
 ## 2026-12-24 | Dot | VERIFIED_RESULT | R006 YeGuo Light state
 Light 真实/本地显示分层账本、事件 revision、角色会话绑定及本地虚拟外观已迁移纯核心。原始 C# 4013 个顺序操作差分零差异，Cargo test/clippy 通过；用结构化 domain/key 替代分隔符拼接，隔离键冲突负例通过。证据 F:\Rust\YeGuoRustBuild\evidence\light-r006\result.json。宿主必须负责串行化事件和线程安全，不认为实际网络/Light 浏览器/Flash 已完成。下一步 ModuleHost、资源管理和剩余功能，当前 P+Light 核心完成才汇报，不开始 UI。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | R007 R008
+- R007 Light ModuleHost：模块依赖拓扑排序、版本/能力许可校验、注册生命周期、启动失败回滚和逆序停止。1204 组原 C# 行为对照零差异，Cargo test/clippy PASS；F:\Rust\YeGuoRustBuild\evidence\light-r007\result.json。
+- R008 资源重试策略与自适应限流纯核心：509 分类、256 pacing、7 延迟范围、240 组共43185 次限流状态操作，全部原 C# 对照零差异；另有优先级、窗口、冷却、节流确定性测试，Cargo test/clippy PASS。证据 F:\Rust\YeGuoRustBuild\evidence\resource-r008\result.json。来源 ResourceRetryPolicy.cs；仅完成纯决策，真正异步并发/下载取消/时钟适配仍待验证，无网络请求。
+- 下一步 resource package、官方资源快照、路径/缓存/导入，以及其余 P/Light 非 UI 业务。仅在全部核心验收后汇报并暂停等待 UI 选型。
