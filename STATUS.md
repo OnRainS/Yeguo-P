@@ -17,3 +17,7 @@
 ## 2026-12-24 | Dot | VERIFIED_RESULT | R005 YeGuo Light Dress
 用户最新决定：先迁移当前 P 全部非 UI 功能（含 Light），允许更好的实现；完成全部行为验收后汇报并暂停，再决定 UI。历史 RoomStudio 单独保留候选，当前不冒充 P 功能。
 R005 已验证 2207 个解析、10 个文件场景、4 个文件逐字节相同，原版兼容基线 0 差异。另定位 C# SaveShare 接受椰果半角冒号但 TryParse/LoadShare 错误使用乱码前缀；Rust 修正，原版实际失败、Rust 成功返回原字符串，除此之外 0 差异。Cargo test/Clippy PASS。F:\Rust\YeGuoRustBuild\evidence\dress-r005-retry1\result.json 与 dress-r005-fixed\result.json；新架构静态 gate 5 核心 crate 禁止依赖与平台调用均 0。文件适配器尚待 UTF16/32 BOM、更多 Unicode 路径、真实宿主验证。下一步 Light GameStateStore/ScopedGameStateSession 与其余模块。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | R006 YeGuo Light state
+Light 真实/本地显示分层账本、事件 revision、角色会话绑定及本地虚拟外观已迁移纯核心。原始 C# 4013 个顺序操作差分零差异，Cargo test/clippy 通过；用结构化 domain/key 替代分隔符拼接，隔离键冲突负例通过。证据 F:\Rust\YeGuoRustBuild\evidence\light-r006\result.json。宿主必须负责串行化事件和线程安全，不认为实际网络/Light 浏览器/Flash 已完成。下一步 ModuleHost、资源管理和剩余功能，当前 P+Light 核心完成才汇报，不开始 UI。

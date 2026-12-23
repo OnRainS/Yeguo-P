@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/appearance", "crates/studio-core", "crates/catalog", "crates/text", "crates/wardrobe", "crates/wardrobe-json", "crates/light-files", "tools/contract-runner"]
+members = ["crates/appearance", "crates/studio-core", "crates/catalog", "crates/text", "crates/wardrobe", "crates/wardrobe-json", "crates/light-files", "crates/light-core", "tools/contract-runner"]
 resolver = "3"
 [workspace.package]
 version = "0.1.0"

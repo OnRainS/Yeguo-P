@@ -42,8 +42,10 @@
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/GameStateStore.cs",
     "domain": "light-platform",
     "sha256": "d9a4eb9df0beac45211b1df1519b323160af3897fc6e8cc0a5fe964b5cde3665",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/ModuleHost.cs",
@@ -74,22 +76,27 @@
     "sha256": "e7276f1f416ad1e96b772a6078e1514a4a94df8b63d7252effae58ee2bdd2421",
     "state": "partially_verified_behavior",
     "evidence": [
-      "R005 scoped actor file isolation; scoped session model pending"
+      "R005 scoped actor file isolation; scoped session model pending",
+      "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
     ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/VirtualAppearance.cs",
     "domain": "light-platform",
     "sha256": "c1d88748fea07361c9569cdf58f32a3586d274b3ab99b0e713564948bd956826",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/VirtualWorldState.cs",
     "domain": "light-platform",
     "sha256": "8b4df2c4aa329eeee8e4644fa6795296f2e64cebec92f3718f67f3671c13b8e8",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "R006 4013 sequential actual C# operations 0 diff, tuple key collision negative passes; host threading/events pending"
+    ]
   },
   {
     "original": "YeGuo-P/Components/YeGuoLight/YeGuo.Light.Core/YeGuo.Light.Core.csproj",
