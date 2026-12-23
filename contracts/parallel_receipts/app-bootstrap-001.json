@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\app_bootstrap\\evidence\\run-0e95018e\\result.json",
+  "worker_evidence_sha256": "3354ad35d9ba889d9d8cb8d5b41b686d7fb9b4d629970bbb8498f2abbe118526",
+  "scope": "11 actual C# startup/log scenarios,4 Rust failure/log tests; original fine-grained copy progress not reproduced, actual UI/installer not run",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

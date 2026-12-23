@@ -97,7 +97,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
 dependencies = [
  "iana-time-zone",
+ "js-sys",
  "num-traits",
+ "wasm-bindgen",
  "windows-link",
 ]
 
@@ -761,6 +763,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-app-bootstrap"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde_json",
+ "uuid",
+ "yeguo-import-fs",
+ "yeguo-storage-fs",
+]
+
+[[package]]
 name = "yeguo-appearance"
 version = "0.1.0"
 
@@ -1000,6 +1013,13 @@ name = "yeguo-light-room-blueprint"
 version = "0.1.0"
 
 [[package]]
+name = "yeguo-light-session-port"
+version = "0.1.0"
+dependencies = [
+ "yeguo-light-core",
+]
+
+[[package]]
 name = "yeguo-light-swf"
 version = "0.1.0"
 dependencies = [
@@ -1201,6 +1221,19 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "serde_json",
+]
+
+[[package]]
+name = "yeguo-studio-native-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+ "yeguo-editor-core",
+ "yeguo-editor-fs",
+ "yeguo-storage-fs",
+ "yeguo-studio-custom-publish",
 ]
 
 [[package]]

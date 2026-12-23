@@ -222,7 +222,8 @@
     "sha256": "b864a3e796d8a3e20535a2aab0aef818326b9cf5b298c4847aedc59a552e3cd9",
     "state": "partially_verified_behavior",
     "evidence": [
-      "80 real C# Save/Rename/cache behavior with exact files,selection/restore unit test,root workspace gates pass; actual game bridge pending"
+      "80 real C# Save/Rename/cache behavior with exact files,selection/restore unit test,root workspace gates pass; actual game bridge pending",
+      "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque"
     ]
   },
   {
@@ -303,7 +304,8 @@
     "sha256": "f59d72cf09979ad7474d6b318bb5b239e041b4831b1f037fa14b8473c9919a7e",
     "state": "partially_verified_behavior",
     "evidence": [
-      "Light browser port scoped tests 128 combinations, 11 IPC, isolated actual Ruffle AVM1/2; only Light main native host and private game bridge pending"
+      "Light browser port scoped tests 128 combinations, 11 IPC, isolated actual Ruffle AVM1/2; only Light main native host and private game bridge pending",
+      "Light session port 46 actual C# state/gate scenarios; 8 intentional security rejections; private bridge still opaque"
     ]
   },
   {
@@ -655,8 +657,10 @@
     "original": "YeGuo-P/Features/Infrastructure/CrashLog.cs",
     "domain": "platform",
     "sha256": "678b5689140fe15a4bcc1a89e62c37d15a1f9e333dcfede1dbadc85019d34195",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Infrastructure/DialogUiStyles.cs",
@@ -1123,8 +1127,10 @@
     "original": "YeGuo-P/Features/Studio/StudioNativeUiBridge.cs",
     "domain": "studio-animation",
     "sha256": "ca58134db5d37a7ce9ca167ccf4f7f9f97e230ddf59334b779056cabb77fd758",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "38 real C# native request combinations,actual synthetic file IPC and optional animation bridge,root all-features tests pass; native GUI pending"
+    ]
   },
   {
     "original": "YeGuo-P/Features/Studio/StudioNewDocument.cs",
@@ -1447,8 +1453,10 @@
     "original": "YeGuo-P/Program.cs",
     "domain": "desktop-host-build",
     "sha256": "f50ef748d6365dcda1305c1e9e5c3a9ef583547a5dd22c8f79478aacea82bde0",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
+    ]
   },
   {
     "original": "YeGuo-P/Tests/AnimationImportSmoke.cs",
@@ -1545,8 +1553,10 @@
     "original": "YeGuo-P/Tests/SoftwareUpdateSmoke/Program.cs",
     "domain": "verification",
     "sha256": "7bb7ad3e057c4b09647a226e1e81a50218b4cadd19db1e6a0e5382d7cec345c1",
-    "state": "unmapped_behavior",
-    "evidence": []
+    "state": "partially_verified_behavior",
+    "evidence": [
+      "P startup/bootstrap 11 actual C# scenarios with real storage/initialization +4 Rust failure tests; UI/platform update/Light instance lock separate"
+    ]
   },
   {
     "original": "YeGuo-P/Tests/SoftwareUpdateSmoke/SoftwareUpdateSmoke.csproj",

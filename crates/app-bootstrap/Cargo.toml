@@ -1,0 +1,11 @@
+[package]
+name = "yeguo-app-bootstrap"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+yeguo-storage-fs = { path="../storage-fs" }
+yeguo-import-fs = { path="../import-fs" }
+chrono = "0.4"
+[dev-dependencies]
+serde_json = "1"
+uuid = { version="1", features=["v4"] }

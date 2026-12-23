@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_session_port\\evidence\\result.json",
+  "worker_evidence_sha256": "d2b27b0a2e75baa345d4337315dd8f6eddb7c407cdd7e02edb84fca002bcce18",
+  "scope": "46 real C# gate/state scenarios,38 exact+8 explicit security rejections; no private bridge/network",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}
