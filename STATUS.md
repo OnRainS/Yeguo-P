@@ -1,0 +1,14 @@
+# 状态
+2026-12-24 用户授权全量 Rust 重构。独立仓库，未替换原软件。
+- 锁定 208 份源码/配置/构建入口；24 项 dirty；原 0.2.3 SHA 保持。
+- R003：appearance、studio headless、catalog filter 开始迁移。
+- 未迁移：wardrobe 文件兼容/批量/DIY、catalog 图像和资源、assets/cache/network、导入导出、编辑器及 ASE/动画渲染、UI 全部、Light CEF/Flash/Bridge、配置/更新/安装、Web 实际集成、原版真实操作回归。严禁为清单变绿删功能。
+- 不锁定 Tauri 或原生 GUI，Rust 核心先行，真实宿主原型后选择；第三方编辑器/Flash/私有 Bridge 仍需合法适配。
+
+
+## 2026-12-24 | Dot | VERIFIED_RESULT | R003/R004 Rust 全量迁移
+用户已授权整个软件 Rust 重构；UI 最后，六边形架构；独立目录 G:\Documents\GitHub\YeGuo Rust，缓存 F:\Rust\YeGuoRustBuild。旧项目和正式发行包不修改。
+- R003: 外观蓝图（P/Light 各自口径）、撤销重做、动画时间轴/帧选择、图鉴 ASCII 筛选共 55,617 条原 C# 差分零差异；生产 Unicode/文化排序仍待接入。证据 F:\Rust\YeGuoRustBuild\evidence\r003-parity.json。
+- R004: 衣柜 domain Service/Repository 与独立 JSON 文件适配器，12 个原版对照场景零差异，C#/Rust 双向导入成功；55,617 条回归、Clippy 通过。证据 F:\Rust\YeGuoRustBuild\evidence\wardrobe-r004-retry1\result.json。
+- 历史房间光影源位于 YeGuo UI Prototype/RoomStudio，后续独立冻结、wgpu/WGSL 适配比较；尚未迁移。当前 P 与历史项目不要混淆。
+- 后续：文化排序、DIY、资源、导入导出/ASE、Light/平台/网络、更新配置、渲染及 UI；逐项冻结验证，保留全部功能。不启动用户 Work/Codex，不发布新版本。
