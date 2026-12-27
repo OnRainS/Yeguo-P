@@ -715,6 +715,7 @@ impl AppWorker {
                                         face: current.face,
                                         variants: parsed.variants.unwrap_or([0; 10]),
                                     };
+                                    preview_cache.clear();
                                     app.set_outfit(next)
                                         .map(|changed| {
                                             if changed {
@@ -800,12 +801,12 @@ impl AppWorker {
                                 .ok_or_else(|| "未找到该套装".to_owned())
                                 .and_then(|item| {
                                     let current = app.current();
-                                    let slots = OutfitSlots {
-                                        slots: current.slots,
-                                        sexes: current.variants,
+                                    let empty = OutfitSlots {
+                                        slots: [0; 10],
+                                        sexes: [0; 10],
                                     };
                                     let (applied, _) = item
-                                        .apply_to(&slots)
+                                        .apply_to(&empty)
                                         .ok_or_else(|| "套装数据无效".to_owned())?;
                                     let next = Outfit {
                                         slots: applied.slots,
@@ -813,6 +814,7 @@ impl AppWorker {
                                         face: current.face,
                                         variants: applied.sexes,
                                     };
+                                    preview_cache.clear();
                                     app.set_outfit(next)
                                         .map(|changed| {
                                             if changed {

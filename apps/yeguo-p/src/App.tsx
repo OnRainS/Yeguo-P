@@ -557,6 +557,7 @@ export function App() {
 
   const handleApplyWardrobe = useCallback(
     (id: string) => {
+      setLastWornIdBySlot({});
       void applySnapOnly(api.applyWardrobe(id));
       showToast("已应用衣柜穿搭");
     },
@@ -573,6 +574,7 @@ export function App() {
 
   const handleApplyShareCode = useCallback(
     async (code: string) => {
+      setLastWornIdBySlot({});
       await applySnapOnly(api.applyShareCode(code));
       showToast("已导入穿搭码");
     },
