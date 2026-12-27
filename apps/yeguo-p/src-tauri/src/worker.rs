@@ -167,6 +167,30 @@ fn build_related_index(app: &PApp<Ready, HostText>) -> Vec<RelatedOutfit> {
     related::build(&costumes, |c| !unavailable_ids.contains(&c.id))
 }
 
+fn upscale_nearest_2x(src: &yeguo_raster::RgbaImage) -> yeguo_raster::RgbaImage {
+    let (w, h) = src.dimensions();
+    let (nw, nh) = (w.saturating_mul(2), h.saturating_mul(2));
+    let mut dst = yeguo_raster::RgbaImage::new(nw, nh);
+    let src_raw = src.as_raw();
+    let dst_raw = dst.as_mut();
+    let w_usize = w as usize;
+    let nw_usize = nw as usize;
+    for y in 0..h as usize {
+        let src_row = &src_raw[y * w_usize * 4..(y + 1) * w_usize * 4];
+        let row0 = (y * 2) * nw_usize * 4;
+        let row1 = (y * 2 + 1) * nw_usize * 4;
+        for x in 0..w_usize {
+            let px = &src_row[x * 4..x * 4 + 4];
+            let bx = x * 2 * 4;
+            dst_raw[row0 + bx..row0 + bx + 4].copy_from_slice(px);
+            dst_raw[row0 + bx + 4..row0 + bx + 8].copy_from_slice(px);
+            dst_raw[row1 + bx..row1 + bx + 4].copy_from_slice(px);
+            dst_raw[row1 + bx + 4..row1 + bx + 8].copy_from_slice(px);
+        }
+    }
+    dst
+}
+
 pub fn bootstrap_context() -> io::Result<(Context, PathBuf)> {
     let app_dir = if let Ok(dir) = std::env::var("YEGUO_APP_DIR") {
         PathBuf::from(dir)
@@ -1405,15 +1429,22 @@ impl AppWorker {
                             let res = fs::create_dir_all(&exports_dir)
                                 .map_err(|e| e.to_string())
                                 .and_then(|()| {
-                                    let img = app.preview(small, direction, elapsed);
-                                    let bytes = yeguo_raster::encode_png(&img)
+                                    let img_1x = app.preview(small, direction, elapsed);
+                                    let bytes_1x = yeguo_raster::encode_png(&img_1x)
+                                        .map_err(|e| e.to_string())?;
+                                    let img_2x = upscale_nearest_2x(&img_1x);
+                                    let bytes_2x = yeguo_raster::encode_png(&img_2x)
                                         .map_err(|e| e.to_string())?;
                                     let secs = SystemTime::now()
                                         .duration_since(UNIX_EPOCH)
                                         .unwrap_or_default()
                                         .as_secs();
-                                    let out = exports_dir.join(format!("YeGuo-outfit-{secs}.png"));
-                                    fs::write(&out, &bytes).map_err(|e| e.to_string())?;
+                                    let out_1x =
+                                        exports_dir.join(format!("YeGuo-outfit-{secs}_1x.png"));
+                                    let out_2x =
+                                        exports_dir.join(format!("YeGuo-outfit-{secs}_2x.png"));
+                                    fs::write(&out_1x, &bytes_1x).map_err(|e| e.to_string())?;
+                                    fs::write(&out_2x, &bytes_2x).map_err(|e| e.to_string())?;
                                     Ok(exports_dir.display().to_string())
                                 });
                             let _ = reply.send(res);

@@ -179,7 +179,7 @@ export function PreviewStage({
         direction,
         motionElapsed,
       );
-      onCopySuccess("已保存透明 PNG 至 UserData/Exports", {
+      onCopySuccess("已保存 1× 与 2× 透明 PNG 至 UserData/Exports", {
         label: "打开目录",
         onClick: () => void api.openFolder(exportsDir),
       });
