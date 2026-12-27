@@ -75,14 +75,14 @@ export function PreviewStage({
       window.clearTimeout(motionTimerRef.current);
       motionTimerRef.current = null;
     }
-    if (!hasSnapshot || document.visibilityState !== "visible") return;
+    if (!hasSnapshot || smallMode || document.visibilityState !== "visible") return;
     motionTimerRef.current = window.setTimeout(() => {
       motionTimerRef.current = null;
       if (document.visibilityState === "visible") {
         setMotionElapsed(Math.floor(performance.now() - motionStartRef.current));
       }
     }, 150);
-  }, [hasSnapshot]);
+  }, [hasSnapshot, smallMode]);
 
   useEffect(() => {
     const onVis = () => {
@@ -274,7 +274,7 @@ export function PreviewStage({
         >
           {snapshot ? (
             <img
-              src={previewUrl(smallMode, direction, rev, motionElapsed)}
+              src={previewUrl(smallMode, direction, rev, smallMode ? 0 : motionElapsed)}
               alt="当前角色穿搭预览"
               onLoad={(e) => {
                 const img = e.currentTarget;

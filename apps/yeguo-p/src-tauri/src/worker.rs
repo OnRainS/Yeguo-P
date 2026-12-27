@@ -167,6 +167,36 @@ fn build_related_index(app: &PApp<Ready, HostText>) -> Vec<RelatedOutfit> {
     related::build(&costumes, |c| !unavailable_ids.contains(&c.id))
 }
 
+fn upscale_nearest_rgba(src: &yeguo_raster::RgbaImage, scale: u32) -> yeguo_raster::RgbaImage {
+    let s = scale.max(1);
+    if s == 1 {
+        return src.clone();
+    }
+    let (w, h) = src.dimensions();
+    let (nw, nh) = (w.saturating_mul(s), h.saturating_mul(s));
+    let mut dst = yeguo_raster::RgbaImage::new(nw, nh);
+    let src_raw = src.as_raw();
+    let dst_raw = dst.as_mut();
+    let s_usize = s as usize;
+    let w_usize = w as usize;
+    let nw_usize = nw as usize;
+    for y in 0..h as usize {
+        let src_row = &src_raw[y * w_usize * 4..(y + 1) * w_usize * 4];
+        for x in 0..w_usize {
+            let px = &src_row[x * 4..x * 4 + 4];
+            let base_x = x * s_usize;
+            for dy in 0..s_usize {
+                let row_off = (y * s_usize + dy) * nw_usize * 4;
+                for dx in 0..s_usize {
+                    let off = row_off + (base_x + dx) * 4;
+                    dst_raw[off..off + 4].copy_from_slice(px);
+                }
+            }
+        }
+    }
+    dst
+}
+
 pub fn bootstrap_context() -> io::Result<(Context, PathBuf)> {
     let app_dir = if let Ok(dir) = std::env::var("YEGUO_APP_DIR") {
         PathBuf::from(dir)
@@ -1357,7 +1387,9 @@ impl AppWorker {
                                 .map_err(|e| e.to_string())
                                 .and_then(|()| {
                                     let img = app.preview(small, direction, elapsed);
-                                    let bytes = yeguo_raster::encode_png(&img)
+                                    let export_scale: u32 = if small { 6 } else { 4 };
+                                    let upscaled = upscale_nearest_rgba(&img, export_scale);
+                                    let bytes = yeguo_raster::encode_png(&upscaled)
                                         .map_err(|e| e.to_string())?;
                                     let secs = SystemTime::now()
                                         .duration_since(UNIX_EPOCH)
