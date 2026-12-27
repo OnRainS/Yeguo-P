@@ -331,6 +331,7 @@ enum WorkerMsg {
         project_dir: String,
         filename: String,
         bytes: Vec<u8>,
+        overwrite: bool,
         reply: mpsc::Sender<Result<String, String>>,
     },
     #[cfg(feature = "studio")]
@@ -635,7 +636,17 @@ impl AppWorker {
                             let res = app
                                 .save_wardrobe_with_overwrite(&name, overwrite)
                                 .map(|entry| WardrobeEntryDto::from(&entry))
-                                .map_err(|e| format!("{e:?}"));
+                                .map_err(|e| {
+                                    let dbg = format!("{e:?}");
+                                    if !overwrite && dbg.contains("DuplicateName") {
+                                        format!(
+                                            "CONFLICT::衣柜中已存在同名搭配「{}」，是否覆盖？",
+                                            name.trim()
+                                        )
+                                    } else {
+                                        dbg
+                                    }
+                                });
                             let _ = reply.send(res);
                         }
                         WorkerMsg::RenameWardrobe { id, name, reply } => {
@@ -1196,6 +1207,7 @@ impl AppWorker {
                             project_dir,
                             filename,
                             bytes,
+                            overwrite,
                             reply,
                         } => {
                             let clean_name: String = filename
@@ -1220,13 +1232,19 @@ impl AppWorker {
                                 } else {
                                     PathBuf::from(project_dir)
                                 };
-                                fs::create_dir_all(&dir)
-                                    .and_then(|()| {
-                                        let out = dir.join(&final_name);
-                                        fs::write(&out, &bytes)?;
-                                        Ok(out.display().to_string())
-                                    })
-                                    .map_err(|e| e.to_string())
+                                let out = dir.join(&final_name);
+                                if !overwrite && out.exists() {
+                                    Err(format!(
+                                        "CONFLICT::目录中已存在同名文件「{final_name}」，是否覆盖？"
+                                    ))
+                                } else {
+                                    fs::create_dir_all(&dir)
+                                        .and_then(|()| {
+                                            fs::write(&out, &bytes)?;
+                                            Ok(out.display().to_string())
+                                        })
+                                        .map_err(|e| e.to_string())
+                                }
                             };
                             let _ = reply.send(res);
                         }
@@ -1592,11 +1610,13 @@ impl AppWorker {
         project_dir: String,
         filename: String,
         bytes: Vec<u8>,
+        overwrite: bool,
     ) -> Result<String, String> {
         self.call(|reply| WorkerMsg::SaveStudioCanvasPng {
             project_dir,
             filename,
             bytes,
+            overwrite,
             reply,
         })
     }

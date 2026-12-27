@@ -273,6 +273,8 @@ pub struct StudioPublishRequestDto {
     pub generate_action_poses: bool,
     pub wear_immediately: bool,
     pub export_package: bool,
+    #[serde(default)]
+    pub overwrite: bool,
 }
 
 #[cfg(feature = "studio")]

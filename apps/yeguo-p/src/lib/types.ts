@@ -215,6 +215,7 @@ export interface StudioPublishRequestDto {
   generateActionPoses: boolean;
   wearImmediately: boolean;
   exportPackage: boolean;
+  overwrite?: boolean;
 }
 
 export interface StudioPublishResultDto {

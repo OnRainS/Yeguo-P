@@ -7,7 +7,7 @@ import {
   Upload,
 } from "lucide-react";
 import { YgDialog, YgSelect } from "@/components/ui/Primitives";
-import { api } from "@/lib/api";
+import { api, parseConflictMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import {
   PART_TABS,
@@ -255,6 +255,10 @@ export function ShowcaseImportModal({
   const [baseDiffTol, setBaseDiffTol] = useState(22);
   const [generateActionPoses, setGenerateActionPoses] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [overwriteConfirm, setOverwriteConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [templateDoc, setTemplateDoc] = useState<DecodedAseTemplateDto | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -528,7 +532,7 @@ export function ShowcaseImportModal({
     onOpenChange(false);
   };
 
-  const handlePublishNow = async () => {
+  const handlePublishNow = async (overwrite = false) => {
     const built = buildCompactLayers();
     if (!built || busy) return;
     setBusy(true);
@@ -547,7 +551,9 @@ export function ShowcaseImportModal({
         generateActionPoses,
         wearImmediately: true,
         exportPackage: true,
+        overwrite,
       });
+      const verb = res.overwritten ? "已覆盖发布" : "已切图发布";
       const motionNote =
         res.generatedFrames > 0 ? `（含 ${res.generatedFrames} 帧动作）` : "";
       const pkgDir = res.packagePath
@@ -555,18 +561,30 @@ export function ShowcaseImportModal({
         : undefined;
       onPublished(
         res.snapshot,
-        `已切图发布「${res.garmentName}」${motionNote}并穿戴`,
+        `${verb}「${res.garmentName}」${motionNote}并穿戴`,
         pkgDir,
       );
       onOpenChange(false);
     } catch (e) {
-      onToast(`发布失败：${String(e)}`);
+      const conflict = parseConflictMessage(e);
+      if (conflict && !overwrite) {
+        setOverwriteConfirm({
+          message: conflict,
+          onConfirm: async () => {
+            setOverwriteConfirm(null);
+            await handlePublishNow(true);
+          },
+        });
+      } else {
+        onToast(`发布失败：${String(e)}`);
+      }
     } finally {
       setBusy(false);
     }
   };
 
   return (
+    <>
     <YgDialog
       open={open}
       onOpenChange={onOpenChange}
@@ -864,5 +882,36 @@ export function ShowcaseImportModal({
         )}
       </div>
     </YgDialog>
+    <YgDialog
+      open={Boolean(overwriteConfirm)}
+      onOpenChange={(o) => {
+        if (!o) setOverwriteConfirm(null);
+      }}
+      title="确认覆盖同名文件"
+      contentClassName="w-[min(380px,calc(100vw-32px))]"
+    >
+      <div className="space-y-4">
+        <p className="text-[13px] leading-relaxed text-foreground">
+          {overwriteConfirm?.message}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setOverwriteConfirm(null)}
+            className="h-9 cursor-pointer rounded-xl px-3.5 text-[12.5px] font-medium text-secondary hover:bg-subtle hover:text-foreground"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            onClick={() => void overwriteConfirm?.onConfirm()}
+            className="h-9 cursor-pointer rounded-xl bg-accent px-4 text-[12.5px] font-medium text-accent-fg hover:opacity-92"
+          >
+            覆盖保存
+          </button>
+        </div>
+      </div>
+    </YgDialog>
+    </>
   );
 }

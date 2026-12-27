@@ -1166,6 +1166,34 @@ pub(super) fn publish_studio_garment_impl(
         .filter(|x| x.name.trim() == trimmed_name && x.part == req.part && x.sex == req.sex)
         .cloned()
         .collect();
+
+    let exports_dir = ctx.layout.root.join("Exports");
+    let safe_name: String = trimmed_name
+        .chars()
+        .map(|c| {
+            if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let zip_path = exports_dir.join(format!("{safe_name}.zip"));
+    let zip_exists = req.export_package && zip_path.exists();
+
+    if !req.overwrite && (!prior_matches.is_empty() || zip_exists) {
+        let _ = fs::remove_file(&tmp_png);
+        let conflict_msg = match (!prior_matches.is_empty(), zip_exists) {
+            (true, true) => {
+                format!("已存在同名自制服装「{trimmed_name}」及导出部件包「{safe_name}.zip」，是否覆盖？")
+            }
+            (true, false) => format!("已存在同名自制服装「{trimmed_name}」，是否覆盖？"),
+            (false, true) => format!("导出目录中已存在同名部件包「{safe_name}.zip」，是否覆盖？"),
+            (false, false) => unreachable!(),
+        };
+        return Err(format!("CONFLICT::{conflict_msg}"));
+    }
+
     let existing_diy_ids: std::collections::HashSet<i32> =
         existing_diy_items.iter().map(|x| x.id).collect();
     let official: Vec<yeguo_diy_core::CostumeKey> = app
@@ -1238,19 +1266,7 @@ pub(super) fn publish_studio_garment_impl(
 
     let mut package_path: Option<String> = None;
     if req.export_package {
-        let exports_dir = ctx.layout.root.join("Exports");
         let _ = fs::create_dir_all(&exports_dir);
-        let safe_name: String = trimmed_name
-            .chars()
-            .map(|c| {
-                if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
-                    '_'
-                } else {
-                    c
-                }
-            })
-            .collect();
-        let zip_path = exports_dir.join(format!("{safe_name}.zip"));
         let tmp_zip = exports_dir.join(format!("{safe_name}.{}.tmp.zip", now_dotnet_ticks()));
         let export_res = yeguo_diy_h5_bridge::export_bundle(
             std::slice::from_ref(&garment),

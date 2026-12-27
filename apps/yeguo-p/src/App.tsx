@@ -9,9 +9,9 @@ import { ShowcaseImportModal } from "@/components/ShowcaseImportModal";
 
 import { StudioView } from "@/components/StudioView";
 import { TopNav, type PrimaryNavGroup } from "@/components/TopNav";
-import { YgTooltipProvider } from "@/components/ui/Primitives";
+import { YgDialog, YgTooltipProvider } from "@/components/ui/Primitives";
 import { WardrobeView } from "@/components/WardrobeView";
-import { api, isTauriRuntime } from "@/lib/api";
+import { api, isTauriRuntime, parseConflictMessage } from "@/lib/api";
 import {
   CURRENT_CHANGELOG_VERSION,
   SEEN_VERSION_STORAGE_KEY,
@@ -122,6 +122,10 @@ export function App() {
   const [gameImmersive, setGameImmersive] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [changelogJustUpdated, setChangelogJustUpdated] = useState(false);
+  const [overwriteConfirm, setOverwriteConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   // Show "What's New" once right after upgrading to a new version
   useEffect(() => {
@@ -491,14 +495,25 @@ export function App() {
   );
 
   const handleSaveWardrobe = useCallback(
-    async (name: string) => {
+    async (name: string, overwrite = false) => {
       try {
-        await api.saveWardrobe(name, true);
-        showToast(`已保存「${name}」到衣柜`);
+        await api.saveWardrobe(name, overwrite);
+        showToast(`${overwrite ? "已覆盖" : "已保存"}「${name}」到衣柜`);
         void loadSnapshot();
         void loadWardrobe();
       } catch (e) {
-        showToast(`保存失败：${String(e)}`);
+        const conflict = parseConflictMessage(e);
+        if (conflict && !overwrite) {
+          setOverwriteConfirm({
+            message: conflict,
+            onConfirm: async () => {
+              setOverwriteConfirm(null);
+              await handleSaveWardrobe(name, true);
+            },
+          });
+        } else {
+          showToast(`保存失败：${String(e)}`);
+        }
       }
     },
     [loadSnapshot, loadWardrobe, showToast],
@@ -906,6 +921,37 @@ export function App() {
             justUpdated={changelogJustUpdated}
             onOpenChange={handleChangelogOpenChange}
           />
+
+          <YgDialog
+            open={Boolean(overwriteConfirm)}
+            onOpenChange={(open) => {
+              if (!open) setOverwriteConfirm(null);
+            }}
+            title="确认覆盖同名文件"
+            contentClassName="w-[min(380px,calc(100vw-32px))]"
+          >
+            <div className="space-y-4">
+              <p className="text-[13px] leading-relaxed text-foreground">
+                {overwriteConfirm?.message}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOverwriteConfirm(null)}
+                  className="h-9 cursor-pointer rounded-xl px-3.5 text-[12.5px] font-medium text-secondary hover:bg-subtle hover:text-foreground"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void overwriteConfirm?.onConfirm()}
+                  className="h-9 cursor-pointer rounded-xl bg-accent px-4 text-[12.5px] font-medium text-accent-fg hover:opacity-92"
+                >
+                  覆盖保存
+                </button>
+              </div>
+            </div>
+          </YgDialog>
 
           {/* Top-center toast: prominent and never overlaps bottom buttons or pagination */}
           <AnimatePresence>

@@ -239,8 +239,9 @@ pub fn save_studio_canvas_png(
     project_dir: String,
     filename: String,
     bytes: Vec<u8>,
+    overwrite: Option<bool>,
 ) -> Result<String, String> {
-    worker.save_studio_canvas_png(project_dir, filename, bytes)
+    worker.save_studio_canvas_png(project_dir, filename, bytes, overwrite.unwrap_or(false))
 }
 
 #[cfg(feature = "studio")]

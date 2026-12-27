@@ -31,6 +31,13 @@ export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+export function parseConflictMessage(err: unknown): string | null {
+  const text = String(err ?? "");
+  const idx = text.indexOf("CONFLICT::");
+  if (idx < 0) return null;
+  return text.slice(idx + "CONFLICT::".length).trim() || "存在同名文件，是否覆盖？";
+}
+
 export function thumbUrl(id: number, size = 0): string {
   if (size <= 0) {
     return `${PROTOCOL_BASE}/thumb/${id}?native=1`;
@@ -122,8 +129,14 @@ export const api = {
     projectDir: string,
     filename: string,
     bytes: number[],
+    overwrite = false,
   ) =>
-    invoke<string>("save_studio_canvas_png", { projectDir, filename, bytes }),
+    invoke<string>("save_studio_canvas_png", {
+      projectDir,
+      filename,
+      bytes,
+      overwrite,
+    }),
   openExternalEditor: (path: string) =>
     invoke<string>("open_external_editor", { path }),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),

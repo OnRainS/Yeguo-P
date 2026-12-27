@@ -27,7 +27,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { YgDialog, YgSelect } from "@/components/ui/Primitives";
-import { api, isTauriRuntime } from "@/lib/api";
+import { api, isTauriRuntime, parseConflictMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import {
   PART_TABS,
@@ -227,6 +227,10 @@ export function PixelCanvas({
   const [pubActionPoses, setPubActionPoses] = useState(defaultActionPoses);
   const [pubWearNow, setPubWearNow] = useState(true);
   const [pubExportPkg, setPubExportPkg] = useState(true);
+  const [overwriteConfirm, setOverwriteConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [hoverPixel, setHoverPixel] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -776,8 +780,7 @@ export function PixelCanvas({
     setPublishOpen(true);
   };
 
-  const handlePublishGarment = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const publishGarment = async (overwrite: boolean) => {
     const trimmed = pubName.trim();
     if (!trimmed || publishing || !currentFrame) return;
     setPublishing(true);
@@ -796,6 +799,7 @@ export function PixelCanvas({
         generateActionPoses: pubActionPoses,
         wearImmediately: pubWearNow,
         exportPackage: pubExportPkg,
+        overwrite,
       });
       onSnapshotChange?.(res.snapshot);
       onSaved?.();
@@ -822,13 +826,29 @@ export function PixelCanvas({
         );
       }
     } catch (err) {
-      onToast(`发布失败：${String(err)}`);
+      const conflict = parseConflictMessage(err);
+      if (conflict && !overwrite) {
+        setOverwriteConfirm({
+          message: conflict,
+          onConfirm: async () => {
+            setOverwriteConfirm(null);
+            await publishGarment(true);
+          },
+        });
+      } else {
+        onToast(`发布失败：${String(err)}`);
+      }
     } finally {
       setPublishing(false);
     }
   };
 
-  const handleSaveToProject = async () => {
+  const handlePublishGarment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await publishGarment(false);
+  };
+
+  const handleSaveToProject = async (overwrite = false) => {
     const canvas = canvasRef.current;
     if (!canvas || saving) return;
     setSaving(true);
@@ -845,10 +865,11 @@ export function PixelCanvas({
           projectDir ?? "",
           fname,
           arr,
+          overwrite,
         );
         onSaved?.();
         const dir = savedPath.replace(/[\\/][^\\/]+$/, "");
-        onToast(`已导出 ${fname}`, {
+        onToast(`${overwrite ? "已覆盖导出" : "已导出"} ${fname}`, {
           label: "打开目录",
           onClick: () => void api.openFolder(dir),
         });
@@ -862,7 +883,18 @@ export function PixelCanvas({
         onToast("已导出 PNG 图片");
       }
     } catch (err) {
-      onToast(`保存失败：${String(err)}`);
+      const conflict = parseConflictMessage(err);
+      if (conflict && !overwrite) {
+        setOverwriteConfirm({
+          message: conflict,
+          onConfirm: async () => {
+            setOverwriteConfirm(null);
+            await handleSaveToProject(true);
+          },
+        });
+      } else {
+        onToast(`保存失败：${String(err)}`);
+      }
     } finally {
       setSaving(false);
     }
@@ -1261,6 +1293,37 @@ export function PixelCanvas({
             </button>
           </div>
         </form>
+      </YgDialog>
+
+      <YgDialog
+        open={Boolean(overwriteConfirm)}
+        onOpenChange={(open) => {
+          if (!open) setOverwriteConfirm(null);
+        }}
+        title="确认覆盖同名文件"
+        contentClassName="w-[min(380px,calc(100vw-32px))]"
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] leading-relaxed text-foreground">
+            {overwriteConfirm?.message}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOverwriteConfirm(null)}
+              className="h-9 cursor-pointer rounded-xl px-3.5 text-[12.5px] font-medium text-secondary hover:bg-subtle hover:text-foreground"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={() => void overwriteConfirm?.onConfirm()}
+              className="h-9 cursor-pointer rounded-xl bg-accent px-4 text-[12.5px] font-medium text-accent-fg hover:opacity-92"
+            >
+              覆盖保存
+            </button>
+          </div>
+        </div>
       </YgDialog>
 
       {/* Main canvas + side palette/layers */}
