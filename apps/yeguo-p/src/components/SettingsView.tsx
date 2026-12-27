@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { ChevronDown, Download, FolderOpen, Keyboard, RefreshCw } from "lucide-react";
+import { ChevronDown, Download, FileText, FolderOpen, Keyboard, RefreshCw } from "lucide-react";
 import { api, isTauriRuntime } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { AppSnapshotDto, SoftwareUpdateSnapshotDto } from "@/lib/types";
@@ -9,6 +9,7 @@ interface SettingsViewProps {
   snapshot: AppSnapshotDto | null;
   onRefreshCatalog: () => Promise<void>;
   refreshing: boolean;
+  onOpenChangelog: () => void;
 }
 
 const SHORTCUTS = [
@@ -20,7 +21,7 @@ const SHORTCUTS = [
   { keys: "Esc", label: "收起抽屉或弹窗" },
 ];
 
-export function SettingsView({ snapshot }: SettingsViewProps) {
+export function SettingsView({ snapshot, onOpenChangelog }: SettingsViewProps) {
   const storage = snapshot?.storage;
   const [pathsOpen, setPathsOpen] = useState(false);
   const [update, setUpdate] = useState<SoftwareUpdateSnapshotDto | null>(null);
@@ -141,6 +142,14 @@ export function SettingsView({ snapshot }: SettingsViewProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenChangelog}
+                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-subtle px-3 text-[12px] font-medium text-secondary transition-colors hover:text-foreground"
+              >
+                <FileText className="size-3.5" />
+                <span>更新日志</span>
+              </button>
               {update?.canApply ? (
                 <button
                   type="button"

@@ -54,6 +54,7 @@ interface MoreModalProps {
   onPreviewTheme: (theme: ThemePlugin | null) => void;
   onSelectTheme: (id: string) => void;
   onReloadThemes: () => Promise<void>;
+  onOpenChangelog: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -76,6 +77,7 @@ export function MoreModal({
   onPreviewTheme,
   onSelectTheme,
   onReloadThemes,
+  onOpenChangelog,
   onToast,
 }: MoreModalProps) {
   const visibleItems = MORE_ITEMS.filter(
@@ -189,6 +191,7 @@ export function MoreModal({
                   snapshot={snapshot}
                   onRefreshCatalog={onRefreshCatalog}
                   refreshing={refreshing}
+                  onOpenChangelog={onOpenChangelog}
                 />
               )}
               {currentSection === "guide" && <GuideView />}

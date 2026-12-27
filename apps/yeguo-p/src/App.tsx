@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { CatalogView } from "@/components/CatalogView";
+import { ChangelogModal } from "@/components/ChangelogModal";
 import { LightLauncherView } from "@/components/LightLauncherView";
 import { MoreModal, type MoreSection } from "@/components/MoreModal";
 import { PreviewStage } from "@/components/PreviewStage";
@@ -11,6 +12,10 @@ import { TopNav, type PrimaryNavGroup } from "@/components/TopNav";
 import { YgTooltipProvider } from "@/components/ui/Primitives";
 import { WardrobeView } from "@/components/WardrobeView";
 import { api, isTauriRuntime } from "@/lib/api";
+import {
+  CURRENT_CHANGELOG_VERSION,
+  SEEN_VERSION_STORAGE_KEY,
+} from "@/lib/changelog";
 import type {
   AppSnapshotDto,
   DecodedAseTemplateDto,
@@ -113,6 +118,36 @@ export function App() {
   } | null>(null);
   const [showcaseImportOpen, setShowcaseImportOpen] = useState(false);
   const [gameImmersive, setGameImmersive] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [changelogJustUpdated, setChangelogJustUpdated] = useState(false);
+
+  // Show "What's New" once right after upgrading to a new version
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem(SEEN_VERSION_STORAGE_KEY);
+      if (seen !== CURRENT_CHANGELOG_VERSION) {
+        const timer = window.setTimeout(() => {
+          setChangelogJustUpdated(true);
+          setChangelogOpen(true);
+        }, 420);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
+  const handleChangelogOpenChange = useCallback((open: boolean) => {
+    setChangelogOpen(open);
+    if (!open) {
+      setChangelogJustUpdated(false);
+      try {
+        localStorage.setItem(SEEN_VERSION_STORAGE_KEY, CURRENT_CHANGELOG_VERSION);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -762,7 +797,7 @@ export function App() {
               >
                 <LightLauncherView
                   active={activeTab === "light"}
-                  overlayOpen={moreOpen}
+                  overlayOpen={moreOpen || changelogOpen}
                   snapshot={snapshot}
                   immersive={gameImmersive}
                   onToggleImmersive={() => setGameImmersive((v) => !v)}
@@ -830,7 +865,17 @@ export function App() {
             onPreviewTheme={setPreviewTheme}
             onSelectTheme={setActiveThemeId}
             onReloadThemes={loadExternalThemes}
+            onOpenChangelog={() => {
+              setChangelogJustUpdated(false);
+              setChangelogOpen(true);
+            }}
             onToast={showToast}
+          />
+
+          <ChangelogModal
+            open={changelogOpen}
+            justUpdated={changelogJustUpdated}
+            onOpenChange={handleChangelogOpenChange}
           />
 
           {/* Top-center toast: prominent and never overlaps bottom buttons or pagination */}
