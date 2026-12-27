@@ -1,5 +1,5 @@
 import { snapScale, usePixelRatio } from "@/lib/pixelScale";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookmarkPlus,
   Check,
@@ -66,6 +66,42 @@ export function PreviewStage({
   const [wornDrawerOpen, setWornDrawerOpen] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const motionStartRef = useRef<number>(performance.now());
+  const motionTimerRef = useRef<number | null>(null);
+  const hasSnapshot = Boolean(snapshot);
+
+  const scheduleNextFrame = useCallback(() => {
+    if (motionTimerRef.current !== null) {
+      window.clearTimeout(motionTimerRef.current);
+      motionTimerRef.current = null;
+    }
+    if (!hasSnapshot || document.visibilityState !== "visible") return;
+    motionTimerRef.current = window.setTimeout(() => {
+      motionTimerRef.current = null;
+      if (document.visibilityState === "visible") {
+        setMotionElapsed(Math.floor(performance.now() - motionStartRef.current));
+      }
+    }, 150);
+  }, [hasSnapshot]);
+
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        scheduleNextFrame();
+      } else if (motionTimerRef.current !== null) {
+        window.clearTimeout(motionTimerRef.current);
+        motionTimerRef.current = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      if (motionTimerRef.current !== null) {
+        window.clearTimeout(motionTimerRef.current);
+        motionTimerRef.current = null;
+      }
+    };
+  }, [scheduleNextFrame]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -87,14 +123,6 @@ export function PreviewStage({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const start = performance.now();
-    const timer = window.setInterval(() => {
-      setMotionElapsed(Math.floor(performance.now() - start));
-    }, 120);
-    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -257,6 +285,10 @@ export function PreviewStage({
                       : { w: img.naturalWidth, h: img.naturalHeight },
                   );
                 }
+                scheduleNextFrame();
+              }}
+              onError={() => {
+                scheduleNextFrame();
               }}
               style={{
                 width: imgNatural.w * scale,
@@ -483,7 +515,7 @@ export function PreviewStage({
                 >
                   {snapshot && (
                     <img
-                      src={previewUrl(true, dir, rev, motionElapsed)}
+                      src={previewUrl(true, dir, rev, 0)}
                       alt={title}
                       className="pixelated h-auto w-auto select-none"
                       draggable={false}
