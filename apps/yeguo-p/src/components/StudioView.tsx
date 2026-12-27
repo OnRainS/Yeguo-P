@@ -31,7 +31,10 @@ import {
 interface StudioViewProps {
   active: boolean;
   projectsDir: string | undefined;
-  pendingGarment: GarmentDto | null;
+  pendingGarment: {
+    garment: GarmentDto;
+    mode: "static" | "animated";
+  } | null;
   onConsumePendingGarment: () => void;
   pendingTemplate?: {
     title: string;
@@ -166,20 +169,25 @@ export function StudioView({
   useEffect(() => {
     if (!pendingGarment || !isTauriRuntime()) return;
     setMode("canvas");
-    const target = pendingGarment;
+    const { garment: target, mode: importMode } = pendingGarment;
     api
-      .importGarmentToStudio(target.id)
+      .importGarmentToStudio(target.id, importMode)
       .then((decoded) => {
+        const modeLabel = importMode === "animated" ? "动画" : "静态";
         openOrFocusDoc({
-          sourceKey: `garment:${target.id}`,
-          title: target.name,
+          sourceKey: `garment:${importMode}:${target.id}`,
+          title: `${target.name} · ${modeLabel}`,
           part: target.part,
           sex: target.sex,
+          templateMode: importMode,
           initialTemplate: decoded,
         });
         const layerCount = decoded.frames[0]?.layers.length ?? 0;
+        const frameCount = decoded.frames.length;
         onToast(
-          `已建立 ${layerCount} 个图层并导入「${target.name}」`,
+          importMode === "static"
+            ? `已按静态首帧导入「${target.name}」（${layerCount} 层）`
+            : `已按完整动画导入「${target.name}」（${frameCount} 帧 / ${layerCount} 层）`,
         );
       })
       .catch((e) => onToast(`导入到画布失败：${String(e)}`))

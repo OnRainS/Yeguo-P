@@ -368,6 +368,7 @@ enum WorkerMsg {
     #[cfg(feature = "studio")]
     ImportGarmentToStudio {
         garment_id: i32,
+        mode: Option<String>,
         reply: mpsc::Sender<Result<DecodedAseTemplateDto, String>>,
     },
     #[cfg(feature = "studio")]
@@ -1279,8 +1280,13 @@ impl AppWorker {
                             let _ = reply.send(res);
                         }
                         #[cfg(feature = "studio")]
-                        WorkerMsg::ImportGarmentToStudio { garment_id, reply } => {
-                            let res = import_garment_for_studio(&app, garment_id);
+                        WorkerMsg::ImportGarmentToStudio {
+                            garment_id,
+                            mode,
+                            reply,
+                        } => {
+                            let res =
+                                import_garment_for_studio(&app, garment_id, mode.as_deref());
                             let _ = reply.send(res);
                         }
                         #[cfg(feature = "studio")]
@@ -1649,8 +1655,13 @@ impl AppWorker {
     pub fn import_garment_to_studio(
         &self,
         garment_id: i32,
+        mode: Option<String>,
     ) -> Result<DecodedAseTemplateDto, String> {
-        self.call(|reply| WorkerMsg::ImportGarmentToStudio { garment_id, reply })
+        self.call(|reply| WorkerMsg::ImportGarmentToStudio {
+            garment_id,
+            mode,
+            reply,
+        })
     }
     #[cfg(feature = "studio")]
     pub fn publish_studio_garment(

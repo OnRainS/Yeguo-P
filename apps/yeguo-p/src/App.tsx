@@ -108,8 +108,10 @@ export function App() {
   const [part, setPart] = useState("all");
   const [sex, setSex] = useState<SexFilter>("all");
   const [order, setOrder] = useState<SortOrder>("idAsc");
-  const [pendingCanvasGarment, setPendingCanvasGarment] =
-    useState<GarmentDto | null>(null);
+  const [pendingCanvasGarment, setPendingCanvasGarment] = useState<{
+    garment: GarmentDto;
+    mode: "static" | "animated";
+  } | null>(null);
   const [pendingStudioTemplate, setPendingStudioTemplate] = useState<{
     title: string;
     part: string;
@@ -762,8 +764,8 @@ export function App() {
                   onOrderChange={setOrder}
                   onWear={handleWear}
                   onToggleFavorite={handleToggleFavorite}
-                  onImportToCanvas={(garment) => {
-                    setPendingCanvasGarment(garment);
+                  onImportToCanvas={(garment, mode) => {
+                    setPendingCanvasGarment({ garment, mode });
                     handleSelectTab("studio");
                   }}
                   onCopyText={async (text, label) => {

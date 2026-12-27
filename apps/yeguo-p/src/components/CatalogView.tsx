@@ -78,7 +78,7 @@ interface CatalogViewProps {
   onOrderChange: (v: SortOrder) => void;
   onWear: (id: number) => void;
   onToggleFavorite: (id: number) => void;
-  onImportToCanvas: (item: GarmentDto) => void;
+  onImportToCanvas: (item: GarmentDto, mode: "static" | "animated") => void;
   onCopyText: (text: string, label: string) => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
 }
@@ -879,13 +879,24 @@ export function CatalogView({
           <button
             type="button"
             onClick={() => {
-              onImportToCanvas(ctxMenu.item);
+              onImportToCanvas(ctxMenu.item, "static");
               setCtxMenu(null);
             }}
             className="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent-soft"
           >
             <Paintbrush className="size-3.5 shrink-0" />
-            <span>导入到画布编辑</span>
+            <span>导入画布（静态首帧）</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onImportToCanvas(ctxMenu.item, "animated");
+              setCtxMenu(null);
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[12.5px] text-foreground transition-colors hover:bg-subtle"
+          >
+            <Paintbrush className="size-3.5 shrink-0 text-secondary" />
+            <span>导入画布（完整动画）</span>
           </button>
           <button
             type="button"

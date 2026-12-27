@@ -139,8 +139,14 @@ export const api = {
     invoke<DecodedAseTemplateDto>("load_official_template", { filename, mode }),
   loadStudioProject: (projectDir: string) =>
     invoke<DecodedAseTemplateDto>("load_studio_project", { projectDir }),
-  importGarmentToStudio: (garmentId: number) =>
-    invoke<DecodedAseTemplateDto>("import_garment_to_studio", { garmentId }),
+  importGarmentToStudio: (
+    garmentId: number,
+    mode?: "static" | "animated",
+  ) =>
+    invoke<DecodedAseTemplateDto>("import_garment_to_studio", {
+      garmentId,
+      mode,
+    }),
   publishStudioGarment: (req: StudioPublishRequestDto) =>
     invoke<StudioPublishResultDto>("publish_studio_garment", { req }),
   getLightBridgeState: () =>

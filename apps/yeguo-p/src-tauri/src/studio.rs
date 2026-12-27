@@ -341,6 +341,46 @@ fn is_background_draw_layer(name: &str) -> bool {
     matches!(name, "绘制_大人物_后发" | "绘制_大人物_翅膀背景")
 }
 
+fn alpha_over_rgba(dst: &mut [u8], src: &[u8]) {
+    if dst.len() != src.len() {
+        return;
+    }
+    for (d, s) in dst
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(src.as_chunks::<4>().0.iter())
+    {
+        let sa = s[3] as u32;
+        if sa == 0 {
+            continue;
+        }
+        if sa == 255 || d[3] == 0 {
+            d.copy_from_slice(s);
+        } else {
+            let da = d[3] as u32;
+            let inv = 255 - sa;
+            let oa = (sa + (da * inv + 127) / 255).max(1);
+            for c in 0..3 {
+                d[c] = ((s[c] as u32 * sa + d[c] as u32 * da * inv / 255) / oa) as u8;
+            }
+            d[3] = oa.min(255) as u8;
+        }
+    }
+}
+
+fn static_merge_target(name: &str) -> Option<&'static str> {
+    match name {
+        "绘制_小人正面_上衣_下摆" => Some("绘制_小人正面_上衣"),
+        "绘制_小人背面_上衣_下摆" => Some("绘制_小人背面_上衣"),
+        "绘制_小人正面_外套_下摆" => Some("绘制_小人正面_外套"),
+        "绘制_小人背面_外套_下摆" => Some("绘制_小人背面_外套"),
+        "绘制_小人正面_套装手臂" | "绘制_小人正面_套装腿部" => Some("绘制_小人正面_套装"),
+        "绘制_小人背面_套装手臂" | "绘制_小人背面_套装腿部" => Some("绘制_小人背面_套装"),
+        _ => None,
+    }
+}
+
 fn simplify_to_static_template(mut decoded: DecodedAseTemplateDto) -> DecodedAseTemplateDto {
     let Some(first_frame) = decoded.frames.into_iter().next() else {
         return DecodedAseTemplateDto {
@@ -363,27 +403,20 @@ fn simplify_to_static_template(mut decoded: DecodedAseTemplateDto) -> DecodedAse
         if !layer.visible {
             continue;
         }
-        for (dst, src) in ref_merged
-            .as_chunks_mut::<4>()
-            .0
-            .iter_mut()
-            .zip(layer.rgba.as_chunks::<4>().0.iter())
+        alpha_over_rgba(&mut ref_merged, &layer.rgba);
+    }
+
+    // Collect any extra split-part layers (e.g. 下摆 / 套装手臂 / 套装腿部) so imported garments keep all pixels
+    let mut extra_overlays: HashMap<&'static str, Vec<u8>> = HashMap::new();
+    for layer in first_frame.layers.iter().rev() {
+        if let Some(target) = static_merge_target(&layer.name)
+            && layer.visible
+            && layer.rgba.len() == len
         {
-            let sa = src[3] as u32;
-            if sa == 0 {
-                continue;
-            }
-            if sa == 255 || dst[3] == 0 {
-                dst.copy_from_slice(src);
-            } else {
-                let da = dst[3] as u32;
-                let inv = 255 - sa;
-                let oa = (sa + (da * inv + 127) / 255).max(1);
-                for c in 0..3 {
-                    dst[c] = ((src[c] as u32 * sa + dst[c] as u32 * da * inv / 255) / oa) as u8;
-                }
-                dst[3] = oa.min(255) as u8;
-            }
+            let buf = extra_overlays
+                .entry(target)
+                .or_insert_with(|| vec![0u8; len]);
+            alpha_over_rgba(buf, &layer.rgba);
         }
     }
 
@@ -391,7 +424,7 @@ fn simplify_to_static_template(mut decoded: DecodedAseTemplateDto) -> DecodedAse
     let mut fg_layers: Vec<DecodedAseLayerDto> = Vec::new();
     let mut bg_layers: Vec<DecodedAseLayerDto> = Vec::new();
 
-    for layer in first_frame.layers {
+    for mut layer in first_frame.layers {
         if layer.name.starts_with("参考_") {
             continue;
         }
@@ -399,6 +432,9 @@ fn simplify_to_static_template(mut decoded: DecodedAseTemplateDto) -> DecodedAse
             && !allow_list.iter().any(|n| *n == layer.name)
         {
             continue;
+        }
+        if let Some(overlay) = extra_overlays.remove(layer.name.as_str()) {
+            alpha_over_rgba(&mut layer.rgba, &overlay);
         }
         if is_background_draw_layer(&layer.name) {
             bg_layers.push(layer);
@@ -684,11 +720,13 @@ pub(super) fn load_studio_project_doc(
 pub(super) fn import_garment_for_studio(
     app: &PApp<Ready, HostText>,
     garment_id: i32,
+    mode: Option<&str>,
 ) -> Result<DecodedAseTemplateDto, String> {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use yeguo_studio_asset_prep::{AnimationSource, animation::LocalAnimation};
     use yeguo_studio_format::{pose, template};
 
+    let static_only = mode == Some("static");
     let g = app
         .catalog()
         .iter()
@@ -738,23 +776,26 @@ pub(super) fn import_garment_for_studio(
             fs::copy(&src_path, &primary_png).map_err(|e| e.to_string())?;
         }
 
-        // 1) Try full animated garment import (frame sequence + positions + durations)
-        let tpl_root = tpl_dir
-            .as_deref()
-            .and_then(Path::parent)
-            .unwrap_or(&ctx.paths.source);
-        let mut anim = LocalAnimation {
-            roots: vec![
-                ctx.paths.root.clone(),
-                ctx.paths.source.clone(),
-                ctx.paths.app.clone(),
-            ],
-            app: tpl_root,
-            source_root: tpl_root,
+        // 1) Try full animated garment import (skipped in static mode so only frame 0 is imported)
+        let mut doc = if static_only {
+            None
+        } else {
+            let tpl_root = tpl_dir
+                .as_deref()
+                .and_then(Path::parent)
+                .unwrap_or(&ctx.paths.source);
+            let mut anim = LocalAnimation {
+                roots: vec![
+                    ctx.paths.root.clone(),
+                    ctx.paths.source.clone(),
+                    ctx.paths.app.clone(),
+                ],
+                app: tpl_root,
+                source_root: tpl_root,
+            };
+            anim.try_create(&src_path, &primary_png, Some(&code), &g.part, g.sex)
+                .unwrap_or_default()
         };
-        let mut doc = anim
-            .try_create(&src_path, &primary_png, Some(&code), &g.part, g.sex)
-            .unwrap_or_default();
 
         // 2) Static 700x840 atlas -> split into exact official template regions & layers
         if doc.is_none()
@@ -782,43 +823,45 @@ pub(super) fn import_garment_for_studio(
             }
         }
 
-        // 3) Append pose frames (for clot/coat/cset/pant), refresh animated actor base references, and share portrait cels
+        // 3) In animated mode, append pose frames (for clot/coat/cset/pant), refresh animated actor base references, and share portrait cels
         if let Some(mut d) = doc {
-            let part_str = d.manifest["part"].as_str().unwrap_or("");
-            if matches!(part_str, "clot" | "coat" | "cset" | "pant")
-                && d.manifest["poseFrames"].is_null()
-                && let Some(b64) = d.manifest["baseAtlasPng"].as_str()
-                && let Ok(atlas_png) = STANDARD.decode(b64)
-                && let Ok(atlas_img) = yeguo_raster::decode_image(&atlas_png)
-            {
+            if !static_only {
+                let part_str = d.manifest["part"].as_str().unwrap_or("");
+                if matches!(part_str, "clot" | "coat" | "cset" | "pant")
+                    && d.manifest["poseFrames"].is_null()
+                    && let Some(b64) = d.manifest["baseAtlasPng"].as_str()
+                    && let Ok(atlas_png) = STANDARD.decode(b64)
+                    && let Ok(atlas_img) = yeguo_raster::decode_image(&atlas_png)
+                {
+                    let copy = template::ImportedTemplate {
+                        ase: d.ase.clone(),
+                        manifest: d.manifest.clone(),
+                    };
+                    if let Ok(with_poses) = pose::append_poses(copy, atlas_img.as_raw()) {
+                        d = with_poses;
+                    }
+                }
+                if d.manifest["poseFrames"]
+                    .as_array()
+                    .is_some_and(|v| !v.is_empty())
+                    && d.manifest["actorPoseReferenceVersion"].as_i64() != Some(1)
+                    && let Some(actor_refs) = load_actor_references(ctx)
+                {
+                    let copy = template::ImportedTemplate {
+                        ase: d.ase.clone(),
+                        manifest: d.manifest.clone(),
+                    };
+                    if let Ok(refreshed) = yeguo_hair_rig_workflow::refresh(copy, &actor_refs) {
+                        d = refreshed;
+                    }
+                }
                 let copy = template::ImportedTemplate {
                     ase: d.ase.clone(),
                     manifest: d.manifest.clone(),
                 };
-                if let Ok(with_poses) = pose::append_poses(copy, atlas_img.as_raw()) {
-                    d = with_poses;
+                if let Ok(shared) = pose::share_portrait_cels(copy) {
+                    d = shared;
                 }
-            }
-            if d.manifest["poseFrames"]
-                .as_array()
-                .is_some_and(|v| !v.is_empty())
-                && d.manifest["actorPoseReferenceVersion"].as_i64() != Some(1)
-                && let Some(actor_refs) = load_actor_references(ctx)
-            {
-                let copy = template::ImportedTemplate {
-                    ase: d.ase.clone(),
-                    manifest: d.manifest.clone(),
-                };
-                if let Ok(refreshed) = yeguo_hair_rig_workflow::refresh(copy, &actor_refs) {
-                    d = refreshed;
-                }
-            }
-            let copy = template::ImportedTemplate {
-                ase: d.ase.clone(),
-                manifest: d.manifest.clone(),
-            };
-            if let Ok(shared) = pose::share_portrait_cels(copy) {
-                d = shared;
             }
             return Ok(Some(d));
         }
@@ -829,7 +872,12 @@ pub(super) fn import_garment_for_studio(
     let _ = fs::remove_dir_all(&work_dir);
 
     if let Ok(Some(doc)) = built_doc {
-        return decode_ase_all_frames(&g.name, &g.part, &doc.ase);
+        let decoded = decode_ase_all_frames(&g.name, &g.part, &doc.ase)?;
+        return Ok(if static_only {
+            simplify_to_static_template(decoded)
+        } else {
+            decoded
+        });
     }
 
     // Fallback: load official template (if present) or thumbnail

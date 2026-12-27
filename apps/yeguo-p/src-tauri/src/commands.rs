@@ -296,8 +296,9 @@ pub fn load_studio_project(
 pub fn import_garment_to_studio(
     worker: State<'_, AppWorker>,
     garment_id: i32,
+    mode: Option<String>,
 ) -> Result<DecodedAseTemplateDto, String> {
-    worker.import_garment_to_studio(garment_id)
+    worker.import_garment_to_studio(garment_id, mode)
 }
 
 #[cfg(feature = "studio")]
