@@ -1251,12 +1251,23 @@ pub(super) fn publish_studio_garment_impl(
             })
             .collect();
         let zip_path = exports_dir.join(format!("{safe_name}.zip"));
-        yeguo_diy_h5_bridge::export_bundle(
+        let tmp_zip = exports_dir.join(format!("{safe_name}.{}.tmp.zip", now_dotnet_ticks()));
+        let export_res = yeguo_diy_h5_bridge::export_bundle(
             std::slice::from_ref(&garment),
             &costumes_dir,
-            &zip_path,
-        )
-        .map_err(|e| format!("导出游戏部件包失败：{e}"))?;
+            &tmp_zip,
+        );
+        if let Err(e) = export_res {
+            let _ = fs::remove_file(&tmp_zip);
+            return Err(format!("导出游戏部件包失败：{e}"));
+        }
+        if zip_path.exists() {
+            let _ = fs::remove_file(&zip_path);
+        }
+        if let Err(e) = fs::rename(&tmp_zip, &zip_path) {
+            let _ = fs::remove_file(&tmp_zip);
+            return Err(format!("覆盖导出部件包失败：{e}"));
+        }
         package_path = Some(zip_path.display().to_string());
     }
 
