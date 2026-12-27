@@ -396,8 +396,8 @@ internal sealed class SetupForm : Form
                 using (var writer = new StreamWriter(new FileStream(marker, FileMode.CreateNew, FileAccess.Write)))
                     writer.Write("YeGuoP/1");
             var log = Path.Combine(work, "setup.log");
-            var start = new ProcessStartInfo(file, "--log \"" + log + "\" " + "--installto \"" + Path.Combine(root, "App") + "\"")
-                { UseShellExecute = false, WorkingDirectory = root };
+            var start = new ProcessStartInfo(file, "--silent --log \"" + log + "\" --installto \"" + Path.Combine(root, "App") + "\"")
+                { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root };
             start.EnvironmentVariables["TEMP"] = start.EnvironmentVariables["TMP"] = work;
             using (var child = Process.Start(start))
             {
@@ -411,6 +411,21 @@ internal sealed class SetupForm : Form
         {
             try { File.Delete(file); File.Delete(Path.Combine(work, "setup.log")); Directory.Delete(work); } catch (IOException) { }
         }
+        // Launch YeGuo P only after installation, shortcuts, uninstaller registration, and temp cleanup are 100% finished
+        try
+        {
+            string launcher = Path.Combine(root, "App", "YeGuo P.exe");
+            if (!File.Exists(launcher)) launcher = Path.Combine(root, "App", "current", "YeGuo.P.exe");
+            if (File.Exists(launcher))
+            {
+                Process.Start(new ProcessStartInfo(launcher)
+                {
+                    UseShellExecute = true,
+                    WorkingDirectory = Path.GetDirectoryName(launcher)
+                });
+            }
+        }
+        catch { }
     }
 
     private static void CreateRootShortcut(string root)
