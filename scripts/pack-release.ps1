@@ -54,6 +54,17 @@ if (Test-Path $vpkNotice) {
     Copy-Item -Force $vpkNotice (Join-Path $noticeDir 'THIRD_PARTY_NOTICES.md')
 }
 
+$setupCs = Join-Path $PSScriptRoot 'WindowsSetup.cs'
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if ((Test-Path $setupCs) -and (Test-Path $csc)) {
+    Write-Host '[1.5/4] Building lightweight YeGuo.Uninstall.exe...'
+    $uninstaller = Join-Path $stage 'YeGuo.Uninstall.exe'
+    & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /define:UNINSTALLER_ONLY `
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+        "/win32icon:$icon" "/out:$uninstaller" $setupCs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
 # Safety guard: ensure no logs, user data, or unintended bridge binaries ever leak
 Get-ChildItem $stage -Recurse -File | Where-Object {
     $_.Name -match 'debug\.log$' -or $_.FullName -match '\\UserData\\' -or ((-not $IncludeBridge) -and $_.Name -match 'bridge')
