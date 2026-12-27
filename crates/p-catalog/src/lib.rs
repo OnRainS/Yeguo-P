@@ -53,6 +53,7 @@ pub fn official(s: &impl Sources) -> Vec<Garment> {
     let roots = s.roots();
     let mut seen = HashSet::new();
     let mut paths: HashMap<String, String> = HashMap::new();
+    let mut local_confirmed: HashSet<String> = HashSet::new();
     for (i, root) in roots.iter().enumerate() {
         if !seen.insert(root.to_ascii_lowercase()) {
             continue;
@@ -68,18 +69,21 @@ pub fn official(s: &impl Sources) -> Vec<Garment> {
                 paths.entry(key).or_insert(resolved);
                 continue;
             }
-            if paths.get(&key).is_some_and(|p| s.exists(p)) {
+            if local_confirmed.contains(&key) {
                 continue;
             }
             if s.exists(&resolved) {
+                local_confirmed.insert(key.clone());
                 paths.insert(key, resolved);
             }
         }
     }
     for code in s.packed_codes() {
-        paths
-            .entry(code.to_ascii_lowercase())
-            .or_insert_with(|| s.virtual_catalog(&code));
+        let key = code.to_ascii_lowercase();
+        if let std::collections::hash_map::Entry::Vacant(e) = paths.entry(key.clone()) {
+            e.insert(s.virtual_catalog(&code));
+            local_confirmed.insert(key);
+        }
     }
     items
         .iter()
@@ -92,11 +96,11 @@ pub fn official(s: &impl Sources) -> Vec<Garment> {
             }
             let sex = v.get("sex").and_then(int).unwrap_or(0);
             let code = runtime_code(sex, part, serial);
-            let path = paths
-                .get(&code.to_ascii_lowercase())
-                .cloned()
-                .unwrap_or_else(|| s.virtual_catalog(&code));
-            let local = s.exists(&path);
+            let key = code.to_ascii_lowercase();
+            let (path, local) = match paths.get(&key) {
+                Some(p) => (p.clone(), local_confirmed.contains(&key) || s.exists(p)),
+                None => (s.virtual_catalog(&code), false),
+            };
             let online = s.can_download(&code);
             let name = v
                 .get("name")

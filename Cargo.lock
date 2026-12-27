@@ -1210,6 +1210,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "yeguo-plugin-core"
+version = "0.1.0"
+
+[[package]]
 name = "yeguo-raster"
 version = "0.1.0"
 dependencies = [
