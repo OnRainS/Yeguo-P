@@ -277,8 +277,9 @@ pub fn list_official_templates(
 pub fn load_official_template(
     worker: State<'_, AppWorker>,
     filename: String,
+    mode: Option<String>,
 ) -> Result<DecodedAseTemplateDto, String> {
-    worker.load_official_template(filename)
+    worker.load_official_template(filename, mode)
 }
 
 #[cfg(feature = "studio")]

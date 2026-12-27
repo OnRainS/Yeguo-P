@@ -46,11 +46,12 @@ interface StudioViewProps {
 
 interface StudioDoc {
   id: string;
-  /** Deduplication key (e.g. template:<filename>, project:<path>, garment:<id>) */
+  /** Deduplication key (e.g. template:<mode>:<filename>, project:<path>, garment:<id>) */
   sourceKey?: string;
   title: string;
   part?: string;
   sex?: number;
+  templateMode?: "static" | "animated";
   projectDir?: string;
   initialTemplate?: DecodedAseTemplateDto | null;
 }
@@ -75,6 +76,9 @@ export function StudioView({
 }: StudioViewProps) {
   const [mode, setMode] = useState<"canvas" | "templates" | "projects">(
     "canvas",
+  );
+  const [templateMode, setTemplateMode] = useState<"static" | "animated">(
+    "static",
   );
   const [projects, setProjects] = useState<StudioProjectDto[]>([]);
   const [templates, setTemplates] = useState<OfficialTemplateDto[]>([]);
@@ -193,20 +197,26 @@ export function StudioView({
     onConsumePendingTemplate?.();
   }, [pendingTemplate, onConsumePendingTemplate, openOrFocusDoc]);
 
-  const handleLoadTemplate = async (tpl: OfficialTemplateDto) => {
-    const existing = docs.find((d) => d.sourceKey === `template:${tpl.filename}`);
+  const handleLoadTemplate = async (
+    tpl: OfficialTemplateDto,
+    tplMode: "static" | "animated" = templateMode,
+  ) => {
+    const key = `template:${tplMode}:${tpl.filename}`;
+    const existing = docs.find((d) => d.sourceKey === key);
     if (existing) {
       setActiveDocId(existing.id);
       setMode("canvas");
       return;
     }
     try {
-      const decoded = await api.loadOfficialTemplate(tpl.filename);
+      const decoded = await api.loadOfficialTemplate(tpl.filename, tplMode);
+      const modeLabel = tplMode === "animated" ? "动画" : "静态";
       openOrFocusDoc({
-        sourceKey: `template:${tpl.filename}`,
-        title: tpl.label,
+        sourceKey: key,
+        title: `${tpl.label} · ${modeLabel}`,
         part: tpl.part,
         sex: tpl.sex,
+        templateMode: tplMode,
         initialTemplate: { ...decoded, name: tpl.label },
       });
     } catch (e) {
@@ -397,6 +407,7 @@ export function StudioView({
               projectName={doc.title}
               defaultPart={doc.part}
               defaultSex={doc.sex}
+              defaultActionPoses={doc.templateMode === "animated"}
               loadedTemplate={doc.initialTemplate}
               onSaved={() => {
                 setPreviewRev((n) => n + 1);
@@ -414,6 +425,40 @@ export function StudioView({
           className="min-h-0 flex-1 overflow-y-auto pr-0.5"
           style={{ overscrollBehavior: "contain" }}
         >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl bg-subtle/75 p-1">
+              <button
+                type="button"
+                onClick={() => setTemplateMode("static")}
+                className={cn(
+                  "cursor-pointer rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                  templateMode === "static"
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary hover:text-foreground",
+                )}
+              >
+                静态模板
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemplateMode("animated")}
+                className={cn(
+                  "cursor-pointer rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                  templateMode === "animated"
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary hover:text-foreground",
+                )}
+              >
+                动画模板
+              </button>
+            </div>
+            <span className="text-[12px] text-muted">
+              {templateMode === "static"
+                ? "极简首帧：仅保留底模与必要绘制层，大/小人物直接可穿"
+                : "完整动作：保留下摆/分肢层与游戏动作帧，适合导出游戏包"}
+            </span>
+          </div>
+
           {templates.length === 0 ? (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 text-center text-[12.5px] text-muted">
               <p>未检测到 PicaTemplate 模板目录</p>
@@ -421,24 +466,42 @@ export function StudioView({
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3">
-              {templates.map((tpl) => (
-                <button
-                  key={tpl.filename}
-                  type="button"
-                  onClick={() => void handleLoadTemplate(tpl)}
-                  className="group flex cursor-pointer flex-col items-center rounded-[16px] bg-subtle/55 p-3 text-center transition-colors hover:bg-subtle active:scale-[0.98]"
-                >
-                  <div className="flex h-[108px] w-full items-center justify-center overflow-hidden rounded-[12px] bg-surface/75 p-2">
-                    <TemplatePreviewThumb
-                      src={templatePreviewUrl(tpl.filename)}
-                      alt={tpl.label}
-                    />
-                  </div>
-                  <span className="mt-2.5 w-full truncate text-[13px] font-semibold tracking-tight text-foreground">
-                    {tpl.label}
-                  </span>
-                </button>
-              ))}
+              {templates.map((tpl) => {
+                const staticLayersHint =
+                  tpl.part === "hair"
+                    ? "前发+后发 · 小人正/背"
+                    : tpl.part === "wing"
+                      ? "前景+背景 · 小人正/背"
+                      : "大人物 · 小人正/背";
+                const animatedHint = ["clot", "coat", "cset", "pant"].includes(
+                  tpl.part,
+                )
+                  ? "含动作帧与分肢层"
+                  : "完整原始图层";
+                return (
+                  <button
+                    key={tpl.filename}
+                    type="button"
+                    onClick={() => void handleLoadTemplate(tpl, templateMode)}
+                    className="group flex cursor-pointer flex-col items-center rounded-[16px] bg-subtle/55 p-3 text-center transition-colors hover:bg-subtle active:scale-[0.98]"
+                  >
+                    <div className="flex h-[108px] w-full items-center justify-center overflow-hidden rounded-[12px] bg-surface/75 p-2">
+                      <TemplatePreviewThumb
+                        src={templatePreviewUrl(tpl.filename)}
+                        alt={tpl.label}
+                      />
+                    </div>
+                    <span className="mt-2.5 w-full truncate text-[13px] font-semibold tracking-tight text-foreground">
+                      {tpl.label}
+                    </span>
+                    <span className="mt-0.5 w-full truncate text-[11px] text-muted">
+                      {templateMode === "static"
+                        ? staticLayersHint
+                        : animatedHint}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

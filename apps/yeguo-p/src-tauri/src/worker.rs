@@ -347,6 +347,7 @@ enum WorkerMsg {
     #[cfg(feature = "studio")]
     LoadOfficialTemplate {
         filename: String,
+        mode: Option<String>,
         reply: mpsc::Sender<Result<DecodedAseTemplateDto, String>>,
     },
     #[cfg(feature = "studio")]
@@ -1242,8 +1243,16 @@ impl AppWorker {
                             let _ = reply.send(Ok(scan_official_templates(app.context())));
                         }
                         #[cfg(feature = "studio")]
-                        WorkerMsg::LoadOfficialTemplate { filename, reply } => {
-                            let res = load_official_template_file(app.context(), &filename);
+                        WorkerMsg::LoadOfficialTemplate {
+                            filename,
+                            mode,
+                            reply,
+                        } => {
+                            let res = load_official_template_file_with_mode(
+                                app.context(),
+                                &filename,
+                                mode.as_deref(),
+                            );
                             let _ = reply.send(res);
                         }
                         #[cfg(feature = "studio")]
@@ -1613,8 +1622,13 @@ impl AppWorker {
     pub fn load_official_template(
         &self,
         filename: String,
+        mode: Option<String>,
     ) -> Result<DecodedAseTemplateDto, String> {
-        self.call(|reply| WorkerMsg::LoadOfficialTemplate { filename, reply })
+        self.call(|reply| WorkerMsg::LoadOfficialTemplate {
+            filename,
+            mode,
+            reply,
+        })
     }
     #[cfg(feature = "studio")]
     pub fn render_template_preview(&self, filename: String) -> Result<Vec<u8>, String> {

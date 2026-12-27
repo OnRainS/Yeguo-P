@@ -315,9 +315,127 @@ fn decode_ase_all_frames(
     })
 }
 
+fn static_essential_layers(part: &str) -> Option<&'static [&'static str]> {
+    match part {
+        "hair" => Some(&[
+            "绘制_大人物_前发",
+            "绘制_大人物_后发",
+            "绘制_小人正面_发型",
+            "绘制_小人背面_发型",
+        ]),
+        "wing" => Some(&[
+            "绘制_大人物_翅膀前景",
+            "绘制_大人物_翅膀背景",
+            "绘制_小人正面_翅膀",
+            "绘制_小人背面_翅膀",
+        ]),
+        "clot" => Some(&["绘制_大人物_上衣", "绘制_小人正面_上衣", "绘制_小人背面_上衣"]),
+        "coat" => Some(&["绘制_大人物_外套", "绘制_小人正面_外套", "绘制_小人背面_外套"]),
+        "cset" => Some(&["绘制_大人物_套装", "绘制_小人正面_套装", "绘制_小人背面_套装"]),
+        "pant" => Some(&["绘制_大人物_裤装", "绘制_小人正面_裤装", "绘制_小人背面_裤装"]),
+        _ => None,
+    }
+}
+
+fn is_background_draw_layer(name: &str) -> bool {
+    matches!(name, "绘制_大人物_后发" | "绘制_大人物_翅膀背景")
+}
+
+fn simplify_to_static_template(mut decoded: DecodedAseTemplateDto) -> DecodedAseTemplateDto {
+    let Some(first_frame) = decoded.frames.into_iter().next() else {
+        return DecodedAseTemplateDto {
+            frames: Vec::new(),
+            ..decoded
+        };
+    };
+    let len = (decoded.width as usize)
+        .saturating_mul(decoded.height as usize)
+        .saturating_mul(4);
+    let mut ref_merged = vec![0u8; len];
+    let mut has_ref = false;
+
+    // Composite all 参考_* layers bottom-to-top into a single 参考_底模 layer
+    for layer in first_frame.layers.iter().rev() {
+        if !layer.name.starts_with("参考_") || layer.rgba.len() != len {
+            continue;
+        }
+        has_ref = true;
+        if !layer.visible {
+            continue;
+        }
+        for (dst, src) in ref_merged
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(layer.rgba.as_chunks::<4>().0.iter())
+        {
+            let sa = src[3] as u32;
+            if sa == 0 {
+                continue;
+            }
+            if sa == 255 || dst[3] == 0 {
+                dst.copy_from_slice(src);
+            } else {
+                let da = dst[3] as u32;
+                let inv = 255 - sa;
+                let oa = (sa + (da * inv + 127) / 255).max(1);
+                for c in 0..3 {
+                    dst[c] = ((src[c] as u32 * sa + dst[c] as u32 * da * inv / 255) / oa) as u8;
+                }
+                dst[3] = oa.min(255) as u8;
+            }
+        }
+    }
+
+    let allowed = static_essential_layers(&decoded.part);
+    let mut fg_layers: Vec<DecodedAseLayerDto> = Vec::new();
+    let mut bg_layers: Vec<DecodedAseLayerDto> = Vec::new();
+
+    for layer in first_frame.layers {
+        if layer.name.starts_with("参考_") {
+            continue;
+        }
+        if let Some(allow_list) = allowed
+            && !allow_list.iter().any(|n| *n == layer.name)
+        {
+            continue;
+        }
+        if is_background_draw_layer(&layer.name) {
+            bg_layers.push(layer);
+        } else {
+            fg_layers.push(layer);
+        }
+    }
+
+    let mut layers = Vec::with_capacity(fg_layers.len() + bg_layers.len() + usize::from(has_ref));
+    layers.extend(fg_layers);
+    if has_ref {
+        layers.push(DecodedAseLayerDto {
+            name: "参考_底模".to_owned(),
+            visible: true,
+            rgba: ref_merged,
+        });
+    }
+    layers.extend(bg_layers);
+
+    decoded.frames = vec![DecodedAseFrameDto {
+        duration_ms: first_frame.duration_ms,
+        layers,
+    }];
+    decoded
+}
+
 pub(super) fn load_official_template_file(
     ctx: &Context,
     filename: &str,
+) -> Result<DecodedAseTemplateDto, String> {
+    load_official_template_file_with_mode(ctx, filename, None)
+}
+
+pub(super) fn load_official_template_file_with_mode(
+    ctx: &Context,
+    filename: &str,
+    mode: Option<&str>,
 ) -> Result<DecodedAseTemplateDto, String> {
     if filename.contains(['/', '\\', ':']) || filename.contains("..") {
         return Err("非法的模板文件名".to_owned());
@@ -326,13 +444,64 @@ pub(super) fn load_official_template_file(
     let path = dir.join(filename);
     let bytes = fs::read(&path).map_err(|e| format!("读取模板失败：{e}"))?;
     let lower = filename.to_ascii_lowercase();
+    let stem = filename.trim_end_matches(".ase");
     let parts: Vec<&str> = lower.trim_end_matches(".ase").split('_').collect();
     let part = if parts.len() >= 2 && parts[0] == "yeguo" {
         parts[1]
     } else {
         "cset"
     };
-    decode_ase_all_frames(filename.trim_end_matches(".ase"), part, &bytes)
+
+    if mode == Some("animated") && matches!(part, "clot" | "coat" | "cset" | "pant") {
+        let meta_path = dir.join(format!("{stem}.yeguo.json"));
+        if let Ok(meta_str) = fs::read_to_string(&meta_path)
+            && let Ok(meta_val) = serde_json::from_str::<serde_json::Value>(&meta_str)
+        {
+            let blank_atlas = vec![0u8; 700 * 840 * 4];
+            let mut doc = yeguo_studio_format::template::ImportedTemplate {
+                ase: bytes.clone(),
+                manifest: meta_val,
+            };
+            if let Ok(with_poses) = yeguo_studio_format::pose::append_poses(
+                yeguo_studio_format::template::ImportedTemplate {
+                    ase: doc.ase.clone(),
+                    manifest: doc.manifest.clone(),
+                },
+                &blank_atlas,
+            ) {
+                doc = with_poses;
+            }
+            if let Some(actor_refs) = load_actor_references(ctx)
+                && let Ok(refreshed) = yeguo_hair_rig_workflow::refresh(
+                    yeguo_studio_format::template::ImportedTemplate {
+                        ase: doc.ase.clone(),
+                        manifest: doc.manifest.clone(),
+                    },
+                    &actor_refs,
+                )
+            {
+                doc = refreshed;
+            }
+            if let Ok(shared) = yeguo_studio_format::pose::share_portrait_cels(
+                yeguo_studio_format::template::ImportedTemplate {
+                    ase: doc.ase.clone(),
+                    manifest: doc.manifest.clone(),
+                },
+            ) {
+                doc = shared;
+            }
+            if let Ok(decoded) = decode_ase_all_frames(stem, part, &doc.ase) {
+                return Ok(decoded);
+            }
+        }
+    }
+
+    let decoded = decode_ase_all_frames(stem, part, &bytes)?;
+    if mode == Some("static") {
+        Ok(simplify_to_static_template(decoded))
+    } else {
+        Ok(decoded)
+    }
 }
 
 fn composite_decoded_frame0(

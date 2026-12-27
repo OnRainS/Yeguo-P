@@ -62,6 +62,7 @@ interface PixelCanvasProps {
   projectName?: string;
   defaultPart?: string;
   defaultSex?: number;
+  defaultActionPoses?: boolean;
   loadedTemplate?: DecodedAseTemplateDto | null;
   onSaved?: () => void;
   onSnapshotChange?: (snap: AppSnapshotDto) => void;
@@ -192,6 +193,7 @@ export function PixelCanvas({
   projectName,
   defaultPart,
   defaultSex,
+  defaultActionPoses = false,
   loadedTemplate,
   onSaved,
   onSnapshotChange,
@@ -222,7 +224,7 @@ export function PixelCanvas({
   const [pubName, setPubName] = useState(projectName || "我的自制服装");
   const [pubPart, setPubPart] = useState(defaultPart || "clot");
   const [pubSex, setPubSex] = useState(defaultSex ?? 2);
-  const [pubActionPoses, setPubActionPoses] = useState(true);
+  const [pubActionPoses, setPubActionPoses] = useState(defaultActionPoses);
   const [pubWearNow, setPubWearNow] = useState(true);
   const [pubExportPkg, setPubExportPkg] = useState(true);
   const [hoverPixel, setHoverPixel] = useState<{ x: number; y: number } | null>(
@@ -763,9 +765,14 @@ export function PixelCanvas({
   };
 
   const openPublishDialog = () => {
-    setPubName((projectName || "我的自制服装").replace(/^空白画布.*/, "我的自制服装"));
+    setPubName(
+      (projectName || "我的自制服装")
+        .replace(/^空白画布.*/, "我的自制服装")
+        .replace(/\s*·\s*(静态|动画)$/, ""),
+    );
     if (defaultPart) setPubPart(defaultPart);
     if (typeof defaultSex === "number") setPubSex(defaultSex);
+    setPubActionPoses(defaultActionPoses);
     setPublishOpen(true);
   };
 
@@ -1215,7 +1222,7 @@ export function PixelCanvas({
                 onChange={(e) => setPubActionPoses(e.target.checked)}
                 className="accent-accent"
               />
-              <span>自动生成动作帧（骨骼联动）</span>
+              <span>自动补全游戏动帧（可选，用于导出游戏动作包）</span>
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input

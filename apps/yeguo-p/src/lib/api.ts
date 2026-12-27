@@ -135,8 +135,8 @@ export const api = {
     invoke<void>("install_external_theme", { filename, content }),
   listOfficialTemplates: () =>
     invoke<OfficialTemplateDto[]>("list_official_templates"),
-  loadOfficialTemplate: (filename: string) =>
-    invoke<DecodedAseTemplateDto>("load_official_template", { filename }),
+  loadOfficialTemplate: (filename: string, mode?: "static" | "animated") =>
+    invoke<DecodedAseTemplateDto>("load_official_template", { filename, mode }),
   loadStudioProject: (projectDir: string) =>
     invoke<DecodedAseTemplateDto>("load_studio_project", { projectDir }),
   importGarmentToStudio: (garmentId: number) =>
