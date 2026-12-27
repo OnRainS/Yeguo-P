@@ -112,7 +112,7 @@ export function App() {
     template: DecodedAseTemplateDto;
   } | null>(null);
   const [showcaseImportOpen, setShowcaseImportOpen] = useState(false);
-  const [showLightPreview, setShowLightPreview] = useState(false);
+  const [gameImmersive, setGameImmersive] = useState(false);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -629,7 +629,8 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeTab, handleSelectTab, handleUndo, handleRedo]);
 
-  const showPreviewStage = activeTab !== "light" || showLightPreview;
+  const isImmersiveGame = activeTab === "light" && gameImmersive;
+  const showPreviewStage = !isImmersiveGame;
 
   return (
     <MotionConfig
@@ -638,15 +639,25 @@ export function App() {
     >
       <YgTooltipProvider>
         <div className="flex h-screen w-full flex-col overflow-hidden bg-canvas text-foreground">
-          <TopNav
-            activeTab={activeTab}
-            moreOpen={moreOpen}
-            enabledPlugins={enabledPlugins}
-            onSelectGroup={handleSelectGroup}
-            onOpenMore={() => setMoreOpen(true)}
-          />
+          {!isImmersiveGame && (
+            <TopNav
+              activeTab={activeTab}
+              moreOpen={moreOpen}
+              enabledPlugins={enabledPlugins}
+              onSelectGroup={handleSelectGroup}
+              onOpenMore={() => setMoreOpen(true)}
+            />
+          )}
 
-          <div className="flex min-h-0 flex-1 gap-3.5 overflow-hidden px-4 pt-1.5 pb-3.5 min-[1180px]:gap-4 min-[1180px]:px-5 min-[1180px]:pb-4">
+          <div
+            className={
+              isImmersiveGame
+                ? "flex min-h-0 flex-1 overflow-hidden p-0"
+                : activeTab === "light"
+                  ? "flex min-h-0 flex-1 gap-3 overflow-hidden px-3 pt-1.5 pb-3"
+                  : "flex min-h-0 flex-1 gap-3.5 overflow-hidden px-4 pt-1.5 pb-3.5 min-[1180px]:gap-4 min-[1180px]:px-5 min-[1180px]:pb-4"
+            }
+          >
             <main className="flex min-w-0 flex-1 overflow-hidden">
               {/* Keep CatalogView mounted so switching back is instant (< 5ms) */}
               <div
@@ -753,8 +764,9 @@ export function App() {
                   active={activeTab === "light"}
                   overlayOpen={moreOpen}
                   snapshot={snapshot}
-                  showPreview={showLightPreview}
-                  onTogglePreview={() => setShowLightPreview((v) => !v)}
+                  immersive={gameImmersive}
+                  onToggleImmersive={() => setGameImmersive((v) => !v)}
+                  onExitImmersive={() => setGameImmersive(false)}
                   onToast={showToast}
                 />
               </div>
@@ -763,6 +775,7 @@ export function App() {
             {showPreviewStage && (
               <PreviewStage
                 snapshot={snapshot}
+                compact={activeTab === "light"}
                 onUndo={handleUndo}
                 onRedo={handleRedo}
                 onReset={handleReset}

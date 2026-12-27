@@ -61,13 +61,22 @@ scan();
 const C7K7K_FIT_SNIPPET: &str = r#"<style id="yeguo-7k7k-autofit">
 html,body{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#1e202c!important;}
 body *{visibility:hidden!important;}
-iframe.ifm{visibility:visible!important;position:fixed!important;left:50%!important;top:50%!important;width:1140px!important;height:650px!important;margin:0!important;padding:0!important;border:0!important;transform:translate(-50%,-50%)!important;z-index:2147483000!important;background:#1e202c!important;}
+iframe.ifm{visibility:visible!important;position:fixed!important;left:50%!important;top:0!important;width:1140px!important;height:650px!important;margin:0!important;padding:0!important;border:0!important;transform:translateX(-50%)!important;z-index:2147483000!important;background:#1e202c!important;}
 </style>"#;
 
 const C2144_POST_SNIPPET: &str = r#"<style id="yeguo-2144-post-autofit">
-html,body{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#1e202c!important;display:flex!important;align-items:center!important;justify-content:center!important;}
-object,embed,iframe{width:950px!important;height:562px!important;border:0!important;margin:0 auto!important;display:block!important;}
+html,body{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#1e202c!important;}
+.wph-header{display:none!important;height:0!important;overflow:hidden!important;}
+.iframeWrap{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;}
+.iframeWrap iframe{width:100%!important;height:100%!important;border:0!important;display:block!important;}
 </style>"#;
+
+fn is_2144_play_page(url: &url::Url) -> bool {
+    let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+    let path = url.path().to_ascii_lowercase();
+    (host == "web.2144.cn" || host.ends_with(".2144.cn"))
+        && (path.starts_with("/gateway/enter/") || path.contains("/play") || path.contains("/game"))
+}
 
 fn is_7k7k_page(url: &url::Url) -> bool {
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
@@ -295,8 +304,12 @@ fn handle_loopback_connection(mut stream: TcpStream, app: &AppHandle) {
         let is_7k = url::Url::parse(&target_url)
             .ok()
             .is_some_and(|u| is_7k7k_page(&u));
+        let is_2144_play = url::Url::parse(&target_url)
+            .ok()
+            .is_some_and(|u| is_2144_play_page(&u));
         if viewport_match.is_some()
             || is_7k
+            || is_2144_play
             || pb
                 .as_ref()
                 .is_some_and(|b| b.is_potential_server_list_url(&target_url))
@@ -319,6 +332,11 @@ fn handle_loopback_connection(mut stream: TcpStream, app: &AppHandle) {
         if let Ok(u) = url::Url::parse(&target_url) {
             if is_7k7k_page(&u) {
                 let fitted = inject_into_head(&body, C7K7K_FIT_SNIPPET);
+                write_simple_response(&mut stream, "200 OK", &fitted);
+                return;
+            }
+            if is_2144_play_page(&u) {
+                let fitted = inject_into_head(&body, C2144_POST_SNIPPET);
                 write_simple_response(&mut stream, "200 OK", &fitted);
                 return;
             }
@@ -376,6 +394,26 @@ fn handle_loopback_connection(mut stream: TcpStream, app: &AppHandle) {
     }
 }
 
+fn physical_relative_bounds(app: &AppHandle, x: f64, y: f64, w: f64, h: f64) -> (i32, i32, i32, i32) {
+    let Some(win) = app.get_window("main") else {
+        return (
+            x.round() as i32,
+            y.round() as i32,
+            w.round().max(100.0) as i32,
+            h.round().max(100.0) as i32,
+        );
+    };
+    let scale = win.scale_factor().unwrap_or(1.0);
+    let outer = win.outer_position().unwrap_or_default();
+    let inner = win.inner_position().unwrap_or_default();
+    (
+        (inner.x - outer.x) + (x * scale).round() as i32,
+        (inner.y - outer.y) + (y * scale).round() as i32,
+        (w * scale).round().max(100.0) as i32,
+        (h * scale).round().max(100.0) as i32,
+    )
+}
+
 fn physical_screen_bounds(app: &AppHandle, x: f64, y: f64, w: f64, h: f64) -> (i32, i32, i32, i32) {
     let Some(win) = app.get_window("main") else {
         return (
@@ -396,8 +434,12 @@ fn physical_screen_bounds(app: &AppHandle, x: f64, y: f64, w: f64, h: f64) -> (i
 }
 
 fn compute_cef_zoom(logical_w: f64, logical_h: f64, base_w: f64, base_h: f64) -> f64 {
-    // Scale channel base viewport (950x562 for most channels, 1140x650 for 7k7k) into stage
+    // Scale channel base viewport (950x562 for most channels, 1140x650 for 7k7k) into stage.
+    // Snap near-1x scales to exact 0.0 so 1:1 mode stays pixel-crisp without resampling.
     let scale = (logical_w / base_w).min(logical_h / base_h).clamp(0.5, 2.5);
+    if (scale - 1.0).abs() < 0.01 {
+        return 0.0;
+    }
     scale.ln() / 1.2_f64.ln()
 }
 
@@ -414,6 +456,10 @@ pub fn sync_window_move(app: &AppHandle, moved_origin: Option<(i32, i32)>) {
             state.send_cmd("SHOW 0");
             return;
         }
+        // Normal window dragging is tracked at 60fps inside YeGuo.Cef84 via GetWindowRect(owner)
+        // using invariant RELBOUNDS, so we never overwrite relative offsets during drags.
+        state.send_cmd("SHOW 1");
+        return;
     }
     let rect = state.last_logical_rect.lock().ok().and_then(|g| *g);
     let (bw, bh) = state
@@ -422,25 +468,9 @@ pub fn sync_window_move(app: &AppHandle, moved_origin: Option<(i32, i32)>) {
         .map(|g| *g)
         .unwrap_or((950.0, 562.0));
     if let Some((x, y, w, h)) = rect {
-        let (px, py, pw, ph) = if let Some((ox, oy)) = moved_origin {
-            let scale = app
-                .get_window("main")
-                .and_then(|win| win.scale_factor().ok())
-                .unwrap_or(1.0);
-            (
-                ox + (x * scale).round() as i32,
-                oy + (y * scale).round() as i32,
-                (w * scale).round().max(100.0) as i32,
-                (h * scale).round().max(100.0) as i32,
-            )
-        } else {
-            physical_screen_bounds(app, x, y, w, h)
-        };
+        let (rx, ry, pw, ph) = physical_relative_bounds(app, x, y, w, h);
         let zoom = compute_cef_zoom(w, h, bw, bh);
-        state.send_cmd(&format!("BOUNDS {px} {py} {pw} {ph} {zoom:.4}"));
-        if moved_origin.is_some() {
-            state.send_cmd("SHOW 1");
-        }
+        state.send_cmd(&format!("RELBOUNDS {rx} {ry} {pw} {ph} {zoom:.4}"));
     }
 }
 
@@ -455,11 +485,7 @@ pub fn light_embed_open(
 ) -> Result<(), String> {
     let state = app.state::<LightEmbedState>();
     state.close_current();
-    let (bw, bh) = if url.contains("7k7k.com") {
-        (1140.0, 650.0)
-    } else {
-        (950.0, 562.0)
-    };
+    let (bw, bh) = (950.0, 562.0);
     if let Ok(mut g) = state.base_viewport.lock() {
         *g = (bw, bh);
     }
@@ -520,10 +546,12 @@ pub fn light_embed_open(
         .take()
         .ok_or_else(|| "无法建立内嵌窗口控制通道".to_owned())?;
 
+    let (rx, ry, rpw, rph) = physical_relative_bounds(&app, x, y, w, h);
     if let Ok(mut guard) = state.process.lock() {
         *guard = Some(EmbeddedCefProcess { child, stdin });
     }
     state.visible.store(true, Ordering::SeqCst);
+    state.send_cmd(&format!("RELBOUNDS {rx} {ry} {rpw} {rph} {zoom:.4}"));
     Ok(())
 }
 
@@ -541,9 +569,9 @@ pub fn light_embed_bounds(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Res
         .lock()
         .map(|g| *g)
         .unwrap_or((950.0, 562.0));
-    let (px, py, pw, ph) = physical_screen_bounds(&app, x, y, w, h);
+    let (rx, ry, pw, ph) = physical_relative_bounds(&app, x, y, w, h);
     let zoom = compute_cef_zoom(w, h, bw, bh);
-    state.send_cmd(&format!("BOUNDS {px} {py} {pw} {ph} {zoom:.4}"));
+    state.send_cmd(&format!("RELBOUNDS {rx} {ry} {pw} {ph} {zoom:.4}"));
     Ok(())
 }
 

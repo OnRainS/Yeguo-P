@@ -95,6 +95,7 @@ const SW_SHOWNA: c_int = 8;
 const WM_CLOSE: u32 = 0x0010;
 
 const STATE_ENABLED: c_int = 1;
+const RV_CANCEL: c_int = 0;
 const RV_CONTINUE: c_int = 1;
 const RESPONSE_FILTER_NEED_MORE_DATA: c_int = 0;
 const RESPONSE_FILTER_DONE: c_int = 1;
@@ -616,6 +617,13 @@ static TARGET_ZOOM_BITS: std::sync::atomic::AtomicU64 = std::sync::atomic::Atomi
 static WANT_VISIBLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static REL_BOUNDS: OnceLock<std::sync::Mutex<(c_int, c_int, c_int, c_int)>> = OnceLock::new();
 
+fn set_rel_bounds(rx: c_int, ry: c_int, w: c_int, h: c_int) {
+    let cell = REL_BOUNDS.get_or_init(|| std::sync::Mutex::new((0, 0, 950, 562)));
+    if let Ok(mut g) = cell.lock() {
+        *g = (rx, ry, w.max(100), h.max(100));
+    }
+}
+
 fn update_rel_bounds_from_screen(x: c_int, y: c_int, w: c_int, h: c_int) {
     let owner = OWNER_HWND.load(Ordering::SeqCst) as *mut c_void;
     if owner.is_null() {
@@ -623,10 +631,7 @@ fn update_rel_bounds_from_screen(x: c_int, y: c_int, w: c_int, h: c_int) {
     }
     let mut r = WinRect::default();
     if unsafe { GetWindowRect(owner, &mut r) } != 0 {
-        let cell = REL_BOUNDS.get_or_init(|| std::sync::Mutex::new((0, 0, 950, 562)));
-        if let Ok(mut g) = cell.lock() {
-            *g = (x - r.left, y - r.top, w.max(100), h.max(100));
-        }
+        set_rel_bounds(x - r.left, y - r.top, w, h);
     }
 }
 
@@ -1053,6 +1058,54 @@ static mut RESOURCE_HANDLER: cef_resource_request_handler_t = cef_resource_reque
     on_protocol_execution: ptr::null(),
 };
 
+fn is_qq_consult_widget_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    // Never touch QQ login / QZone / game hosts
+    if lower.contains("ptlogin") || lower.contains("graph.qq.com") || lower.contains("qzone.qq.com")
+    {
+        return false;
+    }
+    lower.contains("qidian.qq.com")
+        || lower.contains("wp.qiye.qq.com")
+        || lower.contains("wpa.b.qq.com")
+        || lower.contains("wpa.qq.com")
+        || lower.contains("crm2.qq.com")
+        || lower.contains("b.qq.com/cgi/wpa")
+        || lower.contains("b.qq.com/webc.htm")
+        || lower.contains("bizapp.qq.com")
+        || lower.contains("kf.qq.com")
+        || lower.contains("qiyukf.com")
+        || lower.contains("cdn.qidian.")
+}
+
+unsafe extern "system" fn block_before_resource_load(
+    _: *mut cef_resource_request_handler_t,
+    _: *mut c_void,
+    _: *mut c_void,
+    _: *mut cef_request_t,
+    _: *mut c_void,
+) -> c_int {
+    RV_CANCEL
+}
+
+static mut BLOCK_RESOURCE_HANDLER: cef_resource_request_handler_t = cef_resource_request_handler_t {
+    base: cef_base_ref_counted_t {
+        size: std::mem::size_of::<cef_resource_request_handler_t>(),
+        add_ref: Some(static_add_ref),
+        release: Some(static_release),
+        has_one_ref: Some(static_has_one),
+        has_at_least_one_ref: Some(static_has_at_least_one),
+    },
+    get_cookie_access_filter: ptr::null(),
+    on_before_resource_load: Some(block_before_resource_load),
+    get_resource_handler: ptr::null(),
+    on_resource_redirect: ptr::null(),
+    on_resource_response: ptr::null(),
+    get_resource_response_filter: None,
+    on_resource_load_complete: ptr::null(),
+    on_protocol_execution: ptr::null(),
+};
+
 unsafe extern "system" fn get_resource_request_handler(
     _: *mut cef_request_handler_t,
     _: *mut c_void,
@@ -1063,7 +1116,7 @@ unsafe extern "system" fn get_resource_request_handler(
     _: *const cef_string_t,
     _: *mut c_int,
 ) -> *mut cef_resource_request_handler_t {
-    if request.is_null() || BRIDGE_IPC.get().is_none() {
+    if request.is_null() {
         return ptr::null_mut();
     }
     let url = unsafe {
@@ -1072,6 +1125,12 @@ unsafe extern "system" fn get_resource_request_handler(
             .map(|f| read_cef_userfree_string(f(request)))
             .unwrap_or_default()
     };
+    if is_qq_consult_widget_url(&url) {
+        return &raw mut BLOCK_RESOURCE_HANDLER;
+    }
+    if BRIDGE_IPC.get().is_none() {
+        return ptr::null_mut();
+    }
     if url.contains("picatown.com")
         || url.contains("4399.com")
         || url.contains("7k7k.com")
@@ -1450,7 +1509,7 @@ fn main() {
         let _ = BRIDGE_IPC.set((ipc_url, ipc_token));
     }
 
-    // When embedded as a child window, listen on stdin for BOUNDS / SHOW / RELOAD / CLOSE
+    // When embedded as a child window, listen on stdin for RELBOUNDS / BOUNDS / SHOW / RELOAD / CLOSE
     // AND run a 60fps Win32 GetWindowRect(owner) tracker so dragging YeGuo P moves us in lockstep.
     if parent_hwnd != 0 {
         OWNER_HWND.store(parent_hwnd, Ordering::SeqCst);
@@ -1462,6 +1521,25 @@ fn main() {
             for line in stdin.lock().lines().map_while(Result::ok) {
                 let parts: Vec<&str> = line.split_whitespace().collect();
                 match parts.first().copied() {
+                    Some("RELBOUNDS") if parts.len() == 5 || parts.len() == 6 => {
+                        if let (Ok(rx), Ok(ry), Ok(w), Ok(h)) = (
+                            parts[1].parse::<c_int>(),
+                            parts[2].parse::<c_int>(),
+                            parts[3].parse::<c_int>(),
+                            parts[4].parse::<c_int>(),
+                        ) {
+                            set_rel_bounds(rx, ry, w, h);
+                            if let Some(z_str) = parts.get(5)
+                                && let Ok(z) = z_str.parse::<f64>()
+                                && z.is_finite()
+                            {
+                                let prev = f64::from_bits(TARGET_ZOOM_BITS.load(Ordering::SeqCst));
+                                if (z - prev).abs() > 0.002 {
+                                    apply_browser_zoom(z);
+                                }
+                            }
+                        }
+                    }
                     Some("BOUNDS") if parts.len() == 5 || parts.len() == 6 => {
                         if let (Ok(x), Ok(y), Ok(w), Ok(h)) = (
                             parts[1].parse::<c_int>(),
@@ -1469,15 +1547,7 @@ fn main() {
                             parts[3].parse::<c_int>(),
                             parts[4].parse::<c_int>(),
                         ) {
-                            let nw = w.max(100);
-                            let nh = h.max(100);
-                            let size_changed = REL_BOUNDS
-                                .get()
-                                .and_then(|m| m.lock().ok().map(|g| g.2 != nw || g.3 != nh))
-                                .unwrap_or(true);
-                            if size_changed {
-                                update_rel_bounds_from_screen(x, y, nw, nh);
-                            }
+                            update_rel_bounds_from_screen(x, y, w, h);
                             if let Some(z_str) = parts.get(5)
                                 && let Ok(z) = z_str.parse::<f64>()
                                 && z.is_finite()
@@ -1929,7 +1999,7 @@ fn handle_standalone_http(mut stream: TcpStream, base_url: &str, expected_token:
                             yeguo_light_viewport::C4399_SCRIPT
                         ),
                         yeguo_light_viewport::Filter::C2144 { post: true } => format!(
-                            r#"<style>html,body{{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#1e202c!important;display:flex!important;align-items:center!important;justify-content:center!important;}}object,embed,iframe{{width:950px!important;height:562px!important;border:0!important;}}</style>{back}"#
+                            r#"<style>html,body{{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#1e202c!important;}}.wph-header{{display:none!important;height:0!important;overflow:hidden!important;}}.iframeWrap{{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;}}.iframeWrap iframe{{width:100%!important;height:100%!important;border:0!important;display:block!important;}}</style>{back}"#
                         ),
                         yeguo_light_viewport::Filter::C2144 { post: false } => back,
                     };

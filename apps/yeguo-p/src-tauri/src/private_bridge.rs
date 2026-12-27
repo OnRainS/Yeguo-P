@@ -52,6 +52,8 @@ pub struct PrivateBridgeState {
     pub can_apply: bool,
     pub generation: u64,
     pub actor_id: Option<i64>,
+    #[serde(default)]
+    pub actor_name: Option<String>,
     pub original_slots: Option<Vec<i32>>,
     pub effective_slots: Option<Vec<i32>>,
     pub status: String,

@@ -265,6 +265,7 @@ export interface LightBridgeSnapshotDto {
   running: boolean;
   canApplyLocalOutfit: boolean;
   actorId: number | null;
+  actorName: string | null;
   originalSlots: number[] | null;
   effectiveSlots: number[] | null;
   lastError: BridgeErrorDto | null;

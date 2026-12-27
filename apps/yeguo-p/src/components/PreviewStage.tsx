@@ -26,6 +26,7 @@ import { type AppSnapshotDto } from "@/lib/types";
 
 interface PreviewStageProps {
   snapshot: AppSnapshotDto | null;
+  compact?: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onReset: () => void;
@@ -48,6 +49,7 @@ const SMALL_DIRECTIONS = [
 
 export function PreviewStage({
   snapshot,
+  compact = false,
   onUndo,
   onReset,
   onUnequipSlot,
@@ -215,7 +217,14 @@ export function PreviewStage({
   const exprSize = 28 * snapScale(1, 1, dpi);
 
   return (
-    <aside className="bento-card flex h-full w-[292px] min-[1140px]:w-[348px] min-[1380px]:w-[380px] shrink-0 flex-col overflow-hidden rounded-[24px] p-3 select-none">
+    <aside
+      className={cn(
+        "bento-card flex h-full shrink-0 flex-col overflow-hidden rounded-[24px] p-3 select-none",
+        compact
+          ? "w-[276px]"
+          : "w-[292px] min-[1140px]:w-[348px] min-[1380px]:w-[380px]",
+      )}
+    >
       {/* Solid preview surface */}
       <div
         ref={stageRef}

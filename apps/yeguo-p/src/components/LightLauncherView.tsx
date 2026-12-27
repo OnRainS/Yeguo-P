@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  LogicalSize,
+  PhysicalPosition,
+  currentMonitor,
+  getCurrentWindow,
+} from "@tauri-apps/api/window";
+import {
   ArrowLeft,
-  PanelRight,
+  Maximize2,
+  Minimize2,
+  Minus,
   RefreshCw,
   RotateCcw,
   Sparkles,
@@ -24,7 +32,18 @@ interface ChannelDef {
   label: string;
   url: string;
   logo: string;
+  baseWidth: number;
+  baseHeight: number;
 }
+
+type ZoomMode = "1x" | "fit" | "1.5x" | "2x";
+
+const ZOOM_OPTIONS: { id: ZoomMode; label: string }[] = [
+  { id: "1x", label: "1×" },
+  { id: "fit", label: "适配" },
+  { id: "1.5x", label: "1.5×" },
+  { id: "2x", label: "2×" },
+];
 
 const DEFAULT_CHANNELS: ChannelDef[] = [
   {
@@ -32,30 +51,40 @@ const DEFAULT_CHANNELS: ChannelDef[] = [
     label: "官方服",
     url: "https://www.picatown.com/info/",
     logo: logoOfficial,
+    baseWidth: 950,
+    baseHeight: 562,
   },
   {
     id: "qq",
     label: "腾讯服",
     url: "https://game.qzone.qq.com/1105053800",
     logo: logoQq,
+    baseWidth: 950,
+    baseHeight: 562,
   },
   {
     id: "4399",
     label: "4399",
     url: "https://my.4399.com/yxpkt/",
     logo: logo4399,
+    baseWidth: 950,
+    baseHeight: 562,
   },
   {
     id: "7k7k",
     label: "7k7k",
     url: "https://news.7k7k.com/pkt/",
     logo: logo7k7k,
+    baseWidth: 950,
+    baseHeight: 562,
   },
   {
     id: "2144",
     label: "2144",
     url: "https://web.2144.cn/pkt",
     logo: logo2144,
+    baseWidth: 950,
+    baseHeight: 562,
   },
 ];
 
@@ -63,8 +92,9 @@ interface LightLauncherViewProps {
   active: boolean;
   overlayOpen: boolean;
   snapshot: AppSnapshotDto | null;
-  showPreview: boolean;
-  onTogglePreview: () => void;
+  immersive: boolean;
+  onToggleImmersive: () => void;
+  onExitImmersive: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -72,19 +102,53 @@ export function LightLauncherView({
   active,
   overlayOpen,
   snapshot,
-  showPreview,
-  onTogglePreview,
+  immersive,
+  onToggleImmersive,
+  onExitImmersive,
   onToast,
 }: LightLauncherViewProps) {
   const [bridge, setBridge] = useState<LightBridgeSnapshotDto | null>(null);
   const [activeChannel, setActiveChannel] = useState<ChannelDef | null>(null);
   const [autoSync, setAutoSync] = useState(true);
+  const [zoomMode, setZoomMode] = useState<ZoomMode>("1x");
+  const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({
+    w: 0,
+    h: 0,
+  });
 
+  const canvasRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const embeddedRef = useRef(false);
   const lastSyncedRevRef = useRef<number | null>(null);
 
   const connected = Boolean(bridge?.canApplyLocalOutfit && bridge?.actorId);
+  const actorLabel = bridge?.actorName?.trim() || "已进服";
+
+  const frameSize = (() => {
+    const bw = activeChannel?.baseWidth ?? 950;
+    const bh = activeChannel?.baseHeight ?? 562;
+    const pad = immersive ? 0 : 12;
+    const availW = Math.max(0, canvasSize.w - pad);
+    const availH = Math.max(0, canvasSize.h - pad);
+    if (availW < 100 || availH < 100) {
+      return { width: bw, height: bh };
+    }
+    const maxScale = Math.min(availW / bw, availH / bh);
+    let targetScale: number;
+    if (zoomMode === "fit") {
+      targetScale = maxScale;
+    } else if (zoomMode === "1.5x") {
+      targetScale = Math.min(1.5, maxScale);
+    } else if (zoomMode === "2x") {
+      targetScale = Math.min(2.0, maxScale);
+    } else {
+      targetScale = Math.min(1.0, maxScale);
+    }
+    return {
+      width: Math.max(100, Math.round(bw * targetScale)),
+      height: Math.max(100, Math.round(bh * targetScale)),
+    };
+  })();
 
   // Poll live private bridge status
   useEffect(() => {
@@ -121,7 +185,29 @@ export function LightLauncherView({
       .catch(() => {});
   }, []);
 
-  // Keep embedded Win32 CEF84 child window aligned with the stage div
+  // Measure outer themed canvas to size the crisp aspect-locked game frame
+  useEffect(() => {
+    if (!activeChannel || !canvasRef.current) return;
+    const el = canvasRef.current;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      setCanvasSize((prev) =>
+        Math.abs(prev.w - rect.width) < 1 && Math.abs(prev.h - rect.height) < 1
+          ? prev
+          : { w: rect.width, h: rect.height },
+      );
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [activeChannel]);
+
+  // Keep embedded Win32 CEF84 child window aligned with the exact game frame
   useEffect(() => {
     if (!activeChannel || !stageRef.current) return;
     const el = stageRef.current;
@@ -136,12 +222,93 @@ export function LightLauncherView({
     };
   }, [activeChannel, syncBounds]);
 
-  // Re-sync bounds when toggling the right preview stage
+  const resizeWindowForZoom = useCallback(
+    async (mode: ZoomMode, isImmersive: boolean) => {
+      if (!isTauriRuntime() || !activeChannel || mode === "fit") return;
+      const factor = mode === "2x" ? 2.0 : mode === "1.5x" ? 1.5 : 1.0;
+      const gameW = Math.round(activeChannel.baseWidth * factor);
+      const gameH = Math.round(activeChannel.baseHeight * factor);
+      const chromeW = isImmersive ? 0 : 42 + 288;
+      const chromeH = isImmersive ? 32 : 136;
+      const desiredW = gameW + chromeW;
+      const desiredH = isImmersive
+        ? gameH + chromeH
+        : Math.max(gameH + chromeH, mode === "1x" ? 740 : gameH + chromeH);
+      try {
+        const win = getCurrentWindow();
+        if (await win.isMaximized()) {
+          await win.unmaximize();
+        }
+        const monitor = await currentMonitor();
+        const scale = monitor?.scaleFactor ?? (window.devicePixelRatio || 1);
+        const maxW = monitor ? Math.floor(monitor.size.width / scale) - 16 : desiredW;
+        const maxH = monitor ? Math.floor(monitor.size.height / scale) - 56 : desiredH;
+        const finalW = Math.max(isImmersive ? 950 : 980, Math.min(desiredW, maxW));
+        const finalH = Math.max(isImmersive ? 594 : 660, Math.min(desiredH, maxH));
+        await win.setSize(new LogicalSize(finalW, finalH));
+        if (monitor) {
+          const pos = await win.outerPosition();
+          const physW = Math.round(finalW * scale);
+          const physH = Math.round(finalH * scale);
+          const monLeft = monitor.position.x;
+          const monTop = monitor.position.y;
+          const monRight = monLeft + monitor.size.width;
+          const monBottom = monTop + monitor.size.height - Math.round(48 * scale);
+          const clampedX = Math.max(monLeft, Math.min(pos.x, monRight - physW));
+          const clampedY = Math.max(monTop, Math.min(pos.y, monBottom - physH));
+          if (clampedX !== pos.x || clampedY !== pos.y) {
+            await win.setPosition(new PhysicalPosition(clampedX, clampedY));
+          }
+        }
+      } catch {
+        // Non-fatal: frame still adapts inside current window
+      }
+      window.requestAnimationFrame(() => syncBounds());
+    },
+    [activeChannel, syncBounds],
+  );
+
+  const handleSelectZoom = useCallback(
+    async (mode: ZoomMode) => {
+      setZoomMode(mode);
+      await resizeWindowForZoom(mode, immersive);
+    },
+    [immersive, resizeWindowForZoom],
+  );
+
+  const handleToggleImmersive = useCallback(() => {
+    const nextImmersive = !immersive;
+    onToggleImmersive();
+    window.requestAnimationFrame(() => {
+      void resizeWindowForZoom(zoomMode, nextImmersive);
+    });
+  }, [immersive, onToggleImmersive, resizeWindowForZoom, zoomMode]);
+
+  // Allow Esc to leave immersive game view
+  useEffect(() => {
+    if (!active || !immersive) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onExitImmersive();
+        window.requestAnimationFrame(() => {
+          void resizeWindowForZoom(zoomMode, false);
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, immersive, onExitImmersive, resizeWindowForZoom, zoomMode]);
+
+  // Re-sync bounds when toggling immersive mode or changing zoom mode
   useEffect(() => {
     if (!activeChannel) return;
     const raf = window.requestAnimationFrame(() => syncBounds());
-    return () => window.cancelAnimationFrame(raf);
-  }, [activeChannel, showPreview, syncBounds]);
+    const t = window.setTimeout(() => syncBounds(), 80);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+  }, [activeChannel, immersive, zoomMode, frameSize.width, frameSize.height, syncBounds]);
 
   // Hide native child HWND when switching to another tab or opening the blurred MoreModal
   useEffect(() => {
@@ -187,6 +354,9 @@ export function LightLauncherView({
   const handleCloseGame = () => {
     embeddedRef.current = false;
     setActiveChannel(null);
+    if (immersive) {
+      onExitImmersive();
+    }
     if (isTauriRuntime()) {
       void api.lightEmbedClose().catch(() => {});
     }
@@ -258,6 +428,106 @@ export function LightLauncherView({
   }
 
   // Embedded Flash game view
+  if (immersive) {
+    return (
+      <section className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+        {/* Ultra-slim draggable bar so immersive mode shows only the game window while staying easy to drag/exit */}
+        <header
+          data-tauri-drag-region
+          className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-line/60 bg-surface/90 px-2.5 select-none"
+        >
+          <div data-tauri-drag-region className="flex items-center gap-2">
+            <span className="text-[11.5px] font-semibold text-foreground">
+              {activeChannel.label}
+            </span>
+            {connected && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                {actorLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <div
+              role="group"
+              aria-label="画面缩放"
+              className="flex h-6 items-center rounded-md bg-subtle p-0.5"
+            >
+              {ZOOM_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => void handleSelectZoom(opt.id)}
+                  aria-pressed={zoomMode === opt.id}
+                  className={cn(
+                    "flex h-5 cursor-pointer items-center rounded px-1.5 text-[11px] font-medium transition-colors",
+                    zoomMode === opt.id
+                      ? "bg-surface text-foreground shadow-xs"
+                      : "text-secondary hover:text-foreground",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleImmersive}
+              title="退出沉浸 (Esc)"
+              className="flex h-6 cursor-pointer items-center gap-1 rounded-md bg-subtle px-2 text-[11px] font-medium text-secondary transition-colors hover:text-foreground"
+            >
+              <Minimize2 className="size-3" />
+              <span>退出沉浸</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReloadGame}
+              title="刷新页面"
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors hover:bg-subtle hover:text-foreground"
+            >
+              <RefreshCw className="size-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => isTauriRuntime() && void getCurrentWindow().minimize()}
+              title="最小化"
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors hover:bg-subtle hover:text-foreground"
+            >
+              <Minus className="size-3" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => isTauriRuntime() && void getCurrentWindow().close()}
+              title="关闭窗口"
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors hover:bg-red-500/12 hover:text-red-500"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        </header>
+
+        <div
+          ref={canvasRef}
+          className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-canvas"
+        >
+          <div
+            ref={stageRef}
+            style={{
+              width: `${frameSize.width}px`,
+              height: `${frameSize.height}px`,
+            }}
+            className="relative shrink-0 overflow-hidden bg-surface"
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bento-card flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[24px]">
       <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3">
@@ -289,11 +559,34 @@ export function LightLauncherView({
                 connected ? "bg-emerald-500" : "bg-muted",
               )}
             />
-            {connected ? `#${bridge?.actorId}` : "未进服"}
+            {connected ? actorLabel : "未进服"}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="画面缩放"
+            className="flex h-7.5 items-center rounded-lg bg-subtle p-0.5"
+          >
+            {ZOOM_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => void handleSelectZoom(opt.id)}
+                aria-pressed={zoomMode === opt.id}
+                className={cn(
+                  "flex h-6.5 cursor-pointer items-center rounded-md px-2 text-[11.5px] font-medium transition-colors",
+                  zoomMode === opt.id
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary hover:text-foreground",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={() => setAutoSync((v) => !v)}
@@ -331,17 +624,12 @@ export function LightLauncherView({
 
           <button
             type="button"
-            onClick={onTogglePreview}
-            title="切换试穿舞台"
-            className={cn(
-              "flex h-7.5 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-medium transition-colors active:scale-[0.96]",
-              showPreview
-                ? "bg-accent text-accent-fg"
-                : "bg-subtle text-secondary hover:text-foreground",
-            )}
+            onClick={handleToggleImmersive}
+            title="沉浸模式（只显示游戏窗口）"
+            className="flex h-7.5 cursor-pointer items-center gap-1 rounded-lg bg-subtle px-2.5 text-[11.5px] font-medium text-secondary transition-colors hover:text-foreground active:scale-[0.96]"
           >
-            <PanelRight className="size-3.5" />
-            <span>试穿</span>
+            <Maximize2 className="size-3.5" />
+            <span>沉浸</span>
           </button>
 
           <button
@@ -364,11 +652,20 @@ export function LightLauncherView({
         </div>
       </header>
 
-      {/* Native Win32 WS_CHILD CEF84 Flash window mounts cleanly into this area */}
+      {/* Themed canvas eliminates black letterbox bars; native CEF84 mounts strictly to the aspect-locked game frame */}
       <div
-        ref={stageRef}
-        className="relative min-h-0 flex-1 overflow-hidden bg-[#1e202c]"
-      />
+        ref={canvasRef}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-canvas/75 p-1.5"
+      >
+        <div
+          ref={stageRef}
+          style={{
+            width: `${frameSize.width}px`,
+            height: `${frameSize.height}px`,
+          }}
+          className="relative shrink-0 overflow-hidden bg-surface shadow-[0_12px_36px_rgba(15,23,42,0.12)] ring-1 ring-line/80"
+        />
+      </div>
     </section>
   );
 }
