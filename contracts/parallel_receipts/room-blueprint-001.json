@@ -1,0 +1,14 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_room_blueprint\\evidence_final\\result.json",
+  "worker_evidence_sha256": "47aecd6c2ca51ffad78924f409d77f501159c8531d8af8279f02395b4555ce28",
+  "scope": "40 C# save cases,13 file SHAs exact,17 equal rejects,10 additional intentional device-name rejects",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": {
+    "status": "pass",
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\evidence\\root-h-render-d5b5270b\\result.json",
+    "sha256": "80b5944af858c9b6cc560a9526877fab3ac4aae13bc8f94083e4696fffd73237",
+    "normalization": "actor fixture absolute prefix only"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_native_protocol\\evidence\\manifest.json",
+  "worker_evidence_sha256": "320d4459a5a7c97aa6be5f6c6c261fa7850b693f821babcf34d2e4219503c5c7",
+  "scope": "38 real C# native protocol cases; 5 Rust all-features tests including synthetic real file ACK; GUI/natively running editor not yet exercised",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

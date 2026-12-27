@@ -1,0 +1,8 @@
+[package]
+name="yeguo-resource-update-host"
+version="0.1.0"
+edition="2024"
+[dependencies]
+yeguo-resource-update-core={path="../resource-update-core"}
+[dev-dependencies]
+serde_json="1"

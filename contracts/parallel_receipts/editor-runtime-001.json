@@ -1,0 +1,10 @@
+{
+  "scenarios": 34,
+  "mismatch": 0,
+  "clippy": "pass",
+  "csharp_sources": 4,
+  "worker": "actual owned synthetic Python child, no GUI",
+  "expected_sha256": "908e61125734bbc9a3726fb7cdc3968d449bc244e7fbf96eadc7e98eaeff4ac3",
+  "actual_sha256": "a7a1564b62fe3d467d67ce68b8b85642d213db6cdf293683c1ee7c7a7fd7e787",
+  "evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\editor_runtime\\evidence\\run-40681838"
+}

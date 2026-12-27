@@ -1,0 +1,9 @@
+﻿[package]
+name = "yeguo-resource-pack"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+zip = { version = "=2.4.2", default-features = false, features = ["deflate"] }
+md-5 = "0.10"
+uuid = { version = "1", features = ["v4"] }

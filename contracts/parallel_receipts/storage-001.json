@@ -1,0 +1,9 @@
+{
+  "scenarios": 56,
+  "config_scenarios": 20,
+  "mismatch": 0,
+  "clippy": "pass",
+  "expected_sha256": "437e9c275e542411970485deb507f595d64ae8649ca9340e75282c1a2341969f",
+  "actual_sha256": "a449170cc98f04af6b5eb8dd6383d0d9a3b87d31c88add890fa7809fbfab0f79",
+  "evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\storage_config\\evidence\\run-607b8f68"
+}

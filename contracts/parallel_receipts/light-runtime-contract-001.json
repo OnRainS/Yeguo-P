@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_runtime_contract\\evidence_retry1\\result.json",
+  "worker_evidence_sha256": "29d4122bddb98cf68ea656360795e0810a3104cd52ffc05f7dc638eed6703614",
+  "scope": "1501 C# path hashes+32 CEF/Flash headers config,3 real cross-process Windows mutex activation tests; no actual game/Flash execution",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

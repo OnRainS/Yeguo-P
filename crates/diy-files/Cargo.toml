@@ -1,0 +1,11 @@
+[package]
+name="yeguo-diy-files"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-diy-core={path="../diy-core"}
+serde_json="1"
+uuid={version="1",features=["v4"]}
+sha2="0.10"
+

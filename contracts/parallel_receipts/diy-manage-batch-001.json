@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\diy_manage_batch\\evidence-r002\\result.json",
+  "worker_evidence_sha256": "6d4de129531c5471586bab4af6f79aefd4fd869fad6bedfbc927d74904d10a5d",
+  "scope": "620 real C# states zero differences,real Windows lock rollback and manifest SHA validation",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

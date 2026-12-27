@@ -1,8 +1,15 @@
+# Rust & Tauri build outputs
+/target/
+/build/
+/out/
+/.env
+
 # Local outputs and private app data
 **/bin/
 **/obj/
 **/artifacts/
 **/UserData/
+/UserData/
 **/UserData.location.json
 **/native-clean/
 **/.ctx/
@@ -10,6 +17,7 @@
 **/__pycache__/
 *.pdb
 *.log
+
 # Local build infrastructure and release outputs
 /Build/
 /Release/

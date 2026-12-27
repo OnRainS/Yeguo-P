@@ -1,0 +1,15 @@
+[package]
+name="yeguo-editor-fs"
+version.workspace=true
+edition.workspace=true
+publish.workspace=true
+[dependencies]
+yeguo-editor-core={path="../editor-core"}
+yeguo-storage-fs={path="../storage-fs"}
+yeguo-import-fs={path="../import-fs"}
+yeguo-studio-format={path="../studio-format"}
+serde_json="1"
+uuid={version="1",features=["v4"]}
+chrono={version="0.4",default-features=false,features=["clock"]}
+
+yeguo-text={path="../text"}

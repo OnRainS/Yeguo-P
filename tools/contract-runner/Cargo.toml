@@ -1,0 +1,9 @@
+[package]
+name = "yeguo-contract-runner"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+yeguo-appearance = { path = "../../crates/appearance" }
+yeguo-studio-core = { path = "../../crates/studio-core" }
+yeguo-catalog = { path = "../../crates/catalog" }

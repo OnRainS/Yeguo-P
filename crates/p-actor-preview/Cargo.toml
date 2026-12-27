@@ -1,0 +1,13 @@
+[package]
+name = "yeguo-p-actor-preview"
+version = "0.1.0"
+edition = "2024"
+publish=false
+[dependencies]
+yeguo-catalog-face={path="../catalog-face"}
+yeguo-studio-core={path="../studio-core"}
+yeguo-light-preview-render={path="../light-preview-render"}
+yeguo-appearance={path="../appearance"}
+image={version="0.25",default-features=false,features=["png"]}
+serde_json="1"
+

@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\hair_rig_workflow\\evidence-port-002\\result.json",
+  "worker_evidence_sha256": "1dcb4869f68aa408b7564141e7554bfc1dee377b2ecf02e7e434bf442f3ff745",
+  "scope": "6 actual C# Editor port trace scenarios match,live GUI/editor pending",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

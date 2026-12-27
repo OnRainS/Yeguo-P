@@ -1,0 +1,13 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\dedup_audit\\final_receipt.json",
+  "worker_evidence_sha256": "7d743442e880d69365a0fa8489de5bd4d800c2da6d0482b8f99cc7bc7fa8e935",
+  "scope": "actual official tokenizer normalized root 9958->8531 1427 reduction; 453216 byte sequences +114 .NET fixture +89 real C# palette/530059 pixels +6 related crate clippy; root all features and 3 text tests pass",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "all 453216 synthetic byte and114 actual .NET fixture tests included in root; full original palette worker replay accepted",
+  "root_token_count": {
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\evidence\\root-nano-dedup-002\\result.json",
+    "sha256": "729dbbf8c3755c9ef2daef3419f629d22f36ab1422861b57e2ddd43025373535"
+  }
+}

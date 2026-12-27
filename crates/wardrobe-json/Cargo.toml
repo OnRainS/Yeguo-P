@@ -1,0 +1,12 @@
+[package]
+name = "yeguo-wardrobe-json"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+yeguo-appearance = {path="../appearance"}
+yeguo-wardrobe = {path="../wardrobe"}
+yeguo-text = {path="../text"}
+serde_json = "1"
+uuid = {version="1",features=["v4"]}
+chrono = {version="0.4",default-features=false,features=["clock"]}

@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\hair_rig_workflow\\evidence-002\\result.json",
+  "worker_evidence_sha256": "198fa5079df6d7da79afef3301b0e73184dbaf040adb3e8b5f780009461b2efc",
+  "scope": "12 actual C# full Create scenes,152 ASE frames,4704000 PNG pixels exact,transaction improves incomplete output",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

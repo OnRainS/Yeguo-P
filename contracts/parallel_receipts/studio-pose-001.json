@@ -1,0 +1,11 @@
+{
+  "scenarios": 20,
+  "operations": 187,
+  "successful_frames": 187,
+  "linked_cels": 161,
+  "mismatch": 0,
+  "cargo_test": "PASS",
+  "clippy": "PASS",
+  "expected_sha256": "aab99d418d4fb1a39aec51dbec7feae97178ea3ae2a29f581ead8fd4b44ff8a6",
+  "scope": "Frozen StudioPoseImporter.Append/SharePortraitCels and StudioActorPose.Read executed against real Skia decode; candidate input RGBA port. Actor reference asset loading/rendering/refresh not exercised."
+}

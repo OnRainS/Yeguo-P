@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_color_policy\\evidence-001\\result.json",
+  "worker_evidence_sha256": "e7e2bfbcd47c9b23692f3134500a13c8af7b873fa6e510daa4b34aed14f4613b",
+  "scope": "8582 real C# color/curve calculations zero differences, no runtime third-party dependency",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

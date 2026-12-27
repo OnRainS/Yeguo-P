@@ -1,0 +1,10 @@
+{
+  "cases": 420,
+  "by_op": {
+    "bulk": 351,
+    "transfer": 69
+  },
+  "diff": 0,
+  "input_sha256": "3404118bd9f8489a8c2e93b7ec89bd84c3b90a909f59e85028b48ca2f928038b",
+  "expected_sha256": "06a35a2b72ca09ea26d1cdb4003721800b709030d3e79f07c9f967cebd62214c"
+}

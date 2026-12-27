@@ -1,0 +1,11 @@
+[package]
+name = "yeguo-light-files"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+yeguo-appearance = { path = "../appearance" }
+uuid = {version = "1", features = ["v4"]}
+
+
+yeguo-text={path="../text"}

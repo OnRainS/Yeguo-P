@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\hair_rig\\evidence-003\\result.json",
+  "worker_evidence_sha256": "5f788349f772db8e74b6cb0bd742331d78226929e97ee49def2f8469dfbe63cd",
+  "scope": "150 original C# hair/rig/direction scenarios 3784800 pixels identical,0 unexplained",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

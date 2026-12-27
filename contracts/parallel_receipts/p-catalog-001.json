@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\p_catalog\\evidence\\rust_result.json",
+  "worker_evidence_sha256": "0fa95e0affff91a5ab6c4079641b81594eec9fe99282dc442858a66ccc612e4c",
+  "scope": "2100 real C# cases,2440 official rows,1000 outfit states,0 unexplained; malformed index row hardening",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

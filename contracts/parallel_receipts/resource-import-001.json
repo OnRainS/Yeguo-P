@@ -1,0 +1,10 @@
+{
+  "scenarios": 44,
+  "mismatch": 0,
+  "clippy": "pass",
+  "real_csharp_sources": 8,
+  "processor": "test double on both sides; actual H5/image rendering not asserted",
+  "expected_sha256": "4d41db32dd7e42dd79f3ddffdb42654102c41e0cee2c828c98d396a82dfe1666",
+  "actual_sha256": "d889f9222ed703917d1da99e69ac1d696ae7f4b228b8da387c4cd774ab0b7648",
+  "evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_import\\evidence\\run-d9dec9b9"
+}

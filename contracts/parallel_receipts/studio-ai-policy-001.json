@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_pyxel_ai_palette\\evidence-003\\result.json",
+  "worker_evidence_sha256": "dc636b19dc82b2a2de3cfcb3a661c9d07f91c5d8475096e1c9d7cbafbabe46bd",
+  "scope": "89 real C# cases 40 GPL,4 indexes,22 context,12 sheets 530059 exact pixels,11 poll; no real AI/editor",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

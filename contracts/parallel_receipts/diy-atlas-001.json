@@ -1,0 +1,15 @@
+{
+  "cases": 721,
+  "by_op": {
+    "cell": 13,
+    "inspect": 297,
+    "place": 400,
+    "required": 11
+  },
+  "mismatch": 0,
+  "placement_float32_bit_compare": true,
+  "synthetic_alpha_canvas_ports": true,
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "oracle_sha256": "6ad67d26f16247ea11dfee7f3ca0e5d3c43206f2a66de19ccb6ea8534e98f8b2"
+}

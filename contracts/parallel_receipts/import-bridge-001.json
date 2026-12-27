@@ -1,0 +1,13 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\resource_import_bridge\\evidence\\run-56c9ec63\\result.json",
+  "worker_evidence_sha256": "1ce12f19593012a092daac62ff95b155373ba53085ef2d44f3064997a419dea4",
+  "scope": "19 actual C# official import,93 PNG 1953600 pixels,44 file checks,8 copies,0 differences",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": {
+    "status": "pass",
+    "evidence": "F:\\Rust\\YeGuoRustBuild\\evidence\\root-import-bridge-4cf7aa55\\official_contract\\result.json",
+    "sha256": "4d781659a927f78825cb5c872f220153f69e216d18834add674148962a7da1fa"
+  }
+}

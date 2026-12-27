@@ -1,0 +1,14 @@
+[package]
+name="yeguo-h5-package"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+zip={version="=2.4.2",default-features=false,features=["deflate"]}
+serde={version="1",features=["derive"]}
+serde_json="1"
+uuid={version="1",features=["v4"]}
+regex="1"
+image={version="0.25",default-features=false,features=["png","jpeg","webp","bmp","gif"]}
+
+yeguo-raster={path="../raster"}

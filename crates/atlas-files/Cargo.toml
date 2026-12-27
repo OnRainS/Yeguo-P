@@ -1,0 +1,13 @@
+[package]
+name="yeguo-atlas-files"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-diy-atlas={path="../diy-atlas"}
+yeguo-h5-package={path="../h5-package"}
+yeguo-catalog-face={path="../catalog-face"}
+image={version="0.25",default-features=false}
+uuid={version="1",features=["v4"]}
+[dev-dependencies]
+serde_json="1"

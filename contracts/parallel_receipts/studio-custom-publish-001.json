@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\studio_custom_publish\\evidence\\manifest.json",
+  "worker_evidence_sha256": "bf6cc71a5c55b4e6debcd5fb8264b44065a20f3b041b7788668a7ab5969037d7",
+  "scope": "20 ASE/JSON+7 save cases,4 publish modes+explicit failure/rollback with actual C# scheduling oracle,6 Rust tests",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

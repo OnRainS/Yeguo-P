@@ -1,0 +1,38 @@
+{
+  "rows": 194,
+  "mismatch": 0,
+  "cross_reader_rows": {
+    "csharp": 10,
+    "rust": 10
+  },
+  "final_archive_payloads": {
+    "f_coat002.ygc": {
+      "catalog.png": "15b89a569474240a616f9a94dd045b2711d445dde955b62bf4b8f2a2afaf0f6b"
+    },
+    "m_hair001.ygc": {
+      "catalog.png": "a253ff09c5a8678e1fd1962b2c329245e139e45f9cc6ced4e5d7ad42c4108fc0",
+      "official_archive_pruned.flag": "15c88bc41f94e35f7d8eee4d5862f050a5159c1aeeeb4128cd50bddd8887fcc9",
+      "source_hash.txt": "15c88bc41f94e35f7d8eee4d5862f050a5159c1aeeeb4128cd50bddd8887fcc9"
+    }
+  },
+  "expected_sha256": "462c7b3b3acee6dec6d29f8fa98689a09f92bbfa933193607f9a49cf8c3498dc",
+  "cargo_test": "pass",
+  "clippy": "pass",
+  "oracle_source": "F:\\Rust\\YeGuoRewriteBaseline-20261224\\original\\YeGuo-P\\Features\\Resources\\CostumePackStore.cs",
+  "notes": "real original store; synthetic root dependencies, original CostumeAssetUri expression copied; no real user data",
+  "unit_tests": 5,
+  "source_sha256": {
+    "Cargo.toml": "b8e707adc5eb7d1a214e11ba2d779219276337986ab1b6eab50322f379e6c686",
+    "Cargo.lock": "ce8f1834aaad44fcf4667cb9ed7ecb8b6265d178290cbd27e61879115761426c",
+    "README.md": "b4a64e20b768a4d3f6a81e4ac78d1d569f274e53c75187291d9cbbf3d3d2a930",
+    "verify.py": "023d78c40d20bfbdc147a5872e852a43d9070c89a1f08390ac0b1881bd0615bb",
+    "oracle\\Program.cs": "f3acf43d9f16d237c0ace5f7497b0ce053429ff5703918e4d0c01630f87ad5fe",
+    "oracle\\Oracle.csproj": "f4731a2111aad9036e03e3bea5e16f28a5d1994b6f05d171b13a2c28f11e2e42",
+    "src\\address.rs": "d841c11f3f8d7f4824ae2b8d5b113774fecd2ae2beb51ad42c6a5d046e4c77e9",
+    "src\\lib.rs": "0101c5978a2f59be515c10b5da463c2ade0853970608599d502425c936aa5be6",
+    "src\\tests.rs": "b4abff7ec95af421f68463982faa86182db4c5aebd2e186b64810f90d6b21192",
+    "src\\write.rs": "1936eb7f495ddd1ecbe8b9ca7c47997392968b8519fadb40618e9c135c4fd96b",
+    "src\\bin\\contract.rs": "020b66ee6eef3bf43cca81e80f20a49cece854b6b7b01fb0d50916852f3c351b"
+  },
+  "timings_and_large_pack_disk_path": "pass"
+}

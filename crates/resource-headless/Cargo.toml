@@ -1,0 +1,20 @@
+[package]
+name="yeguo-resource-headless"
+version="0.1.0"
+edition="2024"
+[dependencies]
+yeguo-resource-update-core={path="../resource-update-core"}
+yeguo-resource-update-io={path="../resource-update-io"}
+yeguo-resource-manifest-core={path="../manifest-core"}
+yeguo-resource-manifest-json={path="../manifest-json"}
+yeguo-resource-index-core={path="../index-core"}
+yeguo-resource-index-json={path="../index-json"}
+yeguo-resource-pack={path="../resource-pack"}
+yeguo-h5-package={path="../h5-package"}
+yeguo-import-fs={path="../import-fs"}
+yeguo-storage-fs={path="../storage-fs"}
+yeguo-resource-update-host={path="../resource-update-host"}
+yeguo-resource-transfer-host={path="../resource-transfer-host"}
+serde_json="1"
+
+chrono = {version="0.4",default-features=false,features=["std"]}

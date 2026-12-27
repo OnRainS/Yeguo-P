@@ -1,0 +1,20 @@
+status=verified-endpoint-awaiting-decoder
+h5=furniConfig.json
+known-flash=itemConfig.swf
+known-flash=propConfig.swf
+known-flash=goodsConfig.swf
+known-flash=furniConfig.swf
+search=furniConfig
+search=gridW
+search=baseLoc
+search=surfaceLoc
+flash-loader-evidence=PicaTown-Decompiled/clients/common/Swfloader.swf
+flash-entry-capture=PicaTown-Decompiled/captures/进入游戏.har
+flash-resource-index=PicaTown-Decompiled/notes/FLASH_SWF_RESOURCE_INDEX.md
+flash-har-extractor=PicaTown-Decompiled/tools/flash/extract_entry_har_urls.py
+flash-har-output=flash-entry-requests.md
+flash-furni-config=https://cct.picatown.com/fpktgame20120715/config/furniConfig.swf?v=20260910
+flash-furni-motion=https://cct.picatown.com/fpktgame20120715/config/furniMotion.swf?v=20260908
+flash-furni-res-base=https://cct.picatown.com/fpktgame20120715/res/furni/
+evidence=Flash entry HAR HTTP 200
+next=decode furniConfig.swf and correlate records with H5 furniConfig.json

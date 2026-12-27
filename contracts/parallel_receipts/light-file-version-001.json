@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\light_file_version\\evidence\\result.json",
+  "worker_evidence_sha256": "5339961f5b30f39fe53583b85a94f2aac2a8055fe42650b17a5e835b590bf8b8",
+  "scope": "64 actual .NET FileVersionInfo PE-version queries zero differences; no target execution",
+  "root_workspace_test_all_features": true,
+  "root_workspace_clippy_all_features": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

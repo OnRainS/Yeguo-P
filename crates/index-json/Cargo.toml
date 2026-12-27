@@ -1,0 +1,9 @@
+[package]
+name="yeguo-resource-index-json"
+version="0.1.0"
+edition="2024"
+publish=false
+[dependencies]
+yeguo-resource-index-core={path="../index-core"}
+yeguo-resource-update-io={path="../resource-update-io"}
+serde_json="1"

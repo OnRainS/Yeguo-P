@@ -1,0 +1,9 @@
+{
+  "worker_evidence": "F:\\Rust\\YeGuoRustBuild\\parallel\\hair_rig\\evidence-actor-002\\result.json",
+  "worker_evidence_sha256": "4fb537581f3dba9d9e459fdb40b2a84084ee5f333a545fd5824e1dedb2625c4a",
+  "scope": "33 real C# cases,23 valid 1380000 pixels identical,1 intentional truncated zlib rejection",
+  "root_workspace_test": true,
+  "root_workspace_clippy": true,
+  "root_architecture_gate": true,
+  "root_frozen_fixture_replay": "pending"
+}

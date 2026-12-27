@@ -1,0 +1,7 @@
+{
+  "cases": 328,
+  "success": 142,
+  "mismatch": 0,
+  "clippy": "pass",
+  "expected_sha": "4cb6a23ca280cfce403387bab23121df47ece61b7b8f7bddaebdf2d07768a2ec"
+}
