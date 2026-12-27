@@ -319,7 +319,7 @@ internal sealed class SetupForm : Form
         };
         status.SetBounds(26, 148, 484, 38);
         status.ForeColor = Color.DimGray;
-        status.Text = "以后由应用自动更新，无需再次运行安装程序。";
+        status.Text = "支持全新安装或选择已有目录覆盖更新（完整保留 UserData）。";
         install.SetBounds(388, 190, 124, 36);
         install.Text = "安装";
         install.Click += Start;
@@ -339,13 +339,36 @@ internal sealed class SetupForm : Form
 
     private async void Start(object sender, EventArgs e)
     {
-        busy = true;
-        location.Enabled = browse.Enabled = install.Enabled = false;
-        status.Text = "正在安装，请稍候…";
         string path = location.Text.Trim();
+        string root;
+        bool hasExistingApp;
         try
         {
-            await Task.Run(() => Install(path));
+            root = Validate(path, out hasExistingApp);
+        }
+        catch (Exception ex)
+        {
+            status.Text = ex.GetBaseException().Message;
+            return;
+        }
+
+        if (hasExistingApp)
+        {
+            var confirm = MessageBox.Show(
+                "此位置已安装 YeGuo P，是否覆盖更新？\n\n您的 UserData 个人数据、衣柜与已下载服装资源将被完整保留。",
+                "确认覆盖更新",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes)
+                return;
+        }
+
+        busy = true;
+        location.Enabled = browse.Enabled = install.Enabled = false;
+        status.Text = hasExistingApp ? "正在关闭旧进程并覆盖更新，请稍候…" : "正在安装，请稍候…";
+        try
+        {
+            await Task.Run(() => Install(root, hasExistingApp));
             busy = false;
             Close();
         }
@@ -357,8 +380,9 @@ internal sealed class SetupForm : Form
         }
     }
 
-    internal static string Validate(string path)
+    internal static string Validate(string path, out bool hasExistingApp)
     {
+        hasExistingApp = false;
         if (path.Length < 4 || path[1] != ':' || path[2] != '\\' || path.Contains("\""))
             throw new IOException("请选择本地磁盘上的独立目录。");
         var home = new DirectoryInfo(path);
@@ -372,18 +396,64 @@ internal sealed class SetupForm : Form
             throw new IOException("安装位置含有目录联接或符号链接。");
         if (home.Exists && home.EnumerateFileSystemInfos().Any() &&
             (!File.Exists(marker) || File.ReadAllText(marker) != "YeGuoP/1"))
-            throw new IOException("请选择空目录，避免覆盖已有文件。");
+            throw new IOException("请选择空目录或已有 YeGuo P 安装目录，避免覆盖其他文件。");
         string app = Path.Combine(home.FullName, "App");
-        if (File.Exists(app) || (Directory.Exists(app) &&
-            ((File.GetAttributes(app) & FileAttributes.ReparsePoint) != 0 || Directory.EnumerateFileSystemEntries(app).Any())))
-            throw new IOException("此位置已有程序。请在应用内更新，或先从 Windows 卸载旧程序。");
+        if (File.Exists(app))
+            throw new IOException("安装目录下存在同名 App 文件，无法覆盖。");
+        if (Directory.Exists(app))
+        {
+            if ((File.GetAttributes(app) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("安装位置不能包含目录联接或符号链接。");
+            if (Directory.EnumerateFileSystemEntries(app).Any())
+                hasExistingApp = true;
+        }
         return home.FullName;
     }
 
-    private static void Install(string path)
+    private static void StopProcessesForUpgrade()
     {
-        string root = Validate(path);
+        foreach (string name in new[] { "YeGuo.P", "YeGuo.Cef84", "YeGuo P" })
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try { p.Kill(); p.WaitForExit(2000); } catch { }
+                    finally { p.Dispose(); }
+                }
+            }
+            catch { }
+        }
+        Thread.Sleep(350);
+    }
+
+    private static void RemoveExistingAppDir(string appDir)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            if (!Directory.Exists(appDir)) return;
+            try
+            {
+                Directory.Delete(appDir, true);
+                return;
+            }
+            catch
+            {
+                Thread.Sleep(400);
+            }
+        }
+        if (Directory.Exists(appDir))
+            throw new IOException("无法清理旧版 App 目录，请先手动退出 YeGuo P 后重试。");
+    }
+
+    private static void Install(string root, bool overwriteExisting)
+    {
         Directory.CreateDirectory(root);
+        if (overwriteExisting)
+        {
+            StopProcessesForUpgrade();
+            RemoveExistingAppDir(Path.Combine(root, "App"));
+        }
         string work = Directory.CreateDirectory(Path.Combine(root, ".setup-" + Guid.NewGuid().ToString("N"))).FullName;
         string file = Path.Combine(work, "Setup.exe");
         try
