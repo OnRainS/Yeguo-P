@@ -5,7 +5,8 @@
 #>
 param(
     [string]$Version = '0.3.0',
-    [string]$RuntimeAssetsRoot = 'F:\Rust\YeGuoRustBuild\dev-sandbox\App'
+    [string]$RuntimeAssetsRoot = 'F:\Rust\YeGuoRustBuild\dev-sandbox\App',
+    [switch]$IncludeBridge
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,13 @@ Write-Host "[1/4] Staging clean public Rust release v$Version..."
 Copy-Item -Force $pExe (Join-Path $stage 'YeGuo.P.exe')
 Copy-Item -Force $cExe (Join-Path $stage 'YeGuo.Cef84.exe')
 
+if ($IncludeBridge) {
+    $bridgeSrc = Join-Path $RuntimeAssetsRoot 'yeguo_light_bridge.dll'
+    if (-not (Test-Path $bridgeSrc)) { throw "Missing bridge DLL at $bridgeSrc" }
+    Copy-Item -Force $bridgeSrc (Join-Path $stage 'yeguo_light_bridge.dll')
+    Write-Host '       Included compiled local bridge DLL (source remains private).'
+}
+
 foreach ($dir in @('Assets', 'Components', 'data', 'PicaTemplate')) {
     $src = Join-Path $RuntimeAssetsRoot $dir
     if (Test-Path $src) {
@@ -46,9 +54,9 @@ if (Test-Path $vpkNotice) {
     Copy-Item -Force $vpkNotice (Join-Path $noticeDir 'THIRD_PARTY_NOTICES.md')
 }
 
-# Safety guard: ensure no private bridge, logs, or user data ever leak into the public package
+# Safety guard: ensure no logs, user data, or unintended bridge binaries ever leak
 Get-ChildItem $stage -Recurse -File | Where-Object {
-    $_.Name -match 'bridge|debug\.log$' -or $_.FullName -match '\\UserData\\'
+    $_.Name -match 'debug\.log$' -or $_.FullName -match '\\UserData\\' -or ((-not $IncludeBridge) -and $_.Name -match 'bridge')
 } | ForEach-Object {
     throw "Refusing to pack forbidden private/runtime file: $($_.FullName)"
 }
