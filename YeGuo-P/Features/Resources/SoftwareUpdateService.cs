@@ -111,9 +111,12 @@ internal static class SoftwareUpdateService
         }
         Changed?.Invoke(state);
     }
+    // Match Velopack when moving between release candidates and the final release.
+    internal static bool IsNewer(string latest, string installed) =>
+        SemanticVersion.TryParse(latest, out var found) &&
+        SemanticVersion.TryParse(installed, out var running) && found.CompareTo(running) > 0;
     internal static bool IsAvailable(State state) =>
-        state.Latest is { } latest && System.Version.TryParse(latest.Split('-')[0], out var found) &&
-        System.Version.TryParse(Version.Split('-')[0], out var running) && found > running;
+        state.Latest is { } latest && IsNewer(latest, Version);
     internal static bool IsPrepared(State state) => state.Stage == Phase.Ready && IsAvailable(state);
 
     internal static Task<State> UpdateAsync(bool manual)
@@ -166,7 +169,7 @@ internal static class SoftwareUpdateService
         if (cause is System.Net.Http.HttpRequestException || cause is TimeoutException ||
             cause is OperationCanceledException)
             return "连接更新服务失败，请检查网络后重试。";
-        return "更新未完成，请重试或前往发布页。";
+        return "更新未完成，已保留当前版本。请稍后重试。";
     }
     internal static void RequestRestart() => restartRequested = true;
     internal static void CancelRestartRequest() => restartRequested = false;
@@ -181,10 +184,10 @@ internal static class SoftwareUpdateService
         }
         catch (Exception ex) { CrashLog.Write("Software update apply", ex); }
     }
-    private static bool OtherOwnedProcessExists()
+    internal static bool OtherOwnedProcessExists()
     {
         string content = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory)) + Path.DirectorySeparatorChar;
-        foreach (string name in new[] { "YeGuo.P", "libresprite" })
+        foreach (string name in new[] { "YeGuo.P", "YeGuo.Light", "libresprite" })
             foreach (var proc in Process.GetProcessesByName(name))
                 using (proc)
                 {

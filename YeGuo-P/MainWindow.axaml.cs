@@ -35,17 +35,13 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, SKBitmap> _renderBitmapCache = new(StringComparer.OrdinalIgnoreCase);
     // Cache encoded PNG bytes rather than Bitmap instances. Avalonia Images may still be measuring a detached page after Children.Clear().
     private readonly Dictionary<string, byte[]> _catalogThumbnailCache = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<Bitmap> _visibleCatalogThumbnails = new();
     private int _catalogRenderVersion;
-    private CancellationTokenSource? _catalogThumbnailCancellation;
     private readonly SemaphoreSlim _catalogThumbnailWorkers = new(3);
     private readonly DispatcherTimer _catalogSearchTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
-    private readonly Dictionary<Border, Garment> _visibleCatalogCards = new();
     private int _catalogSelectionVersion;
     private bool _catalogClosed;
     private string? _filteredCatalogCacheKey;
     private List<Garment>? _filteredCatalogCache;
-    private readonly List<Image> _visibleCatalogImageControls = new();
     private readonly Dictionary<string, List<MotionFrameStep>> _motionTiming = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _animationTimer = new();
     private readonly DispatcherTimer _statusTimer = new();
@@ -151,6 +147,7 @@ public partial class MainWindow : Window
         StartupProgress.Report(85, "正在准备服装图鉴和人物预览…");
         DrawCategories();
         _catalogInitialized = true;
+        PrepareRelatedOutfits();
         SetActorImageSource(RenderMainPreview());
         ActorLabel.Text = File.Exists(ResourceLocator.AssetPath("ActorBase", "model_fhead.png")) ? "大图 · 正面" : "未导入人物参考素材";
         UpdateDirectionThumbnails();
@@ -386,14 +383,57 @@ public partial class MainWindow : Window
         }
     }
 
-    private void LoadRelatedOutfits()
+    private int _relatedGeneration;
+    private bool _relatedLoading;
+
+    private async void PrepareRelatedOutfits()
     {
+        int generation = ++_relatedGeneration;
+        _relatedLoading = true;
+        _relatedOutfitsLoaded = false;
         _relatedOutfits.Clear();
-        _relatedOutfits.AddRange(RelatedOutfitCatalog.BuildFromCostumes(
-            _all.Where(g => !_diyGarmentIds.Contains(g.Id))
-                .Select(g => new RelatedOutfitCatalog.Costume(g.Id, g.Serial, g.Sex, g.Part, g.Name, g.Path)),
-            c => ResourcePaths.AssetExists(c.Path)));
+        // Snapshot immutable records before leaving the UI thread.
+        var garments = _all.Where(g => !_diyGarmentIds.Contains(g.Id)).ToArray();
+        try
+        {
+            var outfits = await Task.Run(() => RelatedOutfitCatalog.BuildFromCostumes(
+                garments.Select(g => new RelatedOutfitCatalog.Costume(g.Id, g.Serial, g.Sex, g.Part, g.Name, g.Path)),
+                c => ResourcePaths.AssetExists(c.Path)));
+            if (_catalogClosed || generation != _relatedGeneration) return;
+            _relatedOutfits.AddRange(outfits);
+            _relatedOutfitsLoaded = true;
+        }
+        catch (Exception ex) { CrashLog.Write("RelatedOutfits", ex); }
+        if (_catalogClosed || generation != _relatedGeneration) return;
+        _relatedLoading = false;
+        if (_relatedMode) Render();
+        else if (_relatedOutfitsLoaded) WarmRelatedPage(generation, 0, 0);
     }
+
+    // Prepare at most one screen of previews, one per idle turn. A click takes
+    // precedence and a reload invalidates the outstanding work.
+    private void WarmRelatedPage(int generation, int index, int count)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_catalogClosed || _relatedMode || _wardrobeMode || _studioUiState.StudioMode ||
+                generation != _relatedGeneration || index >= _relatedOutfits.Count) return;
+            if (index == 0)
+            {
+                var bounds = CatalogViewport.Bounds;
+                int columns = Math.Max(1, (int)((bounds.Width + 0.1) / WardrobeTileWidth));
+                int rows = Math.Max(1, (int)((bounds.Height - 8) / WardrobeTileHeight));
+                count = Math.Min(32, columns * rows);
+            }
+            try
+            {
+                using var preview = RenderWardrobePreview(BuildRelatedCard(_relatedOutfits[index], index).ToState());
+            }
+            catch (Exception ex) { CrashLog.Write("RelatedWarmup", ex); }
+            if (index + 1 < count) WarmRelatedPage(generation, index + 1, count);
+        }, DispatcherPriority.ApplicationIdle);
+    }
+
     private static string? FindDynamicAsset(string code, string fileName)
     {
         string[] candidates =
@@ -438,6 +478,7 @@ public partial class MainWindow : Window
 
     private void ClearRenderBitmapCache()
     {
+        InvalidatePages();
         _bakedWardrobePreviews.Clear();
         _dynamicFrameCache.Clear();
         foreach (var bitmap in _renderBitmapCache.Values) bitmap.Dispose();
@@ -449,24 +490,12 @@ public partial class MainWindow : Window
         _statusTimer.Stop();
         _catalogSearchTimer.Stop();
         _catalogClosed = true;
-        _catalogThumbnailCancellation?.Cancel();
-        _catalogThumbnailCancellation?.Dispose();
-        _catalogThumbnailCancellation = null;
         _visibleCatalogCards.Clear();
         foreach (var bitmap in _renderBitmapCache.Values) bitmap.Dispose();
         _renderBitmapCache.Clear();
         _catalogThumbnailCache.Clear();
-        var retiredThumbnails = _visibleCatalogThumbnails.ToArray();
-        _visibleCatalogThumbnails.Clear();
-        foreach (var imageControl in _visibleCatalogImageControls)
-            imageControl.Source = null;
-        _visibleCatalogImageControls.Clear();
-        ItemsPanel.Children.Clear();
-        if (retiredThumbnails.Length > 0)
-            Dispatcher.UIThread.Post(() =>
-            {
-                foreach (var bitmap in retiredThumbnails) bitmap.Dispose();
-            }, DispatcherPriority.ApplicationIdle);
+        InvalidatePages();
+        RetirePage(_activePage);
         var displayed = ActorImage.Source as Bitmap;
         ActorImage.Source = null;
         displayed?.Dispose();
@@ -481,28 +510,36 @@ public partial class MainWindow : Window
         // Resolve exactly the equipped item's directory. Do not borrow a
         // different-sex item sharing the same serial number.
         string code = (item.Sex == 1 ? "m" : item.Sex == 2 ? "f" : "u") + "_" + part + item.Serial.ToString("000");
-        string folder = ResourcePaths.TryParseCostumeAssetUri(item.Path, out _, out _)
+        bool virtualAsset = ResourcePaths.TryParseCostumeAssetUri(item.Path, out _, out _);
+        bool packedPreview = virtualAsset && _renderOverrideState != null && smallLayer == null &&
+            CostumePackStore.HasPackedCatalog(code);
+        string folder = packedPreview ? item.Path : virtualAsset
             ? ResourcePaths.MaterializeCostumeDirectory(code)
             : Path.GetDirectoryName(item.Path)!;
         string key = smallLayer == null ? folder : folder + "|" + _previewDirection + "|" + smallLayer;
         if (!_dynamicFrameCache.TryGetValue(key, out var animation))
         {
             var files = new Dictionary<int, string>();
-            if (Directory.Exists(folder))
+            string prefix = smallLayer == null ? "" : $"small_dir{_previewDirection}_{smallLayer}_";
+            // A static outfit card only needs the chosen frame, never a full extraction.
+            var paths = packedPreview ? CostumePackStore.PreviewLayers(code)
+                : Directory.Exists(folder) ? Directory.GetFiles(folder, prefix + "*.png")
+                : Array.Empty<string>();
+            foreach (var path in paths)
             {
-                string prefix = smallLayer == null ? "" : $"small_dir{_previewDirection}_{smallLayer}_";
-                foreach (var path in Directory.EnumerateFiles(folder, prefix + "*.png"))
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name[prefix.Length..];
+                if (name.Length is >= 2 and <= 3 && int.TryParse(name, out int index) && index >= 0)
+                    files[index + 1] = path;
+            }
+            if (smallLayer == null && files.Count == 0)
+                foreach (var path in paths)
                 {
-                    string name = Path.GetFileNameWithoutExtension(path);
-                    if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name[prefix.Length..];
-                    if (name.Length is >= 2 and <= 3 && int.TryParse(name, out int index) && index >= 0)
+                    var name = Path.GetFileNameWithoutExtension(path);
+                    if (name.StartsWith("head_front_eye_", StringComparison.OrdinalIgnoreCase) &&
+                        int.TryParse(name[15..], out int index) && index >= 0)
                         files[index + 1] = path;
                 }
-                if (smallLayer == null && files.Count == 0)
-                    foreach (var path in Directory.EnumerateFiles(folder, "head_front_eye_*.png"))
-                        if (int.TryParse(Path.GetFileNameWithoutExtension(path)[15..], out int index) && index >= 0)
-                            files[index + 1] = path;
-            }
             _motionTiming.TryGetValue(meta?.motionName ?? "", out var known);
             animation = (files, MotionFrameSelector.PreviewSteps(meta?.motionName,
                 files.Keys.OrderBy(i => i).ToArray(), known, _diyGarmentIds.Contains(item.Id)));
@@ -579,10 +616,18 @@ public partial class MainWindow : Window
         }
         return null;
     }
+    private static readonly BoxShadows CardShadow = BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A");
+    private static readonly BoxShadows HoverShadow = BoxShadows.Parse("0 4 12 0 #140F172A, 0 2 6 0 #0A0F172A");
     private static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
 
     private void DrawCategories()
     {
+        if (Categories.Children.Count == Labels.Length)
+        {
+            foreach (Button button in Categories.Children)
+                button.Classes.Set("active", Equals(button.Content, _category));
+            return;
+        }
         Categories.Children.Clear();
         for (var i = 0; i < Labels.Length; i++)
         {
@@ -675,9 +720,8 @@ public partial class MainWindow : Window
             return false;
         }
     }
-    private Image? LoadCatalogThumbnail(Garment item, int renderVersion)
+    private Image? LoadCatalogThumbnail(Garment item, CatalogPage page)
     {
-        if (!ResourcePaths.AssetExists(item.Path)) return null;
         var image = new Image { Width = 80, Height = 80, Stretch = Stretch.None };
         if (_catalogThumbnailCache.TryGetValue(item.Path, out var pngBytes))
         {
@@ -685,13 +729,13 @@ public partial class MainWindow : Window
             {
                 using var buffer = new MemoryStream(pngBytes, writable: false);
                 var preview = new Bitmap(buffer);
-                _visibleCatalogThumbnails.Add(preview);
+                page.Thumbnails.Add(preview);
                 image.Source = preview;
                 return image;
             }
             catch { _catalogThumbnailCache.Remove(item.Path); }
         }
-        _ = LoadCatalogThumbnailAsync(item, image, renderVersion, _catalogThumbnailCancellation!.Token);
+        _ = LoadCatalogThumbnailAsync(item, image, page, page.Lifetime.Token);
         return image;
     }
 
@@ -702,7 +746,7 @@ public partial class MainWindow : Window
         return _meta.TryGetValue(code, out var meta) && meta.useMask;
     }
 
-    private async Task LoadCatalogThumbnailAsync(Garment item, Image image, int renderVersion, CancellationToken token)
+    private async Task LoadCatalogThumbnailAsync(Garment item, Image image, CatalogPage page, CancellationToken token)
     {
         // Resolve the source item's metadata on the UI thread, not the currently equipped item.
         bool useMask = CatalogUsesWhiteMask(item);
@@ -722,19 +766,20 @@ public partial class MainWindow : Window
                 }, token);
             }
             finally { _catalogThumbnailWorkers.Release(); }
-            if (_catalogClosed || token.IsCancellationRequested || renderVersion != _catalogRenderVersion) return;
+            if (_catalogClosed || token.IsCancellationRequested) return;
             if (_catalogThumbnailCache.Count >= 1000)
                 _catalogThumbnailCache.Remove(_catalogThumbnailCache.Keys.First());
             _catalogThumbnailCache[item.Path] = pngBytes;
             using var buffer = new MemoryStream(pngBytes, writable: false);
             var preview = new Bitmap(buffer);
-            _visibleCatalogThumbnails.Add(preview);
+            page.Thumbnails.Add(preview);
             image.Source = preview;
         }
         catch { }
     }
     private void Render()
     {
+        _renderedSearch = SearchBox.Text ?? "";
         _catalogSearchTimer.Stop();
         if (!_catalogInitialized || _catalogClosed || ItemsPanel is null || CountText is null) return;
         // Do not detach the placement target of a live right-click menu.
@@ -744,15 +789,13 @@ public partial class MainWindow : Window
             return;
         }
         _catalogRenderDeferred = false;
-        int renderVersion = ++_catalogRenderVersion;
-        _catalogThumbnailCancellation?.Cancel();
-        _catalogThumbnailCancellation?.Dispose();
-        _catalogThumbnailCancellation = new CancellationTokenSource();
-        _visibleCatalogCards.Clear();
+        ++_catalogRenderVersion;
         var filtered = (_wardrobeMode || _relatedMode) ? new List<Garment>() : Filtered();
         var wardrobeEntries = _wardrobeMode ? _wardrobeStore.List().Where(x => string.IsNullOrWhiteSpace(SearchBox.Text) || x.Name.Contains(SearchBox.Text, StringComparison.CurrentCultureIgnoreCase)).ToList() : new List<WardrobeEntry>();
         var relatedSearch = (SearchBox.Text ?? string.Empty).Replace("雷姆", "蕾姆", StringComparison.OrdinalIgnoreCase);
-        var relatedEntries = _relatedMode ? _relatedOutfits.Where(x => string.IsNullOrWhiteSpace(relatedSearch) || x.Name.Contains(relatedSearch, StringComparison.CurrentCultureIgnoreCase)).ToList() : new List<RelatedOutfit>();
+        var relatedEntries = _relatedMode && !string.IsNullOrWhiteSpace(relatedSearch)
+            ? _relatedOutfits.Where(x => x.Name.Contains(relatedSearch, StringComparison.CurrentCultureIgnoreCase)).ToList()
+            : _relatedOutfits;
         var totalCount = _relatedMode ? relatedEntries.Count : _wardrobeMode ? wardrobeEntries.Count : filtered.Count;
         var pages = Math.Max(1, (totalCount + _pageSize - 1) / _pageSize);
         _page = Math.Clamp(_page, 0, pages - 1);
@@ -771,19 +814,16 @@ public partial class MainWindow : Window
             _all.Count == 0 ? "尚无本地服装索引。可在资源中心检查官方资源，或导入自己的素材。" :
             "没有符合当前筛选条件的素材，试试其他分类或筛选。";
         CatalogRangeText.Text = totalCount == 0 ? "暂无结果" : $"{_page * _pageSize + 1:N0}–{Math.Min(totalCount, (_page + 1) * _pageSize):N0} / {totalCount:N0}";
-        var retiredThumbnails = _visibleCatalogThumbnails.ToArray();
-        _visibleCatalogThumbnails.Clear();
-        // A detached Image may still be measured by Avalonia after Children.Clear().
-        // Clear its Source first so queued layout cannot dereference a disposed bitmap.
-        foreach (var imageControl in _visibleCatalogImageControls)
-            imageControl.Source = null;
-        _visibleCatalogImageControls.Clear();
-        ItemsPanel.Children.Clear();
-        if (retiredThumbnails.Length > 0)
-            Dispatcher.UIThread.Post(() =>
-            {
-                foreach (var bitmap in retiredThumbnails) bitmap.Dispose();
-            }, DispatcherPriority.ApplicationIdle);
+        if (_relatedMode && !_relatedOutfitsLoaded)
+            CatalogEmptyText.Text = _relatedLoading ? "正在整理套装…" : "套装加载失败，请重新打开。";
+
+        string? pageKey = _relatedMode
+            ? (_relatedOutfitsLoaded ? $"sets:{_relatedGeneration}:{_history.Current.Sex}:{_history.Current.FaceType}:{_pageSize}:{_page}:{relatedSearch}" : null)
+            : _wardrobeMode || _diyMode ? null : $"catalog:{_pageSize}:{_page}:{_filteredCatalogCacheKey}";
+        bool restored = SwitchCatalogPage(pageKey);
+        if (!_relatedMode && !_wardrobeMode && !_diyMode && _page + 1 < pages)
+            PrepareNextCatalogPage(filtered);
+        if (restored) return;
 
         if (_relatedMode)
         {
@@ -804,144 +844,149 @@ public partial class MainWindow : Window
         }
 
         foreach (var item in filtered.Skip(_page * _pageSize).Take(_pageSize))
-        {
-            var card = new Border
-            {
-                Width = 112, Height = 112, Margin = new Thickness(4),
-                Padding = new Thickness(0), Background = Brush((_equipped.TryGetValue(item.Part, out var active) && active.Id == item.Id) ? "#EEF2F7" : "#FFFFFF"),
-                BorderBrush = Brush((_equipped.TryGetValue(item.Part, out var borderActive) && borderActive.Id == item.Id) ? "#252A34" : "#E6E9F0"),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
-                BoxShadow = BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A")
-            };
-            _visibleCatalogCards[card] = item;
-            ToolTip.SetTip(card, item.Name + $" · ID {item.Id}" + (item.Unverified ? " · 待官方核验" : item.Unavailable ? " · 官方暂无在线资源" : !ResourcePaths.AssetExists(item.Path) ? " · 点击核验并下载" : " · 点击穿戴 / 脱下，右键导入工作台 / 导出 PNG"));
-            var stack = new StackPanel { Spacing = 0, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
-            var image = LoadCatalogThumbnail(item, renderVersion);
-            if (image != null)
-            {
-                stack.Children.Add(image);
-                _visibleCatalogImageControls.Add(image);
-            }
-            else
-            {
-                stack.Children.Add(new Border
-                {
-                    Width = 80,
-                    Height = 80,
-                    CornerRadius = new CornerRadius(8),
-                    Background = Brush("#F2F4F7"),
-                    Child = new TextBlock
-                    {
-                        Text = item.Unverified ? "待官方核验" : item.Unavailable ? "暂无在线资源" : ResourcePaths.AssetExists(item.Path) ? "预览异常" : "未下载",
-                        FontSize = 11,
-                        Foreground = Brush("#98A2B3"),
-                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-                    }
-                });
-            }
-            stack.Children.Add(new TextBlock { Text = item.Name, FontSize = 11, MaxWidth = 104,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center });
-            var tile = new Grid { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
-            tile.Children.Add(stack);
-            var isFavorite = _favorites.Contains(item.Id);
-            var star = new Button
-            {
-                Name = isFavorite ? "取消收藏" : "加入收藏",
-                Content = new Avalonia.Controls.Shapes.Path
-                {
-                    Data = Geometry.Parse("M 12,1 L 14.8,7.7 L 22,8.4 L 16.6,13.1 L 18.2,20.3 L 12,16.5 L 5.8,20.3 L 7.4,13.1 L 2,8.4 L 9.2,7.7 Z"),
-                    Width = 17, Height = 17,
-                    Stretch = Avalonia.Media.Stretch.Uniform,
-                    Fill = isFavorite ? Brush("#FFFFB900") : Brushes.Transparent,
-                    Stroke = Brush(isFavorite ? "#FFFFB900" : "#FF8793A5"),
-                    StrokeThickness = 1.35,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-                },
-                Width = 24, Height = 24, Padding = new Thickness(0),
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(0),
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-                Margin = new Thickness(0, 0, 0, 0),
-                Opacity = isFavorite ? 1.0 : 0.0,
-                ZIndex = 2
-            };
-            card.Tag = star;
-            ToolTip.SetTip(star, isFavorite ? "取消收藏" : "加入收藏");
-            star.Click += (_, e) =>
-            {
-                e.Handled = true;
-                ToggleFavorite(item);
-            };
-            tile.Children.Add(star);
-            card.Child = tile;
-            var importToStudio = new MenuItem { Header = "导入工作台 · 编辑副本" };
-            importToStudio.Click += async (_, args) =>
-            {
-                args.Handled = true;
-                await ImportCatalogAssetAsync(item);
-            };
-            var exportPng = new MenuItem { Header = "导出 PNG" };
-            exportPng.Click += async (_, args) =>
-            {
-                args.Handled = true;
-                await ExportCatalogAssetPngAsync(item);
-            };
-            var menu = new ContextMenu();
-            menu.Items.Add(importToStudio);
-            menu.Items.Add(exportPng);
-            if (_diyGarmentIds.Contains(item.Id))
-            {
-                menu.Items.Add(new Separator());
-                var renameDiy = new MenuItem { Header = "重命名素材" };
-                renameDiy.Click += async (_, args) => { args.Handled = true; await RenameDiyAsync(item.Id); };
-                var deleteDiy = new MenuItem { Header = "删除素材" };
-                deleteDiy.Click += async (_, args) => { args.Handled = true; await DeleteDiyAsync(item.Id); };
-                menu.Items.Add(renameDiy);
-                menu.Items.Add(deleteDiy);
-            }
-            menu.Opening += (_, _) => _openCatalogMenu = menu;
-            menu.Closing += (_, _) => Dispatcher.UIThread.Post(() =>
-            {
-                if (!ReferenceEquals(_openCatalogMenu, menu) || menu.IsOpen) return;
-                _openCatalogMenu = null;
-                if (_catalogRenderDeferred) Render();
-            });
-            // Use Avalonia's single built-in ContextRequested handler.
-            card.ContextMenu = menu;
-            card.PointerPressed += async (_, e) =>
-            {
-                if (star.IsPointerOver || !e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) return;
-                e.Handled = true;
-                int selectionVersion = ++_catalogSelectionVersion;
-                var outfitBeforeDownload = _history.Current;
-
-                if (!ResourcePaths.AssetExists(item.Path))
-                {
-                    card.IsEnabled = false;
-                    try
-                    {
-                        if (!await EnsureOfficialGarmentReadyAsync(item)) return;
-                    }
-                    finally { card.IsEnabled = true; }
-                    bool stillSelected = selectionVersion == _catalogSelectionVersion && renderVersion == _catalogRenderVersion && ReferenceEquals(outfitBeforeDownload, _history.Current);
-                    if (_catalogClosed) return;
-                    Render();
-                    if (!stillSelected) return;
-                }
-                Wear(item);
-            };
-            RefreshCatalogCard(card, item);
-            card.PointerEntered += (_, _) => RefreshCatalogCard(card, item);
-            card.PointerExited += (_, _) => RefreshCatalogCard(card, item);
-            ItemsPanel.Children.Add(card);
-        }
+            AddGarmentCard(_activePage, item);
         if (_diyMode && string.IsNullOrWhiteSpace(SearchBox.Text) && ItemsPanel.Children.Count < _pageSize)
             AddCatalogActionCard("＋ 制作新服装", DiyStudioInline_Click);
+    }
+
+    private void AddGarmentCard(CatalogPage page, Garment item)
+    {
+        var card = new Border
+        {
+            Width = 112, Height = 112, Margin = new Thickness(4),
+            Padding = new Thickness(0), Background = Brush((_equipped.TryGetValue(item.Part, out var active) && active.Id == item.Id) ? "#EEF2F7" : "#FFFFFF"),
+            BorderBrush = Brush((_equipped.TryGetValue(item.Part, out var borderActive) && borderActive.Id == item.Id) ? "#252A34" : "#E6E9F0"),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            BoxShadow = CardShadow
+        };
+        page.Cards[card] = item;
+        bool available = ResourcePaths.AssetExists(item.Path);
+        ToolTip.SetTip(card, item.Name + $" · ID {item.Id}" + (item.Unverified ? " · 待官方核验" : item.Unavailable ? " · 官方暂无在线资源" : !available ? " · 点击核验并下载" : " · 点击穿戴 / 脱下，右键导入工作台 / 导出 PNG"));
+        var stack = new StackPanel { Spacing = 0, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
+        var image = available ? LoadCatalogThumbnail(item, page) : null;
+        if (image != null)
+        {
+            stack.Children.Add(image);
+            page.Images.Add(image);
+        }
+        else
+        {
+            stack.Children.Add(new Border
+            {
+                Width = 80,
+                Height = 80,
+                CornerRadius = new CornerRadius(8),
+                Background = Brush("#F2F4F7"),
+                Child = new TextBlock
+                {
+                    Text = item.Unverified ? "待官方核验" : item.Unavailable ? "暂无在线资源" : available ? "预览异常" : "未下载",
+                    FontSize = 11,
+                    Foreground = Brush("#98A2B3"),
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                }
+            });
+        }
+        stack.Children.Add(new TextBlock { Text = item.Name, FontSize = 11, MaxWidth = 104,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center });
+        var tile = new Grid { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
+        tile.Children.Add(stack);
+        var isFavorite = _favorites.Contains(item.Id);
+        var star = new Button
+        {
+            Name = isFavorite ? "取消收藏" : "加入收藏",
+            Content = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse("M 12,1 L 14.8,7.7 L 22,8.4 L 16.6,13.1 L 18.2,20.3 L 12,16.5 L 5.8,20.3 L 7.4,13.1 L 2,8.4 L 9.2,7.7 Z"),
+                Width = 17, Height = 17,
+                Stretch = Avalonia.Media.Stretch.Uniform,
+                Fill = isFavorite ? Brush("#FFFFB900") : Brushes.Transparent,
+                Stroke = Brush(isFavorite ? "#FFFFB900" : "#FF8793A5"),
+                StrokeThickness = 1.35,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+            },
+            Width = 24, Height = 24, Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 0, 0),
+            Opacity = isFavorite ? 1.0 : 0.0,
+            ZIndex = 2
+        };
+        card.Tag = star;
+        ToolTip.SetTip(star, isFavorite ? "取消收藏" : "加入收藏");
+        star.Click += (_, e) =>
+        {
+            e.Handled = true;
+            ToggleFavorite(item);
+        };
+        tile.Children.Add(star);
+        card.Child = tile;
+        var importToStudio = new MenuItem { Header = "导入工作台 · 编辑副本" };
+        importToStudio.Click += async (_, args) =>
+        {
+            args.Handled = true;
+            await ImportCatalogAssetAsync(item);
+        };
+        var exportPng = new MenuItem { Header = "导出 PNG" };
+        exportPng.Click += async (_, args) =>
+        {
+            args.Handled = true;
+            await ExportCatalogAssetPngAsync(item);
+        };
+        var menu = new ContextMenu();
+        menu.Items.Add(importToStudio);
+        menu.Items.Add(exportPng);
+        if (_diyGarmentIds.Contains(item.Id))
+        {
+            menu.Items.Add(new Separator());
+            var renameDiy = new MenuItem { Header = "重命名素材" };
+            renameDiy.Click += async (_, args) => { args.Handled = true; await RenameDiyAsync(item.Id); };
+            var deleteDiy = new MenuItem { Header = "删除素材" };
+            deleteDiy.Click += async (_, args) => { args.Handled = true; await DeleteDiyAsync(item.Id); };
+            menu.Items.Add(renameDiy);
+            menu.Items.Add(deleteDiy);
+        }
+        menu.Opening += (_, _) => _openCatalogMenu = menu;
+        menu.Closing += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(_openCatalogMenu, menu) || menu.IsOpen) return;
+            _openCatalogMenu = null;
+            if (_catalogRenderDeferred) Render();
+        });
+        // Use Avalonia's single built-in ContextRequested handler.
+        card.ContextMenu = menu;
+        card.PointerPressed += async (_, e) =>
+        {
+            if (star.IsPointerOver || !e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) return;
+            e.Handled = true;
+            int selectionVersion = ++_catalogSelectionVersion;
+            int clickedVersion = _catalogRenderVersion;
+            var outfitBeforeDownload = _history.Current;
+
+            if (!ResourcePaths.AssetExists(item.Path))
+            {
+                card.IsEnabled = false;
+                try
+                {
+                    if (!await EnsureOfficialGarmentReadyAsync(item)) return;
+                }
+                finally { card.IsEnabled = true; }
+                bool stillSelected = selectionVersion == _catalogSelectionVersion && clickedVersion == _catalogRenderVersion && ReferenceEquals(outfitBeforeDownload, _history.Current);
+                if (_catalogClosed) return;
+                Render();
+                if (!stillSelected) return;
+            }
+            Wear(item);
+        };
+        RefreshCatalogCard(card, item);
+        card.PointerEntered += (_, _) => RefreshCatalogCard(card, item);
+        card.PointerExited += (_, _) => RefreshCatalogCard(card, item);
+        page.Panel.Children.Add(card);
     }
 
     private void AddCatalogActionCard(string title, EventHandler<RoutedEventArgs> action)
@@ -965,9 +1010,7 @@ public partial class MainWindow : Window
         card.Background = Brush(equipped ? "#EEF2F7" : hovered ? "#F8FAFC" : "#FFFFFF");
         card.BorderBrush = Brush(equipped ? "#252A34" : hovered ? "#CBD5E1" : "#E6E9F0");
         card.BorderThickness = new Thickness(equipped ? 2 : 1);
-        card.BoxShadow = hovered
-            ? BoxShadows.Parse("0 4 12 0 #140F172A, 0 1 3 0 #0A0F172A")
-            : BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A");
+        card.BoxShadow = hovered ? HoverShadow : CardShadow;
         if (card.Tag is Button star)
         {
             bool fav = _favorites.Contains(item.Id);
@@ -985,9 +1028,8 @@ public partial class MainWindow : Window
         canvas.Clear(SKColors.Transparent);
         void Draw(string? path, bool whiteMask = false)
         {
-            // Official costume assets may be virtual ygcostume:// paths backed by .ygc packs.
-            // File.Exists cannot resolve those paths; use the resource abstraction instead.
-            if (string.IsNullOrEmpty(path) || !ResourcePaths.AssetExists(path)) return;
+            // GetCachedRenderBitmap opens virtual assets and handles missing layers.
+            if (string.IsNullOrEmpty(path)) return;
             var bitmap = GetCachedRenderBitmap(path);
             if (bitmap == null) return;
             using var paint = new SKPaint { IsAntialias = false };
@@ -1051,9 +1093,9 @@ public partial class MainWindow : Window
         if (!suitHead && !hairHead) Draw(Costume("hats", "head_front"));
         if (!suit) Draw(Costume("wing", "wing_mask"));
         using var snapshot = surface.Snapshot();
-        using var encoded = snapshot.Encode(SKEncodedImageFormat.Png, 100);
-        using var stream = new MemoryStream(encoded.ToArray());
-        return new Bitmap(stream);
+        using var pixels = snapshot.PeekPixels();
+        return new Bitmap(Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul,
+            pixels.GetPixels(), new PixelSize(100, 150), new Vector(96, 96), pixels.RowBytes);
     }
     // Port of the original WPF DirectionCompositeRenderer / ActorRenderLayer ordering.
     // Keeps the 40x60 pixel-art canvas and H5 white-to-transparent pass.
@@ -1259,13 +1301,16 @@ public partial class MainWindow : Window
             foreach (int i in new[] {2,3,4}) { next.Slots[i]=0; next.CostumeSexes[i]=0; }
         if (_history.Apply(next)) RestoreOutfit();
     }
+    private ILookup<(string Part, int Serial), Garment>? _garmentsBySlot;
+
     private Dictionary<string, Garment> ResolveEquipped(OutfitState state)
     {
         var result = new Dictionary<string, Garment>();
         for (int i = 0; i < 10; i++)
         {
             if (state.Slots[i] == 0) continue;
-            var candidates = _all.Where(x => x.Part == WearParts[i] && x.Serial == state.Slots[i]).ToList();
+            _garmentsBySlot ??= _all.ToLookup(x => (x.Part, x.Serial));
+            var candidates = _garmentsBySlot[(WearParts[i], state.Slots[i])];
             var found = candidates.FirstOrDefault(x => x.Sex == state.CostumeSexes[i]);
             // Older wardrobe records may not have variant metadata. Resolve them
             // deterministically rather than allowing the wearer model to change the garment.
@@ -1481,6 +1526,7 @@ public partial class MainWindow : Window
 
     private void SetPreviewStage(bool enabled)
     {
+        if (!enabled && !_previewStageMode && CatalogPanel.IsVisible) return;
         // Sidebar navigation must not reset zoom or pan.
         if (enabled && !_previewStageMode)
         {
@@ -1670,6 +1716,8 @@ public partial class MainWindow : Window
         int columns = Math.Max(1, (int)Math.Floor((viewport.Bounds.Width + 0.1) / ((_wardrobeMode || _relatedMode) ? WardrobeTileWidth : TileWidth)));
         int rows = Math.Max(1, (int)Math.Floor((viewport.Bounds.Height - 8) / ((_wardrobeMode || _relatedMode) ? WardrobeTileHeight : TileHeight)));
         int capacity = columns * rows;
+        if (!_wardrobeMode && !_relatedMode) _catalogCapacity = capacity;
+        else _outfitCapacity = capacity;
         if (_pageSize == capacity) return;
         // Keep the user's approximate position when a resize changes the page size.
         int firstItem = _page * _pageSize;
@@ -1708,11 +1756,13 @@ public partial class MainWindow : Window
         }, DispatcherPriority.Loaded);
     }
 
+    private string _renderedSearch = "";
     private void Search_Changed(object? sender, TextChangedEventArgs e)
     {
-        _page = 0;
         _catalogSearchTimer.Stop();
-        if (ItemsPanel != null) _catalogSearchTimer.Start();
+        if ((SearchBox.Text ?? "") == _renderedSearch) return;
+        _page = 0;
+        _catalogSearchTimer.Start();
     }
     private void ClearCatalogSearch_Click(object? sender, RoutedEventArgs e)
     {
@@ -1944,13 +1994,14 @@ public partial class MainWindow : Window
     {
         ClearRenderBitmapCache();
         _catalogThumbnailCache.Clear();
+        _garmentsBySlot = null;
         _all.Clear();
         _filteredCatalogCache = null; _filteredCatalogCacheKey = null;
         _diyGarmentIds.Clear();
         _diyRenderMetadata.Clear();
         LoadGarments();
         LoadDiyGarments();
-        if (_relatedOutfitsLoaded) LoadRelatedOutfits();
+        PrepareRelatedOutfits();
         _meta.Clear();
         LoadRenderMetadata();
         _motionTiming.Clear();
@@ -2007,11 +2058,7 @@ public partial class MainWindow : Window
     {
         HideStudioInline();
         SetPreviewStage(false);
-        if (!_relatedOutfitsLoaded)
-        {
-            LoadRelatedOutfits();
-            _relatedOutfitsLoaded = true;
-        }
+        if (!_relatedOutfitsLoaded && !_relatedLoading) PrepareRelatedOutfits();
         _relatedMode = true;
         _diyMode = false;
         _selectedRelatedOutfit = null;
@@ -2151,6 +2198,7 @@ public partial class MainWindow : Window
         UpdateNavState();
     }
 
+    private int _catalogCapacity, _outfitCapacity;
     private void UpdateCatalogMode()
     {
         CatalogTitle.Text = _relatedMode ? "套装搭配" : _wardrobeMode ? "我的衣柜" : _diyMode ? "自制服装" : "服装图鉴";
@@ -2162,12 +2210,14 @@ public partial class MainWindow : Window
         CatalogFilters.IsVisible = !_wardrobeMode && !_relatedMode;
         ShowUnavailableResourcesButton.IsVisible = !_diyMode;
         UpdateWardrobeActionButtons();
-        ItemsPanel.ItemWidth = (_wardrobeMode || _relatedMode) ? WardrobeTileWidth : TileWidth;
-        ItemsPanel.ItemHeight = (_wardrobeMode || _relatedMode) ? WardrobeTileHeight : TileHeight;
-        if (CatalogViewport.Bounds.Width > 0 && CatalogViewport.Bounds.Height > 0)
+        // The viewport still has the previous mode's dimensions until layout.
+        bool outfits = _wardrobeMode || _relatedMode;
+        int previousCapacity = outfits ? _outfitCapacity : _catalogCapacity;
+        if (previousCapacity > 0) _pageSize = previousCapacity;
+        else if (CatalogViewport.Bounds.Width > 0 && CatalogViewport.Bounds.Height > 0)
         {
-            int columns = Math.Max(1, (int)Math.Floor((CatalogViewport.Bounds.Width + 0.1) / ItemsPanel.ItemWidth));
-            int rows = Math.Max(1, (int)Math.Floor((CatalogViewport.Bounds.Height - 8) / ItemsPanel.ItemHeight));
+            int columns = Math.Max(1, (int)Math.Floor((CatalogViewport.Bounds.Width + 0.1) / (outfits ? WardrobeTileWidth : TileWidth)));
+            int rows = Math.Max(1, (int)Math.Floor((CatalogViewport.Bounds.Height - 8) / (outfits ? WardrobeTileHeight : TileHeight)));
             _pageSize = columns * rows;
         }
         SearchBox.PlaceholderText = _relatedMode ? "搜索套装搭配…" : _wardrobeMode ? "搜索已保存穿搭…" : _diyMode ? "搜索自制服装、编号…" : "搜索服装、编号…";
@@ -2198,21 +2248,21 @@ public partial class MainWindow : Window
         int previousDirection = _previewDirection;
         long previousTime = _animationClockMs;
         _renderOverrideState = state;
-        _renderOverrideEquipped = ResolveEquipped(state);
         try
         {
+            _renderOverrideEquipped = ResolveEquipped(state);
             _showSmallDirection = false;
             _previewDirection = 5;
             _animationClockMs = 0;
-            using var composed = RenderMainPreview();
+            var composed = RenderMainPreview();
             if (composed == null) return null;
             using var encoded = new MemoryStream();
-            composed.Save(encoded, PngBitmapEncoderOptions.Default);
+            try { composed.Save(encoded, PngBitmapEncoderOptions.Default); }
+            catch { composed.Dispose(); throw; }
             baked = encoded.ToArray();
-            if (_bakedWardrobePreviews.Count >= 128) _bakedWardrobePreviews.Clear();
+            if (_bakedWardrobePreviews.Count >= 128) _bakedWardrobePreviews.Remove(_bakedWardrobePreviews.Keys.First());
             _bakedWardrobePreviews[cacheKey] = baked;
-            using var stream = new MemoryStream(baked);
-            return new Bitmap(stream);
+            return composed;
         }
         finally
         {
@@ -2234,7 +2284,7 @@ public partial class MainWindow : Window
                 BorderBrush = Brush(canDelete && entry.Id == _selectedWardrobeId ? "#252A34" : "#E6E9F0"),
                 BorderThickness = new Thickness(canDelete && entry.Id == _selectedWardrobeId ? 2 : 1),
                 CornerRadius = new CornerRadius(12),
-                BoxShadow = BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A")
+                BoxShadow = CardShadow
             };
             var tile = new Grid();
             var stack = new StackPanel
@@ -2242,27 +2292,30 @@ public partial class MainWindow : Window
                 Spacing = 8, Margin = new Thickness(0, 8, 0, 0),
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
             };
-            // Generate directly from ten-slot outfit state. Ignore legacy PNG previews.
-            try
+            var preview = new Image { Width = 142, Height = 168, Stretch = Stretch.Uniform };
+            RenderOptions.SetBitmapInterpolationMode(preview, BitmapInterpolationMode.None);
+            _visibleCatalogImageControls.Add(preview);
+            stack.Children.Add(preview);
+            int version = _catalogRenderVersion;
+            // The actor renderer uses window state. Yield to input/layout between cards.
+            Dispatcher.UIThread.Post(() =>
             {
-                var bitmap = RenderWardrobePreview(entry.ToState());
-                if (bitmap != null)
+                if (_catalogClosed || version != _catalogRenderVersion) return;
+                try
                 {
-                    _visibleCatalogThumbnails.Add(bitmap);
-                    var preview = new Image { Source = bitmap, Width = 142, Height = 168,
-                        Stretch = Stretch.Uniform };
-                    RenderOptions.SetBitmapInterpolationMode(preview, BitmapInterpolationMode.None);
-                    _visibleCatalogImageControls.Add(preview);
-                    stack.Children.Add(preview);
+                    var bitmap = RenderWardrobePreview(entry.ToState());
+                    if (bitmap != null)
+                    {
+                        _visibleCatalogThumbnails.Add(bitmap);
+                        preview.Source = bitmap;
+                        return;
+                    }
                 }
-                else stack.Children.Add(new TextBlock { Text = "无法生成预览", Width = 142, Height = 168,
-                    TextAlignment = TextAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-            }
-            catch (Exception)
-            {
-                stack.Children.Add(new TextBlock { Text = "无法生成预览", Width = 142, Height = 168,
-                    TextAlignment = TextAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-            }            stack.Children.Add(new TextBlock
+                catch (Exception ex) { CrashLog.Write("WardrobePreview", ex); }
+                stack.Children[0] = new TextBlock { Text = "无法生成预览", Width = 142, Height = 168,
+                    TextAlignment = TextAlignment.Center };
+            }, DispatcherPriority.Background);
+            stack.Children.Add(new TextBlock
             {
                 Text = entry.Name, FontSize = 12, MaxWidth = 154,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -2299,7 +2352,7 @@ public partial class MainWindow : Window
             card.PointerExited += (_, _) =>
             {
                 card.Background = Brush("#FFFFFF");
-                card.BoxShadow = BoxShadows.Parse("0 1 3 0 #0A0F172A, 0 2 6 0 #050F172A");
+                card.BoxShadow = CardShadow;
             };
             ItemsPanel.Children.Add(card);
         }

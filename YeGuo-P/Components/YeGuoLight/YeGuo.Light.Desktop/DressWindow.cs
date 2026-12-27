@@ -18,7 +18,7 @@ namespace YeGuo.Light.Desktop
         private readonly WrapPanel _cards = new WrapPanel();
         private int _previewGeneration;
         private string _selectedName; private Button _deleteAction; private bool _confirmDelete; private readonly TextBlock _status=new TextBlock { TextWrapping=TextWrapping.Wrap, FontSize=12, Margin=new Thickness(0,4,0,4) };
-        private readonly string _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuo Light");
+        private readonly string _root = LightPaths.Personal;
         public string Command { get; private set; }
         public event Action<int[]> ApplyRequested;
 
@@ -56,6 +56,7 @@ namespace YeGuo.Light.Desktop
             primary.Children.Add(IconAction("保存","save",SaveOutfit));
             editor.Children.Add(primary);
             root.Children.Add(new ScrollViewer { Content = _cards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+            Closed += (_, __) => ++_previewGeneration;
             Content = root; RefreshCards();
         }
         private static StackPanel IconLabel(string label,string icon) {
@@ -73,7 +74,18 @@ namespace YeGuo.Light.Desktop
             int generation = ++_previewGeneration;
             foreach (var name in DressBlueprint.List(_root,_actorId))
             {
-                var share = DressBlueprint.LoadShare(_root,_actorId,name);
+                string share;
+                try { share = DressBlueprint.LoadShare(_root, _actorId, name); }
+                catch (Exception ex) when (ex is InvalidDataException || ex is IOException ||
+                    ex is UnauthorizedAccessException || ex is ArgumentException)
+                {
+                    // One damaged file must not prevent the remaining cards from loading.
+                    _cards.Children.Add(new TextBlock { Text = name + "\n穿搭文件无法读取",
+                        ToolTip = ex.Message, Width = 168, Height = 208, Margin = new Thickness(4),
+                        TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                        TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brushes.Gray });
+                    continue;
+                }
                 var item = ConsoleStyle.Action(name, () => { _selectedName=name; _code.Text = share; _name.Text = name; _deleteAction.IsEnabled=true; CancelDelete(); _status.Text=""; foreach(var child in _cards.Children) if(child is Button card) card.Background=Equals(card.Tag,name)?new SolidColorBrush(Color.FromRgb(211,232,239)):Brushes.White; });
                 item.Width = 168; item.Height = 208; item.Margin = new Thickness(4); item.Tag=name;
                 var content = new StackPanel { Width = 154, HorizontalAlignment = HorizontalAlignment.Center };
@@ -81,14 +93,19 @@ namespace YeGuo.Light.Desktop
                 var image = new Image { Stretch = Stretch.Uniform };
                 RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
                 var cache = PreviewCachePath(share);
-                if (File.Exists(cache))
-                {
-                    try { var bitmap = new BitmapImage(); bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.UriSource = new Uri(cache); bitmap.EndInit(); bitmap.Freeze(); image.Source = bitmap; } catch (IOException) { }
-                    catch (NotSupportedException) { }
-                }
+                image.Source = LoadCachedPreview(cache);
                 if (image.Source != null) preview.Children.Add(image);
-                else QueuePreview(share,cache,image,preview,generation);
-                if (image.Source == null) preview.Children.Add(new TextBlock { Text = "\u9884\u89c8\u5f85\u751f\u6210", Foreground = Brushes.Gray, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+                else
+                {
+                    // A local lookup can complete synchronously. Install a single status
+                    // first, then replace it on success or change its text on failure.
+                    var status = new TextBlock { Text = "正在生成预览…", Foreground = Brushes.Gray,
+                        FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = TextAlignment.Center, MaxWidth = 136 };
+                    preview.Children.Add(status);
+                    QueuePreview(share, cache, image, preview, status, generation);
+                }
                 content.Children.Add(preview);
                 content.Children.Add(new TextBlock { Text = name, FontSize = 12, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 154 });
                 item.Content = content;
@@ -144,29 +161,48 @@ namespace YeGuo.Light.Desktop
             try { File.Delete(DressBlueprint.GetFile(_root,_actorId,name)); RefreshCards(); Status("已删除穿搭"); }
             catch(Exception ex) { CancelDelete(); Status(ex.Message,true); }
         }
-        private async void QueuePreview(string share,string cache,Image image,Grid preview,int generation)
+        private static BitmapSource LoadCachedPreview(string cache)
+        {
+            if (!File.Exists(cache)) return null;
+            try
+            {
+                using (var stream = File.OpenRead(cache))
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.StreamSource = stream;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    return bitmap.PixelWidth == 100 && bitmap.PixelHeight == 150 ? bitmap : null;
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is NotSupportedException ||
+                ex is FileFormatException || ex is ArgumentException || ex is System.Runtime.InteropServices.COMException)
+            { return null; }
+        }
+
+        private async void QueuePreview(string share, string cache, Image image, Grid preview,
+            TextBlock status, int generation)
         {
             try
             {
-                bool rendered=await OutfitPreviewRenderer.Render(share,cache);
-                if(generation!=_previewGeneration)return;
-                if(!rendered) {
-                    preview.Children.Clear();
-                    preview.Children.Add(new TextBlock { Text="素材缺失", Foreground=Brushes.Gray,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center });
-                    return;
-                }
-                var bitmap=new BitmapImage();
-                bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.UriSource=new Uri(cache);bitmap.EndInit();bitmap.Freeze();
-                image.Source=bitmap;
-                preview.Children.Clear();preview.Children.Add(image);
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                if (generation != _previewGeneration) return;
+                bool rendered = await OutfitPreviewRenderer.Render(share, cache);
+                if (generation != _previewGeneration) return;
+                if (!rendered) { status.Text = "素材缺失"; return; }
+                image.Source = LoadCachedPreview(cache);
+                if (image.Source == null) { status.Text = "预览读取失败"; return; }
+                preview.Children.Clear();
+                preview.Children.Add(image);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceWarning("Outfit preview: "+ex);
-                if(generation==_previewGeneration) {
-                    preview.Children.Clear();
-                    preview.Children.Add(new TextBlock { Text="预览失败",ToolTip=ex.Message,Foreground=Brushes.Gray,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center });
-                }
+                System.Diagnostics.Trace.TraceWarning("Outfit preview: " + ex);
+                if (generation != _previewGeneration) return;
+                status.Text = "预览失败";
+                status.ToolTip = ex.Message;
             }
         }
         private string PreviewCachePath(string share)
@@ -174,7 +210,7 @@ namespace YeGuo.Light.Desktop
             using (var sha = System.Security.Cryptography.SHA256.Create())
             {
                 var key = BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(share))).Replace("-", "");
-                return Path.Combine(_root, "OutfitPreviews", "p-layers-v2", key + ".png");
+                return Path.Combine(LightPaths.Cache, "OutfitPreviews", "p-layers-v3", key + ".png");
             }
         }
         private void Run(Action action) { try { action(); } catch(Exception ex) { Status(ex.Message,true); } }

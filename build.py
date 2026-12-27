@@ -167,6 +167,17 @@ def stage_optional_flash(light_stage):
     return True
 
 
+def wrap_setup(out, work):
+    # The inner installer remains Velopack's unmodified, version-matched binary.
+    setup = out/"YeGuoP-win-x64-Setup.exe"
+    wrapper = work/"YeGuoSetup.exe"
+    compiler = Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    run(compiler, "/nologo", "/target:winexe", "/platform:x64", "/codepage:65001",
+        "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
+        f"/win32icon:{APP/'Assets/Branding/YeGuo.ico'}", f"/out:{wrapper}",
+        f"/resource:{setup},payload", ROOT/"WindowsSetup.cs")
+    wrapper.replace(setup)
+
 def verify_layout(folder, installed=False):
     manifest = folder/"ThirdParty/Notices/YeGuo-P/SHA256SUMS.txt"
     if not manifest.is_file():
@@ -301,7 +312,7 @@ def main():
     if a.internal_rc and tuple(map(int, version.split("-")[0].split("."))) <= tuple(map(int, base_version.split("-")[0].split("."))):
         ap.error("Internal prerelease must be newer than the current stable version")
     if a.internal_rc:
-        destination = (a.output or BUILD/"InternalRC"/version).resolve()
+        destination = (a.output or BUILD/"Temp"/version).resolve()
         if destination.exists():
             ap.error("Internal RC output already exists; use a fresh directory")
     BUILD.mkdir(exist_ok=True)
@@ -338,13 +349,14 @@ def main():
         raise RuntimeError("Release already exists: move the previous version before rebuilding")
     generated = [d for base in (APP, APP/"ThirdParty/SukiUI") for d in (base/"bin",base/"obj") if not d.exists()]
     try:
-        with tempfile.TemporaryDirectory(prefix="publish-", dir=BUILD) as tmp:
+        (BUILD/"Temp").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="publish-", dir=BUILD/"Temp") as tmp:
             stage = Path(tmp)/name
             run("dotnet","publish", APP/"YeGuo.UI.Prototype.csproj","-c","Release","-r","win-x64",
                 "--self-contained","true", "-p:PublicCandidate=true", f"-p:Version={version}",
                 f"-p:PublicNativeRuntime={cache/'native'}","-p:PublishReadyToRun=true",
                 "-p:DebugType=None","-p:DebugSymbols=false",
-                "-p:PublishSingleFile=true","-p:IncludeNativeLibrariesForSelfExtract=true",
+                "-p:PublishSingleFile=true","-p:IncludeNativeLibrariesForSelfExtract=false",
                 "-p:IncludeAllContentForSelfExtract=false","-p:PublishTrimmed=false","-o",stage)
             # Build and stage YeGuo Light as a separately isolated component. Its protocol source is never in this repository.
             light_project = LIGHT/"YeGuo.Light.Desktop/YeGuo.Light.Desktop.csproj"
@@ -474,7 +486,10 @@ def main():
                     raise RuntimeError("Unexpected private or debug artifact: "+p.name)
             if (stage/"createdump.exe").exists():
                 (stage/"createdump.exe").unlink()
-            if list(stage.glob("*.dll")) or (stage/"YeGuo.P.exe").stat().st_size < 10*1024*1024:
+            # Keep native libraries beside the executable; .NET otherwise extracts
+            # them into the system profile before managed Main can set TEMP.
+            native_files = {"av_libglesv2.dll", "libHarfBuzzSharp.dll", "libSkiaSharp.dll"}
+            if {p.name for p in stage.glob("*.dll")} != native_files or (stage/"YeGuo.P.exe").stat().st_size < 10*1024*1024:
                 raise RuntimeError("Single-file layout validation failed")
             if not (stage/"YeGuo.P.exe").is_file() or not (stage/"YeGuo.Light.exe").is_file():
                 raise RuntimeError("Missing executable")
@@ -496,7 +511,8 @@ def main():
                 run(VPK,"pack","-u","YeGuoP","-v",version,"-p",stage,
                     "-e","YeGuo.P.exe","-r","win-x64","-c","win-x64",
                     "--packTitle","YeGuo P","--icon", APP/"Assets/Branding/YeGuo.ico",
-                    "-o",out)
+                    "--shortcuts","StartMenuRoot","-o",out)
+                wrap_setup(out, Path(tmp))
                 # Velopack also creates a redundant Portable.zip. Keep only Setup.exe,
                 # Direct.zip and the update feed; Direct.zip is the extract-and-run edition.
                 redundant = out / "YeGuoP-win-x64-Portable.zip"
@@ -514,6 +530,12 @@ def main():
                         rel = entry.relative_to(stage).as_posix()
                         if sha(z.read(rel)) != digest(entry):
                             raise RuntimeError("Direct portable archive verification failed: " + rel)
+                manifest = out/"assets.win-x64.json"
+                assets = json.loads(manifest.read_text(encoding="utf-8-sig"))
+                for asset in assets:
+                    if asset.get("RelativeFileName") == redundant.name:
+                        asset["RelativeFileName"] = portable.name
+                manifest.write_text(json.dumps(assets, separators=(",", ":")), encoding="utf-8")
                 if a.internal_rc:
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     out.rename(destination)

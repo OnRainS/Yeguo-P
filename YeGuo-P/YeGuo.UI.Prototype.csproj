@@ -15,7 +15,7 @@
     <RuntimeIdentifier Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <SelfContained Condition="'$(Configuration)' == 'Release' and '$(SelfContained)' == ''">true</SelfContained>
     <PublishSingleFile Condition="'$(Configuration)' == 'Release' and '$(PublishSingleFile)' == ''">true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract Condition="'$(Configuration)' == 'Release' and '$(IncludeNativeLibrariesForSelfExtract)' == ''">true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract Condition="'$(Configuration)' == 'Release' and '$(IncludeNativeLibrariesForSelfExtract)' == ''">false</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract Condition="'$(Configuration)' == 'Release' and '$(IncludeAllContentForSelfExtract)' == ''">false</IncludeAllContentForSelfExtract>
     <PublishTrimmed Condition="'$(Configuration)' == 'Release' and '$(PublishTrimmed)' == ''">false</PublishTrimmed>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>

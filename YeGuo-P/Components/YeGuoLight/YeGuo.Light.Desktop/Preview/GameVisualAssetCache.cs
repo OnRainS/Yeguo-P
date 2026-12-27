@@ -1,4 +1,5 @@
 using System;
+using YeGuo.Light.Desktop;
 using System.IO;
 using System.Collections.Generic;
 using System.Net;
@@ -23,7 +24,7 @@ namespace YeguoModules.Services.Catalog
 
         public static string Root(string baseDirectory)
         {
-            return Path.Combine(baseDirectory, "Caches", "GameAssets");
+            return Path.Combine(LightPaths.Cache, "GameAssets");
         }
 
         public static string Resolve(string baseDirectory, string resource, string nativeKey)
@@ -91,7 +92,7 @@ namespace YeguoModules.Services.Catalog
         {
             lock (Gate)
             {
-                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuo-Light", "CefCache", "Cache");
+                string folder = Path.Combine(LightPaths.Browser, "Cache");
                 bool newRoot = native == null || !string.Equals(nativeRoot,folder,StringComparison.OrdinalIgnoreCase);
                 if (newRoot || DateTime.UtcNow >= refresh)
                 {

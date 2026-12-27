@@ -21,7 +21,13 @@ internal static class UserDataLocation
         if (content.Name.Equals("current", StringComparison.OrdinalIgnoreCase) &&
             content.Parent is { } parent && File.Exists(Path.Combine(parent.FullName, "Update.exe")) &&
             File.Exists(Path.Combine(content.FullName, "sq.version")))
+        {
+            // The installer owns only App/. Data survives replacement and uninstall.
+            if (parent.Name.Equals("App", StringComparison.OrdinalIgnoreCase) &&
+                parent.Parent is { } home && File.Exists(Path.Combine(home.FullName, ".yeguo-install")))
+                return home.FullName;
             return parent.FullName;
+        }
         return content.FullName;
     }
     internal static string DefaultRoot => Path.Combine(InstallationRoot, "UserData");
@@ -83,7 +89,7 @@ internal static class UserDataLocation
         string target = current.PendingRoot;
         // Never migrate while another instance or detached native drawing process
         // may still have files open. Keep the request for the next clean launch.
-        var apps = Process.GetProcessesByName("YeGuo.P").Concat(Process.GetProcessesByName("libresprite")).ToArray();
+        var apps = Process.GetProcessesByName("YeGuo.P").Concat(Process.GetProcessesByName("YeGuo.Light")).Concat(Process.GetProcessesByName("libresprite")).ToArray();
         try
         {
             if (apps.Any(p => p.Id != Environment.ProcessId))

@@ -146,7 +146,7 @@ namespace YeGuo.Light.Desktop
             var settingsButton = new Button(); IconChrome(settingsButton,"settings","设置"); DockPanel.SetDock(settingsButton,Dock.Right); toolbar.Children.Add(settingsButton); toolbar.Children.Remove(dressButton); toolbar.Children.Add(dressButton); settingsButton.Click += (o,e) => {
                 var panel = new StackPanel { Margin = new Thickness(24) };
                 panel.Children.Add(new TextBlock { Text="设置", FontSize=24, FontWeight=FontWeights.SemiBold, Margin=new Thickness(0,0,0,16) });
-                panel.Children.Add(ConsoleStyle.Action("本地穿搭目录", () => { var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YeGuo Light"); Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe",dir); }));
+                panel.Children.Add(ConsoleStyle.Action("本地穿搭目录", () => { var dir=LightPaths.Personal; Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe",dir); }));
                 panel.Children.Add(ConsoleStyle.Action("运行日志", () => { var logWindow=new Window { Owner=this, Title="运行日志", Width=640, Height=420, Content=new TextBox { Text=_log.Text, IsReadOnly=true, TextWrapping=TextWrapping.Wrap, VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(16) } }; ConsoleStyle.Dialog(logWindow);logWindow.ResizeMode=ResizeMode.CanResize;logWindow.Show(); }));
                 if (_browser != null && PartnerGameViewport.Matches(_browser.Address))
                     panel.Children.Add(ConsoleStyle.Action("切换原网页 / 精简视图", () => {
@@ -502,7 +502,8 @@ namespace YeGuo.Light.Desktop
                         BackgroundColor = 0xFF222230u, EnableSystemFlash = false, RemoteDebuggingPort = 9222,
                         PpapiFlashPath = flash,
                         PpapiFlashVersion = FileVersionInfo.GetVersionInfo(flash).FileVersion.Replace(',', '.'),
-                        CachePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YeGuo-Light", "CefCache"),
+                        CachePath = LightPaths.Browser,
+                        LogFile = Path.Combine(LightPaths.Logs, "cef.log"),
                         BrowserSubprocessPath = System.Reflection.Assembly.GetExecutingAssembly().Location,
                         ResourcesDirPath = Path.Combine(baseDir, "Assets", "CefSharp"),
                         LocalesDirPath = Path.Combine(baseDir, "Assets", "CefSharp", "locales")
@@ -609,7 +610,7 @@ namespace YeGuo.Light.Desktop
             {
                 var url = _selectedUrl;
                 if (url == null) return;
-                var dir = Path.Combine(LightPaths.ComponentDirectory, "Logs");
+                var dir = LightPaths.Logs;
                 Directory.CreateDirectory(dir);
                 var file = Path.Combine(dir, "channel-stages.log");
                 if (File.Exists(file) && new FileInfo(file).Length > 65536) File.WriteAllText(file, "");

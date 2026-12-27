@@ -64,7 +64,7 @@ namespace YeGuo.Light.Desktop
                             : OfficialGameViewport.RewriteHomeHtml(input.ToArray(), out applied);
                         try
                         {
-                            string logs = Path.Combine(LightPaths.ComponentDirectory, "Logs");
+                            string logs = LightPaths.Logs;
                             Directory.CreateDirectory(logs);
                             File.AppendAllText(Path.Combine(logs, "game-viewport.log"),
                                 DateTime.Now.ToString("HH:mm:ss") + (qq ? " qq-html-filter applied=" : channel4399 ? " 4399-html-filter applied=" : channel2144 ? " 2144-html-filter applied=" : " html-filter applied=") + applied + " bytes=" + input.Length + Environment.NewLine);

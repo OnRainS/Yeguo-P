@@ -17,9 +17,28 @@ namespace YeGuo.Light.Desktop
     internal static class OutfitPreviewRenderer
     {
         private static readonly string[] Parts = {"cset","hair","clot","pant","coat","hats","bear","glas","mask","wing"};
-        private static readonly string[] Layers = {"hair:head_back","wing:body","pant:body","clot:body","coat:body","bear:head_front","glas:head_front","cset:body","hair:head_front","mask:head_front","hats:head_front","wing:wing_mask"};
-        private static readonly string BaseRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YeGuo Light","PreviewAssets");
-        private static readonly string Catalog = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","costumeConfig.json");
+        private static readonly string[] Layers = {"hair:head_back","wing:body","base","pant:body","clot:body","coat:body","bear:head_front","glas:head_front","cset:body","hair:head_front","mask:head_front","hats:head_front","wing:wing_mask"};
+        private static readonly string BaseRoot = Path.Combine(LightPaths.Cache, "PreviewAssets");
+        private static readonly string ResourceRoot = ResolveResourceRoot(AppDomain.CurrentDomain.BaseDirectory);
+        private static readonly string Catalog = File.Exists(Path.Combine(ResourceRoot,"data","official_costume_config.json"))
+            ? Path.Combine(ResourceRoot,"data","official_costume_config.json")
+            : Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","costumeConfig.json");
+
+        internal static string ResolveResourceRoot(string baseDirectory) =>
+            Path.Combine(LightPaths.ResolveDataRoot(baseDirectory), "Resources");
+
+        private static readonly Lazy<JObject> RenderMeta = new Lazy<JObject>(() =>
+        {
+            var path = Path.Combine(ResourceRoot, "data", "costume_render_meta.json");
+            try { if (File.Exists(path)) return JObject.Parse(File.ReadAllText(path)); }
+            catch (Exception ex) when (ex is IOException || ex is Newtonsoft.Json.JsonException || ex is UnauthorizedAccessException)
+            { System.Diagnostics.Trace.TraceWarning("Preview metadata: " + ex.Message); }
+            return new JObject();
+        });
+
+        private static bool Flag(string code, string property) =>
+            code != null && (bool?)RenderMeta.Value[code]?[property] == true;
+
         private static readonly string Manifest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Assets","Preview","resource_list.txt");
         private static readonly System.Threading.SemaphoreSlim Downloads = new System.Threading.SemaphoreSlim(3);
         private static readonly Lazy<System.Collections.Generic.HashSet<string>> Metadata = new Lazy<System.Collections.Generic.HashSet<string>>(() => new System.Collections.Generic.HashSet<string>((File.Exists(Catalog) ? JArray.Parse(File.ReadAllText(Catalog)) : new JArray()).OfType<JObject>().Select(x => Code((int?)x["sex"]??0,(string)x["part"]??"",(int?)x["serial"]??0)),StringComparer.OrdinalIgnoreCase));
@@ -30,25 +49,29 @@ namespace YeGuo.Light.Desktop
         });
         private static string Code(int sex,string part,int serial) => (sex==1?"m":sex==2?"f":"u")+"_"+part+serial.ToString("000");
         private static string Folder(int sex) => sex==1?"boy":sex==2?"girl":"all";
-        private static string ResolveCode(string part,int serial,int sex) {
+        private static string ResolveCode(string part,int serial,int? variant) {
             var zipRoot=Path.Combine(BaseRoot,"zips");
-            foreach(int candidate in new[]{sex,0,sex==1?2:1}) {
+            // Explicit variants must never borrow the other model's same-number garment.
+            var candidates = variant.HasValue ? new[] { variant.Value } : new[] { 2, 0, 1 };
+            foreach(int candidate in candidates) {
                 var code=Code(candidate,part,serial);
+                if(PackedCostume(code)!=null || Directory.Exists(LooseDirectory(code)))return code;
                 var flash=FlashCostume(code);
                 if(flash!=null && flash.IsAvailable)return code;
-                if(PackedCostume(code)!=null)return code;
                 if(Directory.Exists(zipRoot) && (Directory.GetFiles(zipRoot,code+"_*.zip").Length>0 || File.Exists(Path.Combine(zipRoot,code+".zip"))))return code;
-                if(Metadata.Value.Contains(code))return code;
+
             }
-            return Code(sex,part,serial);
+            return candidates.Select(x => Code(x,part,serial)).FirstOrDefault(Metadata.Value.Contains)
+                ?? Code(candidates[0],part,serial);
         }
         private static GameVisualAssetSource FlashCostume(string code) {
             string folder=Folder(code.StartsWith("m_",StringComparison.OrdinalIgnoreCase)?1:code.StartsWith("f_",StringComparison.OrdinalIgnoreCase)?2:0);
             string key="actorCostume/"+folder+"/"+code+".swf";
             return GameVisualAssetCache.OpenSource(AppDomain.CurrentDomain.BaseDirectory,"Flash/"+key,key);
         }
+        private static string LooseDirectory(string code) => Path.Combine(ResourceRoot, "h5_costumes", code);
         private static string PackedCostume(string code) {
-            var root=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","UserData","Resources","CostumePacks"));
+            var root=Path.Combine(ResourceRoot,"CostumePacks");
             var file=Path.Combine(root,code+".ygc");
             return File.Exists(file)?file:null;
         }
@@ -56,7 +79,9 @@ namespace YeGuo.Light.Desktop
             // YeGuo P already indexes extracted costume layers in .ygc packs.
             // Prefer the shared resource store instead of a second downloader.
             var packed=PackedCostume(code);
+            if (File.Exists(Path.Combine(LooseDirectory(code), "player_override.flag"))) return null;
             if(packed!=null)return packed;
+            if (Directory.Exists(LooseDirectory(code)) && Directory.EnumerateFiles(LooseDirectory(code), "*.png").Any()) return null;
             // Previously downloaded costume archives are valid even without a
             // release manifest; use them before attempting any network lookup.
             var zipRoot=Path.Combine(BaseRoot,"zips");
@@ -109,12 +134,34 @@ namespace YeGuo.Light.Desktop
                 var cropped=new CroppedBitmap(bitmap,crop);cropped.Freeze();return cropped;
             } catch(Exception ex) when(ex is InvalidDataException || ex is IOException || ex is NotSupportedException || ex is ArgumentException) { return null; }
         }
-        private static BitmapSource FromZip(string path,string code,string part,string layer) {
+        private static BitmapSource Layer(string path, string code, string layer)
+        {
+            var folder = LooseDirectory(code);
+            bool masked = layer.StartsWith("head_") && Flag(code, "useMask");
+            var file = Path.Combine(folder, layer + ".png");
+            if (masked && File.Exists(Path.Combine(folder, layer + "_masked.png")))
+                file = Path.Combine(folder, layer + "_masked.png");
+            if (File.Exists(file))
+            {
+                using (var stream = File.OpenRead(file))
+                {
+                    var source = BitmapFrame.Create(stream, BitmapCreateOptions.IgnoreImageCache, BitmapCacheOption.OnLoad);
+                    source.Freeze();
+                    return source;
+                }
+            }
+            if (File.Exists(Path.Combine(folder, "player_override.flag"))) return null;
+            return FromZip(path, code, layer) ?? FromFlash(code, layer);
+        }
+
+        private static BitmapSource FromZip(string path,string code,string layer) {
             if(path==null)return null;
             try {
                 using(var zip=ZipFile.OpenRead(path)) {
                     if(path.EndsWith(".ygc",StringComparison.OrdinalIgnoreCase)) {
-                        var layerEntry=zip.GetEntry(layer+".png");
+                        var layerEntry=layer.StartsWith("head_") && Flag(code,"useMask")
+                            ? zip.GetEntry(layer+"_masked.png") : null;
+                        layerEntry=layerEntry ?? zip.GetEntry(layer+".png");
                         if(layerEntry==null)return null;
                         using(var input=layerEntry.Open()) using(var memory=new MemoryStream()) {
                             input.CopyTo(memory);memory.Position=0;
@@ -141,7 +188,8 @@ namespace YeGuo.Light.Desktop
                     var cropped=new CroppedBitmap(source,crop);cropped.Freeze();return cropped;
                 }
             }catch(Exception ex) when(ex is InvalidDataException || ex is IOException || ex is NotSupportedException){return null;}
-        }        private static BitmapSource Base(string name) {
+        }
+        private static BitmapSource Base(string name) {
             // Formal Light packages share YeGuo P's ActorBase directly under current/Assets.
             // Keep the historical Preview path and the outer-layout fallback for compatibility.
             var candidates=new[]{
@@ -155,27 +203,50 @@ namespace YeGuo.Light.Desktop
         public static async Task<bool> Render(string share,string target) {
             int[] slots,variants;
             if(!BlueprintCodec.TryParse(share,out slots,out variants))return false;
-            var codes=new string[10];var paths=new string[10];
-            for(int i=0;i<10;i++) if(slots[i]>0) {
-                codes[i]=ResolveCode(Parts[i],slots[i],variants!=null&&variants[i]!=0?variants[i]:2);
-                paths[i]=await Resource(codes[i]);
+            var codes = new string[10];
+            var paths = new string[10];
+            bool suit = slots[0] > 0;
+            for (int i = 0; i < 10; i++)
+            {
+                if (slots[i] <= 0 || (suit && (i == 2 || i == 3 || i == 4 || i == 9))) continue;
+                if (i == 1 && Flag(codes[0], "coverHead")) continue;
+                if (i == 5 && (Flag(codes[0], "coverHead") || Flag(codes[1], "coverHead"))) continue;
+                codes[i] = ResolveCode(Parts[i], slots[i], variants == null ? (int?)null : variants[i]);
+                paths[i] = await Resource(codes[i]);
             }
-            var group=new DrawingGroup();
-            int costumeLayers=0;
-            using(var context=group.Open()) {
-                foreach(var name in new[]{"model_fbody.png","model_fleg.png","model_fhead.png"}) { var baseLayer=Base(name); if(baseLayer!=null)context.DrawImage(baseLayer,new System.Windows.Rect(0,0,100,150)); }
-                foreach(var spec in Layers) {
-                    var split=spec.Split(':');int index=Array.IndexOf(Parts,split[0]);
-                    if(index<0 || slots[index]<=0)continue;
-                    if(slots[0]>0 && (split[0]=="clot"||split[0]=="pant"||split[0]=="coat"))continue;
-                    // Applying a clothing code makes the original Flash client download the
-                    // exact costume SWF. Prefer that native CEF cache before H5/packed fallbacks.
-                    var bitmap=FromFlash(codes[index],split[1]) ?? FromZip(paths[index],codes[index],split[0],split[1]);
-                    if(bitmap==null)continue;
-                    context.DrawImage(bitmap,new System.Windows.Rect(0,0,100,150)); costumeLayers++;
+            var group = new DrawingGroup();
+            var bounds = new Rect(0, 0, 100, 150);
+            string model = (codes[0] ?? codes[1] ?? codes[2] ?? "").StartsWith("m_") ? "m" : "f";
+            using (var context = group.Open())
+            {
+                foreach (var spec in Layers)
+                {
+                    if (spec == "base")
+                    {
+                        var head = Base("model_" + model + "head.png");
+                        if (head == null) return false;
+                        if (!suit && (slots[2] == 0 || Flag(codes[2], "displaytemplate")))
+                            context.DrawImage(Base("model_" + model + "body.png"), bounds);
+                        if (!suit && (slots[3] == 0 || Flag(codes[3], "displaytemplate")))
+                            context.DrawImage(Base("model_" + model + "leg.png"), bounds);
+                        context.DrawImage(head, bounds);
+                        context.DrawImage(Base("face_default_" + model + ".png"), bounds);
+                        continue;
+                    }
+                    var split = spec.Split(':');
+                    int index = Array.IndexOf(Parts, split[0]);
+                    string code = codes[index];
+                    if (code == null) continue;
+                    string layer = split[1];
+                    var bitmap = Layer(paths[index], code, layer);
+                    if (bitmap == null)
+                    {
+                        if (layer == "head_back" || layer == "wing_mask") continue;
+                        return false; // Do not cache a half-dressed model as a complete preview.
+                    }
+                    context.DrawImage(bitmap, bounds);
                 }
             }
-            if(costumeLayers==0 && slots.Any(x=>x>0))return false;
             group.Freeze();
 
             var visual=new DrawingVisual();using(var context=visual.RenderOpen())context.DrawDrawing(group);

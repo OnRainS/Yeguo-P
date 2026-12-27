@@ -42,6 +42,15 @@ internal static class CostumePackStore
         File.Exists(PackPath(code)) &&
         !File.Exists(Path.Combine(ResourcePaths.CostumeCache, code, "player_override.flag"));
 
+    internal static string[] PreviewLayers(string code)
+    {
+        if (!IsValidCode(code)) return Array.Empty<string>();
+        using var archive = ZipFile.OpenRead(PackPath(code));
+        return archive.Entries.Where(e => e.Name == e.FullName && IsSafeEntryName(e.Name) &&
+                e.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            .Select(e => ResourcePaths.CostumeAssetUri(code, e.Name)).ToArray();
+    }
+
     internal static string[] GetPackedCodes()
     {
         if (!Directory.Exists(PackRoot)) return Array.Empty<string>();

@@ -44,7 +44,7 @@ namespace YeGuo.Light.Desktop
                     var label=name.Text.Trim().TrimEnd('.');
                     if(label.Length==0||label.IndexOfAny(Path.GetInvalidFileNameChars())>=0)
                         throw new IOException("请输入有效的蓝图名称。");
-                    var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YeGuo","RoomBlueprints");
+                    var dir=Path.Combine(LightPaths.Personal,"RoomBlueprints");
                     Directory.CreateDirectory(dir);
                     var path=Path.Combine(dir,label+".ygr");
                     if(File.Exists(path))throw new IOException("蓝图名称已存在，请更换名称。");

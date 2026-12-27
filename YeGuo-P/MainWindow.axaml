@@ -857,7 +857,7 @@
 
             <ScrollViewer x:Name="CatalogViewport" Grid.Row="3" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
                           SizeChanged="CatalogViewport_SizeChanged" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
-              <WrapPanel x:Name="ItemsPanel" ItemWidth="120" ItemHeight="120" Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Top"/>
+              <Grid x:Name="CatalogPages"/>
             </ScrollViewer>
 
             <StackPanel Grid.Row="3" x:Name="CatalogEmptyState" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">

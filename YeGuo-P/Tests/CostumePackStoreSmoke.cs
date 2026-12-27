@@ -41,6 +41,10 @@ internal static class CostumePackStoreSmoke
             Check(CostumePackStore.HasPackedCatalog(code) &&
                 ResourcePaths.AssetExists(ResourcePaths.CostumeAssetUri(code, "catalog.png")),
                 "validated packed catalog uses the fast existence path");
+            var layers = CostumePackStore.PreviewLayers(code);
+            Check(layers.Contains(ResourcePaths.CostumeAssetUri(code, "body.png")) &&
+                !layers.Contains(ResourcePaths.CostumeAssetUri(code, "asset.zip")),
+                "preview layer enumeration returns virtual PNGs without extracting the pack");
             string packedBodyUri = ResourcePaths.CostumeAssetUri(code, "body.png");
             Check(!File.Exists(packedBodyUri) && ResourcePaths.AssetExists(packedBodyUri),
                 "packed costume URI is detected by the resource abstraction, not File.Exists");

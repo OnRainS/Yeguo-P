@@ -11,7 +11,10 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+        Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false)
+            .OnBeforeUninstallFastCallback(_ => LightShortcut(true))
+            .OnAfterInstallFastCallback(_ => LightShortcut(false))
+            .OnAfterUpdateFastCallback(_ => LightShortcut(false)).Run();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write("UnhandledException", e.ExceptionObject);
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) => CrashLog.Write("UnobservedTaskException", e.Exception);
         StartupProgress.Begin();
@@ -19,6 +22,10 @@ class Program
         {
             UserDataLocation.Initialize((done, total) =>
                 StartupProgress.Report(5 + (int)(35L * done / Math.Max(1, total)), $"正在迁移用户数据：{done}/{total}"));
+            var scratch = System.IO.Path.Combine(UserDataLocation.ActiveRoot, "Cache", "Runtime");
+            System.IO.Directory.CreateDirectory(scratch);
+            Environment.SetEnvironmentVariable("TEMP", scratch);
+            Environment.SetEnvironmentVariable("TMP", scratch);
             StartupProgress.EnableLogging();
             StartupProgress.Report(5, "正在检查本地资源…");
             _ = ResourceLocator.SourceRoot;
@@ -49,20 +56,22 @@ class Program
         }
     }
 
-    private static void EnsureLightRootEntry()
+    private static void LightShortcut(bool remove)
     {
-        // Velopack keeps the real Light app in current/. Expose it at the install
-        // root as a normal Windows shortcut; no duplicate runtime and no launcher.
-        string root = UserDataLocation.InstallationRoot;
+        if (!OperatingSystem.IsWindows()) return;
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         string source = System.IO.Path.Combine(AppContext.BaseDirectory, "YeGuo.Light.exe");
         string shortcut = System.IO.Path.Combine(root, "YeGuo Light.lnk");
-        if (!System.IO.File.Exists(source)) return;
+        if (remove ? !System.IO.File.Exists(shortcut) : !System.IO.File.Exists(source)) return;
         try
         {
             Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return;
             dynamic shell = Activator.CreateInstance(shellType)!;
             dynamic link = shell.CreateShortcut(shortcut);
+            if (System.IO.File.Exists(shortcut) &&
+                !string.Equals((string)link.TargetPath, source, StringComparison.OrdinalIgnoreCase)) return;
+            if (remove) { System.IO.File.Delete(shortcut); return; }
             link.TargetPath = source;
             link.WorkingDirectory = AppContext.BaseDirectory.TrimEnd(System.IO.Path.DirectorySeparatorChar);
             link.IconLocation = source + ",0";

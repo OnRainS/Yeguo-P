@@ -61,7 +61,7 @@ internal sealed class StorageSettingsWindow : Window
                 SoftwareUpdateService.Phase.Ready => $"v{value.Latest} 更新已就绪",
                 SoftwareUpdateService.Phase.Current => "已是最新版本",
                 SoftwareUpdateService.Phase.Failed => "更新失败 · 可重试",
-                SoftwareUpdateService.Phase.Unmanaged => "开发构建 · 不自动更新",
+                SoftwareUpdateService.Phase.Unmanaged => "便携或开发版 · 不自动更新",
                 _ => "尚未检查新版本"
             };
             updateText.Foreground = phase switch
@@ -88,6 +88,11 @@ internal sealed class StorageSettingsWindow : Window
         install.Click += (_, _) =>
         {
             if (Owner is not MainWindow main) return;
+            if (SoftwareUpdateService.OtherOwnedProcessExists())
+            {
+                status.Text = "请先关闭 Light、编辑器及其他 YeGuo P 窗口，再重启更新。";
+                return;
+            }
             SoftwareUpdateService.RequestRestart();
             Close();
             main.Close();
@@ -101,17 +106,17 @@ internal sealed class StorageSettingsWindow : Window
         {
             Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(16),
             Child = new StackPanel { Spacing = 8, Children = { updateText, meter, updateDetail,
-                PathText("每次启动自动检查；后台下载，正常退出后安装。绘图工程和用户数据不受影响。"),
+                PathText("安装版在启动时检查更新。关闭 Light 和编辑器后，退出主程序即可安装。"),
                 new WrapPanel { Children = { check, install, releases } } } }
         });
         body.Children.Add(GroupHeading("存储与缓存"));
         body.Children.Add(Section("用户数据目录", dataPath, dataSize,
-            "素材、工程、模板、衣柜、设置及缓存统一管理。更改后正常关闭并重新打开，核验完成后删除原目录。",
+            "P 和 Light 共用数据目录。迁移前请关闭 Light，重启 P 后校验并迁移。",
             ("打开目录", () => Open(PortableData.Root)), ("更改位置", ChangeAsync),
             ("恢复默认位置", () => QueueLocationAsync(UserDataLocation.DefaultRoot)),
             ("取消迁移", CancelLocationAsync)));
         body.Children.Add(Section("缓存清理", PathText(), cacheSize,
-            "仅清理确认失效的临时文件、会话和日志；不会删除作品、收藏或自制素材。",
+            "缓存不限容量。清理临时文件不会删除穿搭、作品或浏览器登录数据。",
             ("清理临时缓存", () => ClearAsync(() => ManagedCache.ClearTemporary(ResourcePaths.TempRoot))),
             ("清理失效会话", () => ClearAsync(() => ResourcePaths.CleanupStaleEmbeddedSessions(ResourcePaths.EmbeddedSessions))),
             ("清理日志", () => ClearAsync(ManagedCache.ClearLogs)),
@@ -256,11 +261,12 @@ internal sealed class StorageSettingsWindow : Window
             var sizes = await Task.Run(() => new[]
             {
                 ManagedCache.Size(PortableData.Root),
-                ManagedCache.Size(ResourcePaths.TempRoot) + ManagedCache.Size(ResourcePaths.EmbeddedSessions) + ManagedCache.Size(ResourcePaths.Logs)
+                ManagedCache.Size(ResourcePaths.TempRoot) + ManagedCache.Size(ResourcePaths.EmbeddedSessions) + ManagedCache.Size(ResourcePaths.Logs),
+                ManagedCache.Size(Path.Combine(PortableData.Root, "Cache", "Light"))
             });
             if (!IsVisible) return;
             dataSize.Text = Format(sizes[0]);
-            cacheSize.Text = Format(sizes[1]);
+            cacheSize.Text = $"临时文件、会话和日志 {Format(sizes[1])}  ·  Light 缓存 {Format(sizes[2])}";
         }
         catch (Exception ex)
         {

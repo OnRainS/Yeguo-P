@@ -77,12 +77,14 @@ namespace YeGuo.Light.Desktop
                     catch (WaitHandleCannotBeOpenedException) { }
                     return;
                 }
+                try { LightPaths.Initialize(); }
+                catch (Exception ex) { MessageBox.Show("无法打开用户数据目录。请检查位置和权限。\n" + ex.GetBaseException().Message, "YeGuo Light"); return; }
                 using (var activation = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEvent))
                 {
                     var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
                     var channel = Array.Find(args ?? new string[0], arg => arg != null && arg.StartsWith("--channel=", StringComparison.OrdinalIgnoreCase));
                     var embedded = Array.Exists(args ?? new string[0], arg => string.Equals(arg, "--embedded", StringComparison.OrdinalIgnoreCase));
-                    MainWindow window; try { window = new MainWindow(channel == null ? null : channel.Substring("--channel=".Length), embedded); } catch(Exception ex) { File.WriteAllText(Path.Combine(baseDir,"light-startup-error.log"),ex.ToString()); return; }
+                    MainWindow window; try { window = new MainWindow(channel == null ? null : channel.Substring("--channel=".Length), embedded); } catch(Exception ex) { File.WriteAllText(Path.Combine(LightPaths.Logs,"light-startup-error.log"),ex.ToString()); return; }
                     var listener = new Thread(() =>
                     {
                         while (true)
