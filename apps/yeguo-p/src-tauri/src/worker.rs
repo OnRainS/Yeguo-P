@@ -911,10 +911,24 @@ impl AppWorker {
                                         for entry in entries.flatten() {
                                             let fname = entry.file_name();
                                             let name = fname.to_string_lossy();
-                                            if name.starts_with(&runtime_code) {
+                                            if name.starts_with(&runtime_code)
+                                                || (!removed.yg_code.is_empty()
+                                                    && name.starts_with(&removed.yg_code))
+                                            {
                                                 let _ = fs::remove_file(entry.path());
                                                 let _ = fs::remove_dir_all(entry.path());
                                             }
+                                        }
+                                    }
+                                    if let Some(slot_idx) = yeguo_diy_core::part_slot(&removed.part)
+                                    {
+                                        let mut next = app.current().clone();
+                                        if slot_idx < next.slots.len()
+                                            && next.slots[slot_idx] == removed.serial
+                                        {
+                                            next.slots[slot_idx] = 0;
+                                            next.variants[slot_idx] = 0;
+                                            let _ = app.set_outfit(next);
                                         }
                                     }
                                     yeguo_diy_files::refresh(&data_dir, &cache_dir)?;

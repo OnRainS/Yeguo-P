@@ -284,6 +284,8 @@ pub struct StudioPublishResultDto {
     pub garment_name: String,
     pub package_path: Option<String>,
     pub generated_frames: u32,
+    pub overwritten: bool,
+    pub action_pose_note: Option<String>,
 }
 
 pub fn build_equipped_slots(outfit: &Outfit, catalog: &[Garment]) -> Vec<EquippedSlotDto> {

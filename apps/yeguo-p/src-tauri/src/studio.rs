@@ -888,18 +888,48 @@ pub(super) fn publish_studio_garment_impl(
     };
 
     let mut generated_frames: u32 = 0;
-    if req.generate_action_poses
-        && let Some(ref_root) = action_ref_root.as_deref()
-    {
-        let rig_path = ref_root.join("clothes-rig-v1.json");
-        if rig_path.is_file()
-            && let Ok(rig_text) = fs::read_to_string(&rig_path)
-            && let Ok(rig) = yeguo_hair_rig_core::rig::read_rig(&rig_text)
-            && let Ok((rigged, count)) =
-                yeguo_hair_rig_adapter::generate_atlas(&atlas, &req.part, &rig)
-        {
-            atlas = rigged;
-            generated_frames = count;
+    let mut action_pose_note: Option<String> = None;
+    if req.generate_action_poses {
+        if let Some(ref_root) = action_ref_root.as_deref() {
+            let rig_path = ref_root.join("clothes-rig-v1.json");
+            if !rig_path.is_file() {
+                action_pose_note = Some("未找到动作骨骼配置 clothes-rig-v1.json".into());
+            } else {
+                match fs::read_to_string(&rig_path)
+                    .map_err(|e| format!("读取动作骨骼配置失败：{e}"))
+                    .and_then(|rig_text| {
+                        yeguo_hair_rig_core::rig::read_rig(&rig_text)
+                            .map_err(|e| format!("解析动作骨骼配置失败：{e:?}"))
+                    }) {
+                    Ok(rig) => match yeguo_hair_rig_adapter::generate_atlas(&atlas, &req.part, &rig)
+                    {
+                        Ok((rigged, count)) => {
+                            atlas = rigged;
+                            generated_frames = count;
+                        }
+                        Err(e) => {
+                            let err_text = e.to_string();
+                            let reason = if err_text.contains("UnsupportedPart") {
+                                "自动动帧目前仅支持上衣(clot)和下装(pant)"
+                            } else if err_text.contains("MissingPaint") {
+                                if req.part == "clot" {
+                                    "未生成动帧：上衣需同时绘制正/背面衣身与袖子区域"
+                                } else {
+                                    "未生成动帧：下装需同时绘制正/背面区域"
+                                }
+                            } else if err_text.contains("LongHem") {
+                                "未生成动帧：长下摆上衣暂不适用自动袖子动帧"
+                            } else {
+                                "未生成动帧：图集不满足自动骨骼变形条件"
+                            };
+                            action_pose_note = Some(reason.into());
+                        }
+                    },
+                    Err(msg) => action_pose_note = Some(msg),
+                }
+            }
+        } else {
+            action_pose_note = Some("未找到动作参考目录 ActionPoseReference".into());
         }
     }
 
@@ -913,9 +943,14 @@ pub(super) fn publish_studio_garment_impl(
 
     let data_dir = ctx.paths.data();
     let costumes_dir = ctx.paths.costume_cache();
-    let existing_diy_ids: std::collections::HashSet<i32> = yeguo_diy_files::load(&data_dir)
-        .map(|items| items.into_iter().map(|x| x.id).collect())
-        .unwrap_or_default();
+    let existing_diy_items = yeguo_diy_files::load(&data_dir).unwrap_or_default();
+    let prior_matches: Vec<yeguo_diy_core::Garment> = existing_diy_items
+        .iter()
+        .filter(|x| x.name.trim() == trimmed_name && x.part == req.part && x.sex == req.sex)
+        .cloned()
+        .collect();
+    let existing_diy_ids: std::collections::HashSet<i32> =
+        existing_diy_items.iter().map(|x| x.id).collect();
     let official: Vec<yeguo_diy_core::CostumeKey> = app
         .catalog()
         .iter()
@@ -944,6 +979,44 @@ pub(super) fn publish_studio_garment_impl(
     });
     let _ = fs::remove_file(&tmp_png);
     let garment = import_res.map_err(|e| format!("导入 DIY 服装失败：{e}"))?;
+
+    let overwritten = !prior_matches.is_empty();
+    let mut was_wearing_replaced = false;
+    if overwritten {
+        let remove_ids: std::collections::HashSet<i32> = prior_matches
+            .iter()
+            .filter(|x| x.id != garment.id)
+            .map(|x| x.id)
+            .collect();
+        if !remove_ids.is_empty() {
+            if let Ok(mut items) = yeguo_diy_files::load(&data_dir) {
+                items.retain(|x| !remove_ids.contains(&x.id));
+                let _ = yeguo_diy_files::save(&data_dir, &items);
+            }
+            if let Some(slot_idx) = yeguo_diy_core::part_slot(&req.part) {
+                let current_serial = app.current().slots.get(slot_idx).copied().unwrap_or(0);
+                was_wearing_replaced = prior_matches.iter().any(|x| x.serial == current_serial);
+            }
+            for old in &prior_matches {
+                if old.id == garment.id {
+                    continue;
+                }
+                let old_code = yeguo_diy_core::runtime_code(old.sex, &old.part, old.serial);
+                if let Ok(entries) = fs::read_dir(&costumes_dir) {
+                    for entry in entries.flatten() {
+                        let fname = entry.file_name();
+                        let name = fname.to_string_lossy();
+                        if name.starts_with(&old_code)
+                            || (!old.yg_code.is_empty() && name.starts_with(&old.yg_code))
+                        {
+                            let _ = fs::remove_file(entry.path());
+                            let _ = fs::remove_dir_all(entry.path());
+                        }
+                    }
+                }
+            }
+        }
+    }
     let _ = yeguo_diy_files::refresh(&data_dir, &costumes_dir);
 
     let mut package_path: Option<String> = None;
@@ -977,7 +1050,7 @@ pub(super) fn publish_studio_garment_impl(
     preview_cache.clear();
     set_cache.clear();
 
-    if req.wear_immediately {
+    if req.wear_immediately || was_wearing_replaced {
         let _ = app.wear(garment.id);
     }
     *preview_revision += 1;
@@ -988,5 +1061,7 @@ pub(super) fn publish_studio_garment_impl(
         garment_name: garment.name,
         package_path,
         generated_frames,
+        overwritten,
+        action_pose_note,
     })
 }

@@ -793,12 +793,17 @@ export function PixelCanvas({
       onSnapshotChange?.(res.snapshot);
       onSaved?.();
       setPublishOpen(false);
+      const verb = res.overwritten ? "已覆盖" : "已生成";
       const motionNote =
-        res.generatedFrames > 0 ? `（含 ${res.generatedFrames} 帧动作）` : "";
+        res.generatedFrames > 0
+          ? `（含 ${res.generatedFrames} 帧动作）`
+          : res.actionPoseNote
+            ? `（${res.actionPoseNote}）`
+            : "";
       if (res.packagePath) {
         const dir = res.packagePath.replace(/[\\/][^\\/]+$/, "");
         onToast(
-          `已生成「${res.garmentName}」${motionNote}${pubWearNow ? "并已穿戴" : ""}`,
+          `${verb}「${res.garmentName}」${motionNote}${pubWearNow ? "并已穿戴" : ""}`,
           {
             label: "打开部件包",
             onClick: () => void api.openFolder(dir),
@@ -806,7 +811,7 @@ export function PixelCanvas({
         );
       } else {
         onToast(
-          `已生成「${res.garmentName}」${motionNote}${pubWearNow ? "并已穿戴" : ""}`,
+          `${verb}「${res.garmentName}」${motionNote}${pubWearNow ? "并已穿戴" : ""}`,
         );
       }
     } catch (err) {

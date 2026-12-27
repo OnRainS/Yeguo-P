@@ -619,6 +619,15 @@ export function App() {
     async (id: number, name: string) => {
       try {
         const next = await api.deleteDiy(id);
+        setLastWornIdBySlot((prev) => {
+          const updated = { ...prev };
+          for (const [slotKey, wornId] of Object.entries(updated)) {
+            if (wornId === id) {
+              delete updated[Number(slotKey)];
+            }
+          }
+          return updated;
+        });
         setSnapshot(next);
         await loadDiyIds();
         await loadCatalog();
@@ -800,7 +809,11 @@ export function App() {
                   onConsumePendingGarment={() => setPendingCanvasGarment(null)}
                   pendingTemplate={pendingStudioTemplate}
                   onConsumePendingTemplate={() => setPendingStudioTemplate(null)}
-                  onSnapshotChange={setSnapshot}
+                  onSnapshotChange={(next) => {
+                    setSnapshot(next);
+                    void loadDiyIds();
+                    void loadCatalog();
+                  }}
                   onToast={showToast}
                 />
               </div>

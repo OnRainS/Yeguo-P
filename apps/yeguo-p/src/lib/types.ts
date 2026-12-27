@@ -223,6 +223,8 @@ export interface StudioPublishResultDto {
   garmentName: string;
   packagePath: string | null;
   generatedFrames: number;
+  overwritten: boolean;
+  actionPoseNote: string | null;
 }
 
 export interface LightDressEntryDto {
