@@ -70,6 +70,20 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $portableRedundant = Join-Path $out 'YeGuoP-win-x64-Portable.zip'
 if (Test-Path $portableRedundant) { Remove-Item -Force $portableRedundant }
 
+# Wrap Velopack's Setup.exe with the directory-picker bootstrapper (App/ + UserData/)
+$setupExe = Join-Path $out 'YeGuoP-win-x64-Setup.exe'
+$setupCs = Join-Path $PSScriptRoot 'WindowsSetup.cs'
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if ((Test-Path $setupExe) -and (Test-Path $setupCs) -and (Test-Path $csc)) {
+    Write-Host '[2.5/4] Wrapping Setup.exe with install directory picker...'
+    $wrapped = Join-Path $tempRoot 'YeGuoSetupWrapped.exe'
+    & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ `
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+        "/win32icon:$icon" "/out:$wrapped" "/resource:$setupExe,payload" $setupCs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Move-Item -Force $wrapped $setupExe
+}
+
 Write-Host "[3/4] Creating flat portable archive YeGuoP-win-x64-Direct.zip..."
 $directZip = Join-Path $out 'YeGuoP-win-x64-Direct.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
