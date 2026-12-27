@@ -433,12 +433,23 @@ export function App() {
   }, [snapshot, lastWornIdBySlot, items]);
 
   const handleUnequipSlot = useCallback(
-    (slotIndex: number) => void applySnapOnly(api.unequipSlot(slotIndex)),
+    (slotIndex: number) => {
+      setLastWornIdBySlot((prev) => {
+        if (!(slotIndex in prev)) return prev;
+        const next = { ...prev };
+        delete next[slotIndex];
+        return next;
+      });
+      void applySnapOnly(api.unequipSlot(slotIndex));
+    },
     [applySnapOnly],
   );
 
   const handleReset = useCallback(
-    () => void applySnapOnly(api.resetOutfit()),
+    () => {
+      setLastWornIdBySlot({});
+      void applySnapOnly(api.resetOutfit());
+    },
     [applySnapOnly],
   );
 
@@ -554,6 +565,7 @@ export function App() {
 
   const handleApplySet = useCallback(
     (setType: number, _name: string) => {
+      setLastWornIdBySlot({});
       void applySnapOnly(api.applyRelatedOutfit(setType));
     },
     [applySnapOnly],

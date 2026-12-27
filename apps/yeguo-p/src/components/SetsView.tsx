@@ -13,6 +13,7 @@ import type { RelatedOutfitDto } from "@/lib/types";
 interface SetsViewProps {
   active: boolean;
   previewRevision: number;
+  equippedIds: Set<number>;
   search: string;
   showAll: boolean;
   slot?: number;
@@ -31,6 +32,7 @@ const GAP = 8;
 export function SetsView({
   active,
   previewRevision,
+  equippedIds,
   search, showAll, slot, available, hideUnavailable, colors, color, failed,
   onApplySet,
 }: SetsViewProps) {
@@ -44,7 +46,6 @@ export function SetsView({
   ), [allSets, available, hideUnavailable, colors, color]);
   const sets = useMemo(() => slot === undefined ? filtered : filtered.filter(s => s.slots.includes(slot)), [filtered, slot]);
   const [loading, setLoading] = useState(false);
-  const [selectedSetType, setSelectedSetType] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [pageInput, setPageInput] = useState("1");
@@ -215,23 +216,26 @@ export function SetsView({
                 gap: `${GAP}px`,
               }}
             >
-              {pageSets.map((set) => (
-                <SetCard
-                  key={set.setType}
-                  showName={!!search.trim()}
-                  selected={
-                    selectedSetType === set.setType ||
-                    (set.totalCount > 0 && set.matchedCount === set.totalCount)
-                  }
-                  set={set}
-                  rowHeight={grid.rowHeight}
-                  abortSignal={pageAbort.signal}
-                  onApplySet={(setType, name) => {
-                    setSelectedSetType(setType);
-                    onApplySet(setType, name);
-                  }}
-                />
-              ))}
+              {pageSets.map((set) => {
+                const liveMatched = set.ids.reduce(
+                  (acc, id) => acc + (equippedIds.has(id) ? 1 : 0),
+                  0,
+                );
+                const fullyEquipped =
+                  set.totalCount > 0 && liveMatched === set.totalCount;
+                return (
+                  <SetCard
+                    key={set.setType}
+                    showName={!!search.trim()}
+                    selected={fullyEquipped}
+                    matchedCount={liveMatched}
+                    set={set}
+                    rowHeight={grid.rowHeight}
+                    abortSignal={pageAbort.signal}
+                    onApplySet={onApplySet}
+                  />
+                );
+              })}
             </motion.div>
           </AnimatePresence>
         )}
@@ -254,6 +258,7 @@ const SetCard = memo(function SetCard({
   set,
   showName,
   selected,
+  matchedCount,
   rowHeight,
   abortSignal,
   onApplySet,
@@ -261,6 +266,7 @@ const SetCard = memo(function SetCard({
   set: RelatedOutfitDto;
   showName: boolean;
   selected: boolean;
+  matchedCount: number;
   rowHeight: number;
   abortSignal: AbortSignal;
   onApplySet: (setType: number, name: string) => void;
@@ -297,9 +303,9 @@ const SetCard = memo(function SetCard({
             <Check className="size-3" strokeWidth={2.6} />
           </span>
         ) : (
-          set.matchedCount > 0 && (
+          matchedCount > 0 && (
             <span className="absolute top-0 right-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-fg tabular-nums">
-              {set.matchedCount}/{set.totalCount}
+              {matchedCount}/{set.totalCount}
             </span>
           )
         )}

@@ -6,8 +6,6 @@ import {
   ClipboardPaste,
   Copy,
   Download,
-  Pause,
-  Play,
   Scan,
   Shirt,
   Trash2,
@@ -64,7 +62,6 @@ export function PreviewStage({
   const [stageSize, setStageSize] = useState({ w: 330, h: 460 });
   const [imgNatural, setImgNatural] = useState({ w: 120, h: 160 });
   const dpi = usePixelRatio();
-  const [playingMotion, setPlayingMotion] = useState(false);
   const [motionElapsed, setMotionElapsed] = useState(0);
   const [wornDrawerOpen, setWornDrawerOpen] = useState(false);
 
@@ -93,16 +90,12 @@ export function PreviewStage({
   }, []);
 
   useEffect(() => {
-    if (!playingMotion) {
-      setMotionElapsed(0);
-      return;
-    }
     const start = performance.now();
     const timer = window.setInterval(() => {
       setMotionElapsed(Math.floor(performance.now() - start));
     }, 120);
     return () => window.clearInterval(timer);
-  }, [playingMotion]);
+  }, []);
 
   useEffect(() => {
     if (!wornDrawerOpen) return;
@@ -282,13 +275,6 @@ export function PreviewStage({
 
         {!wornDrawerOpen && (
           <div className="stage-tools absolute bottom-2.5 z-20 flex items-center gap-0.5 rounded-xl bg-surface/92 p-1 shadow-sm backdrop-blur-sm transition-opacity duration-150" role="group" aria-label="预览控制">
-            <RailAction
-              icon={playingMotion ? Pause : Play}
-              label="动作"
-              active={playingMotion}
-              tooltip={playingMotion ? "暂停人物与服装动作" : "播放人物与服装动画"}
-              onClick={() => setPlayingMotion((v) => !v)}
-            />
             <button
               type="button"
               aria-label="缩放"
@@ -628,7 +614,7 @@ function RailAction({
   tooltip,
   onClick,
 }: {
-  icon: typeof Play;
+  icon: typeof Scan;
   label: string;
   badge?: number;
   active?: boolean;

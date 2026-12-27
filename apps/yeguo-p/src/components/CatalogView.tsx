@@ -181,18 +181,6 @@ const PART_INDEX: Record<string, number> = {
   wing: 9,
 };
 
-function isEquippedInOutfit(
-  outfit: OutfitDto | null,
-  item: GarmentDto,
-): boolean {
-  if (!outfit) return item.isEquipped;
-  const idx = PART_INDEX[item.part];
-  if (idx === undefined) return false;
-  if (outfit.slots[idx] !== item.serial) return false;
-  const wornSex = outfit.variants[idx] !== 0 ? outfit.variants[idx] : outfit.sex;
-  return item.sex === 0 || item.sex === wornSex;
-}
-
 const GRID_CARD_MIN_W = 96;
 const GRID_CARD_TARGET_H = 98;
 const GRID_GAP = 8;
@@ -207,7 +195,6 @@ export function CatalogView({
   favoriteCount,
   onSelectTab,
   items,
-  outfit,
   equippedIds,
   loading,
   search,
@@ -716,7 +703,7 @@ export function CatalogView({
         </header>
 
         <div className={setsMode ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-          <SetsView active={setsMode} previewRevision={previewRevision} onApplySet={onApplySet}
+          <SetsView active={setsMode} previewRevision={previewRevision} equippedIds={equippedIds} onApplySet={onApplySet}
             showAll={showAll} search={setSearch} slot={PART_INDEX[setPart]}
             available={available} hideUnavailable={hideUnavailable} colors={colors} color={color} failed={colorFailed}/>
         </div>
@@ -884,7 +871,7 @@ export function CatalogView({
           >
             <Shirt className="size-3.5 shrink-0 text-secondary" />
             <span>
-              {isEquippedInOutfit(outfit, ctxMenu.item)
+              {equippedIds.has(ctxMenu.item.id)
                 ? "卸下服装"
                 : "试穿服装"}
             </span>
