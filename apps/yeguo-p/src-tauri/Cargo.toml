@@ -1,0 +1,69 @@
+[workspace]
+
+[package]
+name = "yeguo-p-tauri"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "yeguo-p-tauri"
+
+[lib]
+name = "yeguo_p_tauri_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "yeguo-cef84"
+path = "src/bin/yeguo_cef84.rs"
+required-features = ["game"]
+
+[features]
+default = ["game", "sync", "studio", "themes"]
+themes = []
+studio = ["dep:flate2", "dep:yeguo-diy-h5-bridge", "dep:yeguo-h5-package", "dep:yeguo-hair-rig-adapter", "dep:yeguo-hair-rig-core", "dep:yeguo-hair-rig-workflow", "dep:yeguo-pica-export-plan", "dep:yeguo-pica-export-raster", "dep:yeguo-studio-asset-prep", "dep:yeguo-studio-format"]
+game = ["dep:yeguo-light-viewport"]
+sync = ["dep:reqwest", "dep:yeguo-resource-headless", "dep:yeguo-resource-transfer-host", "dep:yeguo-resource-update-core", "dep:yeguo-resource-update-host", "dep:yeguo-resource-core"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+yeguo-plugin-core = { path = "../../../crates/plugin-core" }
+tauri = { version = "2", features = ["unstable"] }
+base64 = "0.22"
+flate2 = { optional = true, version = "1" }
+reqwest = { optional = true, version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+yeguo-p-app = { path = "../../../crates/p-app" }
+yeguo-app-bootstrap = { path = "../../../crates/app-bootstrap" }
+yeguo-appearance = { path = "../../../crates/appearance" }
+yeguo-catalog = { path = "../../../crates/catalog" }
+yeguo-diy-core = { path = "../../../crates/diy-core" }
+yeguo-diy-files = { path = "../../../crates/diy-files" }
+yeguo-diy-h5-bridge = { optional = true, path = "../../../crates/diy-h5-bridge" }
+yeguo-h5-package = { optional = true, path = "../../../crates/h5-package" }
+yeguo-hair-rig-adapter = { optional = true, path = "../../../crates/hair-rig-adapter" }
+yeguo-hair-rig-core = { optional = true, path = "../../../crates/hair-rig-core" }
+yeguo-hair-rig-workflow = { optional = true, path = "../../../crates/hair-rig-workflow" }
+yeguo-import-bridge = { path = "../../../crates/import-bridge" }
+yeguo-import-fs = { path = "../../../crates/import-fs" }
+yeguo-light-viewport = { optional = true, path = "../../../crates/light-viewport" }
+yeguo-p-catalog = { path = "../../../crates/p-catalog" }
+yeguo-pica-export-plan = { optional = true, path = "../../../crates/pica-export-plan" }
+yeguo-pica-export-raster = { optional = true, path = "../../../crates/pica-export-raster" }
+yeguo-raster = { path = "../../../crates/raster" }
+yeguo-resource-core = { optional = true, path = "../../../crates/resource-core" }
+yeguo-resource-headless = { optional = true, path = "../../../crates/resource-headless" }
+yeguo-resource-pack = { path = "../../../crates/resource-pack" }
+yeguo-resource-transfer-host = { optional = true, path = "../../../crates/resource-transfer-host" }
+yeguo-resource-update-core = { optional = true, path = "../../../crates/resource-update-core" }
+yeguo-resource-update-host = { optional = true, path = "../../../crates/resource-update-host" }
+yeguo-storage-fs = { path = "../../../crates/storage-fs" }
+yeguo-studio-asset-prep = { optional = true, path = "../../../crates/studio-asset-prep" }
+yeguo-studio-format = { optional = true, path = "../../../crates/studio-format" }
+yeguo-text = { path = "../../../crates/text" }
+yeguo-text-icu = { path = "../../../crates/text-icu" }
+yeguo-wardrobe = { path = "../../../crates/wardrobe" }
+yeguo-wardrobe-json = { path = "../../../crates/wardrobe-json" }
