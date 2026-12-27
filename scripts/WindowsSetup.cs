@@ -137,10 +137,32 @@ internal sealed class Setup : Form
                 child.WaitForExit();
                 if (child.ExitCode != 0 || !File.Exists(Path.Combine(root, "App", "current", "YeGuo.P.exe"))) throw new IOException("安装未完成，请检查安装位置和可用空间。");
             }
+            CreateRootShortcut(root);
         }
         finally
         {
             try { File.Delete(file); File.Delete(Path.Combine(work, "setup.log")); Directory.Delete(work); } catch (IOException) { }
         }
+    }
+
+    private static void CreateRootShortcut(string root)
+    {
+        try
+        {
+            string target = Path.Combine(root, "App", "YeGuo P.exe");
+            if (!File.Exists(target)) target = Path.Combine(root, "App", "current", "YeGuo.P.exe");
+            string linkPath = Path.Combine(root, "YeGuo P.lnk");
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            object shell = Activator.CreateInstance(shellType);
+            object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { linkPath });
+            Type scType = shortcut.GetType();
+            scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { target });
+            scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { Path.GetDirectoryName(target) });
+            scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { target + ",0" });
+            scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "YeGuo P" });
+            scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+        }
+        catch { }
     }
 }

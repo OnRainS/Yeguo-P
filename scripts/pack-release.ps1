@@ -71,7 +71,7 @@ Write-Host "[2/4] Running vpk pack (v$Version)..."
     -c win-x64 `
     --packTitle 'YeGuo P' `
     --icon $icon `
-    --shortcuts StartMenuRoot `
+    --shortcuts Desktop,StartMenuRoot `
     -o $out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
