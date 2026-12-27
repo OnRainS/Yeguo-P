@@ -176,6 +176,24 @@ fn map_reqwest_err(e: &reqwest::Error) -> TaskError {
 struct ReqwestTransport {
     client: Client,
     response: Option<Response>,
+    ok_status: bool,
+    eof_reached: bool,
+    downloaded: Arc<AtomicUsize>,
+    failed: Arc<AtomicUsize>,
+    counted: bool,
+}
+
+impl ReqwestTransport {
+    fn record_once(&mut self, success: bool) {
+        if !self.counted {
+            self.counted = true;
+            if success {
+                self.downloaded.fetch_add(1, Ordering::Relaxed);
+            } else {
+                self.failed.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
 }
 
 impl Transport for ReqwestTransport {
@@ -202,6 +220,8 @@ impl Transport for ReqwestTransport {
             .and_then(|v| v.to_str().ok())
             .and_then(|s| s.parse::<u64>().ok())
             .map(|s| s * 1000);
+        self.ok_status = (200..300).contains(&status);
+        self.eof_reached = false;
         self.response = Some(resp);
         Ok(Headers {
             status,
@@ -217,18 +237,30 @@ impl Transport for ReqwestTransport {
         let Some(resp) = self.response.as_mut() else {
             return Ok(0);
         };
-        resp.read(b)
-            .map_err(|_| RetryError::Http(None, TransportError::General).into())
+        let n = resp
+            .read(b)
+            .map_err(|_| RetryError::Http(None, TransportError::General))?;
+        if n == 0 && self.ok_status {
+            self.eof_reached = true;
+        }
+        Ok(n)
     }
 
     fn close(&mut self) {
         self.response = None;
+        if self.eof_reached {
+            self.record_once(true);
+        } else if self.ok_status {
+            self.record_once(false);
+        }
     }
 }
 
 struct ReqwestSource {
     client: Client,
     manifest_cache: PathBuf,
+    downloaded: Arc<AtomicUsize>,
+    failed: Arc<AtomicUsize>,
 }
 
 impl Source for ReqwestSource {
@@ -268,6 +300,11 @@ impl Source for ReqwestSource {
         Ok(ReqwestTransport {
             client: self.client.clone(),
             response: None,
+            ok_status: false,
+            eof_reached: false,
+            downloaded: Arc::clone(&self.downloaded),
+            failed: Arc::clone(&self.failed),
+            counted: false,
         })
     }
 
@@ -704,6 +741,49 @@ pub async fn get_visual_domains_summary(
     .map_err(|e| e.to_string())?
 }
 
+fn localize_costume_sync_message(raw: &str, download: bool) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "checking version" => "正在检查官方服装资源版本…".to_owned(),
+        "snapshot ready" => {
+            if download {
+                "资源清单已就绪，正在高速补全缺失服装…".to_owned()
+            } else {
+                "资源清单已就绪，正在校验本地素材…".to_owned()
+            }
+        }
+        "" => "正在同步官方服装资源…".to_owned(),
+        _ => raw.to_owned(),
+    }
+}
+
+fn estimate_pending_costume_total(paths: &ResourcePaths) -> usize {
+    let snapshot_path = paths.root.join("official_resource_snapshot.json");
+    let Ok(text) = fs::read_to_string(&snapshot_path) else {
+        return 0;
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return 0;
+    };
+    let total_records = val
+        .get("records")
+        .or_else(|| val.get("Records"))
+        .and_then(|v| v.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    if total_records == 0 {
+        return 0;
+    }
+    let existing = fs::read_dir(paths.root.join("CostumePacks"))
+        .ok()
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "ygc"))
+                .count()
+        })
+        .unwrap_or(0);
+    total_records.saturating_sub(existing)
+}
+
 #[tauri::command]
 pub fn start_costume_sync(app: AppHandle, download: bool, full_audit: bool) -> Result<(), String> {
     let mgr = app.state::<ResourceSyncManager>();
@@ -722,11 +802,57 @@ pub fn start_costume_sync(app: AppHandle, download: bool, full_audit: bool) -> R
     std::thread::Builder::new()
         .name("yeguo-costume-sync".into())
         .spawn(move || {
+            let live_dl = Arc::new(AtomicUsize::new(0));
+            let live_fail = Arc::new(AtomicUsize::new(0));
+            let ticker_stop = Arc::new(AtomicBool::new(false));
+
+            // Background 250ms progress publisher so the UI always reflects live download counts
+            let ticker_stop_c = Arc::clone(&ticker_stop);
+            let live_dl_c = Arc::clone(&live_dl);
+            let live_fail_c = Arc::clone(&live_fail);
+            let state_c = Arc::clone(&state);
+            let app_c = app.clone();
+            let ticker = std::thread::Builder::new()
+                .name("yeguo-costume-progress".into())
+                .spawn(move || {
+                    let mut last_dl = 0usize;
+                    let mut last_fail = 0usize;
+                    while !ticker_stop_c.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(250));
+                        let dl = live_dl_c.load(Ordering::Relaxed);
+                        let fl = live_fail_c.load(Ordering::Relaxed);
+                        if dl != last_dl || fl != last_fail {
+                            last_dl = dl;
+                            last_fail = fl;
+                            if let Ok(mut g) = state_c.lock() {
+                                g.downloaded = dl;
+                                g.failed = fl;
+                                g.completed = dl + fl;
+                                if g.total > 0 && g.completed > g.total {
+                                    g.total = g.completed;
+                                }
+                                g.message = if g.total > 0 {
+                                    format!(
+                                        "正在补全服装素材：{}/{}（已下载 {}）",
+                                        g.completed, g.total, dl
+                                    )
+                                } else {
+                                    format!("正在补全服装素材：已下载 {dl} 个资源包…")
+                                };
+                            }
+                            emit_state(&app_c, &state_c);
+                        }
+                    }
+                })
+                .ok();
+
             let res: Result<String, String> = (|| {
                 let client = build_http_client(45)?;
                 let source = ReqwestSource {
                     client,
                     manifest_cache: manifest_cache_path(&paths),
+                    downloaded: Arc::clone(&live_dl),
+                    failed: Arc::clone(&live_fail),
                 };
                 let service = HeadlessService::new(paths.clone(), source, Vec::new())
                     .map_err(|e| format!("初始化资源同步引擎失败：{e}"))?;
@@ -742,7 +868,16 @@ pub fn start_costume_sync(app: AppHandle, download: bool, full_audit: bool) -> R
                     .refresh(req, &cancel, |ev| {
                         if let Ok(mut g) = state.lock() {
                             match ev {
-                                HostEvent::Message(msg) => g.message = msg,
+                                HostEvent::Message(msg) => {
+                                    let is_ready = msg.trim().eq_ignore_ascii_case("snapshot ready");
+                                    g.message = localize_costume_sync_message(&msg, download);
+                                    if is_ready && download && g.total == 0 {
+                                        let est = estimate_pending_costume_total(&paths);
+                                        if est > 0 {
+                                            g.total = est;
+                                        }
+                                    }
+                                }
                                 HostEvent::Counts(c) => g.completed = c as usize,
                                 HostEvent::Joined | HostEvent::WaitingForRepair => {}
                             }
@@ -763,6 +898,7 @@ pub fn start_costume_sync(app: AppHandle, download: bool, full_audit: bool) -> R
                             g.downloaded = b.counts.downloaded as usize;
                             g.failed = b.counts.failed as usize;
                             g.completed = (b.counts.downloaded + b.counts.skipped) as usize;
+                            g.total = g.completed;
                         }
                         format!(
                             "服装补全完成：新增下载 {}，已有跳过 {}，失败 {}",
@@ -777,6 +913,11 @@ pub fn start_costume_sync(app: AppHandle, download: bool, full_audit: bool) -> R
                 }
                 Ok(summary)
             })();
+
+            ticker_stop.store(true, Ordering::Relaxed);
+            if let Some(handle) = ticker {
+                let _ = handle.join();
+            }
 
             if let Ok(mut g) = state.lock() {
                 g.running = false;

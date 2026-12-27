@@ -216,12 +216,18 @@ export function ResourcesView({
                 <p className="truncate text-[13px] font-medium text-foreground">
                   {syncState.message}
                 </p>
-                {syncState.total > 0 && (
+                {syncState.total > 0 ? (
                   <p className="mt-0.5 text-[11.5px] tabular-nums text-muted">
                     进度 {syncState.completed.toLocaleString()} /{" "}
                     {syncState.total.toLocaleString()}
+                    {syncPct !== null && `（${syncPct}%）`}
                     {syncState.downloaded > 0 &&
                       ` · 新增 ${syncState.downloaded.toLocaleString()}`}
+                    {syncState.failed > 0 && ` · 失败 ${syncState.failed}`}
+                  </p>
+                ) : (syncState.downloaded > 0 || syncState.completed > 0) && (
+                  <p className="mt-0.5 text-[11.5px] tabular-nums text-muted">
+                    已处理 {(syncState.downloaded || syncState.completed).toLocaleString()} 项
                     {syncState.failed > 0 && ` · 失败 ${syncState.failed}`}
                   </p>
                 )}
