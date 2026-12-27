@@ -13,6 +13,7 @@ import type {
   RelatedOutfitDto,
   ResourceSummaryDto,
   ResourceSyncStateDto,
+  SoftwareUpdateSnapshotDto,
   StudioProjectDto,
   StudioPublishRequestDto,
   StudioPublishResultDto,
@@ -169,4 +170,9 @@ export const api = {
     invoke<void>("start_costume_sync", { download, fullAudit }),
   startVisualSync: (domains: string[]) =>
     invoke<void>("start_visual_sync", { domains }),
+  getSoftwareUpdateState: () =>
+    invoke<SoftwareUpdateSnapshotDto>("get_software_update_state"),
+  checkSoftwareUpdate: (manual = true) =>
+    invoke<SoftwareUpdateSnapshotDto>("check_software_update", { manual }),
+  applySoftwareUpdate: () => invoke<void>("apply_software_update"),
 };

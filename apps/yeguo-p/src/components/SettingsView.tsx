@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { ChevronDown, FolderOpen, Keyboard } from "lucide-react";
-import { api } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { ChevronDown, Download, FolderOpen, Keyboard, RefreshCw } from "lucide-react";
+import { api, isTauriRuntime } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import type { AppSnapshotDto } from "@/lib/types";
+import type { AppSnapshotDto, SoftwareUpdateSnapshotDto } from "@/lib/types";
 
 interface SettingsViewProps {
   snapshot: AppSnapshotDto | null;
@@ -22,6 +23,63 @@ const SHORTCUTS = [
 export function SettingsView({ snapshot }: SettingsViewProps) {
   const storage = snapshot?.storage;
   const [pathsOpen, setPathsOpen] = useState(false);
+  const [update, setUpdate] = useState<SoftwareUpdateSnapshotDto | null>(null);
+  const [applying, setApplying] = useState(false);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void api.getSoftwareUpdateState().then(setUpdate).catch(() => {});
+    let unlisten: (() => void) | null = null;
+    void listen<SoftwareUpdateSnapshotDto>("software-update://state", (ev) => {
+      setUpdate(ev.payload);
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      unlisten?.();
+    };
+  }, []);
+
+  const handleCheckUpdate = async () => {
+    if (!isTauriRuntime()) return;
+    try {
+      const next = await api.checkSoftwareUpdate(true);
+      setUpdate(next);
+    } catch {
+      // state emitted by backend
+    }
+  };
+
+  const handleApplyUpdate = async () => {
+    if (!isTauriRuntime() || applying) return;
+    setApplying(true);
+    try {
+      await api.applySoftwareUpdate();
+    } catch {
+      setApplying(false);
+    }
+  };
+
+  const updateBusy =
+    update?.stage === "checking" || update?.stage === "downloading";
+
+  const updateStatusText = (() => {
+    if (!update) return "正在读取版本信息…";
+    if (update.stage === "checking") return "正在检查更新…";
+    if (update.stage === "downloading") {
+      return `正在下载 v${update.latest ?? ""}（${update.progress}%）`;
+    }
+    if (update.stage === "ready" && update.canApply) {
+      return `v${update.latest ?? ""} 已就绪，重启即可完成更新`;
+    }
+    if (update.stage === "current") return "已是最新版本";
+    if (update.stage === "failed") return update.error || "检查更新失败，请稍后重试";
+    if (!update.installed && update.latest) {
+      return `发现新版本 v${update.latest}（当前为便携模式）`;
+    }
+    if (!update.installed) return "便携运行模式";
+    return "可随时检查新版本";
+  })();
 
   const primaryRows = storage
     ? [
@@ -52,6 +110,72 @@ export function SettingsView({ snapshot }: SettingsViewProps) {
             设置
           </h1>
         </header>
+
+        {/* Software update card */}
+        <div className="bento-card rounded-[22px] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Download className="size-4 text-secondary" strokeWidth={1.75} />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[14px] font-semibold text-foreground">
+                    软件更新
+                  </h2>
+                  <span className="rounded-md bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-medium text-secondary">
+                    v{update?.currentVersion ?? "0.3.0"}
+                  </span>
+                </div>
+                <p
+                  className={cn(
+                    "mt-0.5 text-[12px]",
+                    update?.stage === "failed"
+                      ? "text-red-500"
+                      : update?.stage === "ready"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-muted",
+                  )}
+                >
+                  {updateStatusText}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {update?.canApply ? (
+                <button
+                  type="button"
+                  disabled={applying}
+                  onClick={() => void handleApplyUpdate()}
+                  className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[12px] font-medium text-accent-fg transition-opacity hover:opacity-92 disabled:opacity-60"
+                >
+                  <Download className="size-3.5" />
+                  <span>{applying ? "正在重启更新…" : "立即重启并更新"}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={updateBusy}
+                  onClick={() => void handleCheckUpdate()}
+                  className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-subtle px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-subtle/80 disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={cn("size-3.5", updateBusy && "animate-spin")}
+                  />
+                  <span>{updateBusy ? "检查中…" : "检查更新"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {update?.stage === "downloading" && (
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+              <div
+                className="h-full rounded-full bg-accent transition-all duration-150"
+                style={{ width: `${Math.max(2, Math.min(100, update.progress))}%` }}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Shortcuts card */}
         <div className="bento-card rounded-[22px] p-5">

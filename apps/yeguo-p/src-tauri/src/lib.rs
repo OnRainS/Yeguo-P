@@ -12,6 +12,7 @@ mod private_bridge;
 mod protocol;
 #[cfg(feature = "sync")]
 mod resource_sync;
+mod software_update;
 #[cfg(feature = "themes")]
 mod themes;
 mod worker;
@@ -40,6 +41,9 @@ pub fn run() {
             #[cfg(feature = "themes")]
             app.manage(themes::ThemeDirectory(context.layout.root.join("Plugins").join("Themes")));
             app.manage(plugins::Host::open(context.layout.settings())?);
+            app.manage(software_update::SoftwareUpdateManager::new(
+                context.layout.settings(),
+            ));
             #[cfg(feature = "game")]
             app.manage(plugins::GameRoot(context.installation.clone()));
             app.manage(protocol::FaceRoots([
@@ -54,6 +58,14 @@ pub fn run() {
                 .map_err(|e| Box::<dyn std::error::Error>::from(std::io::Error::other(e)))?;
 
             app.manage(app_worker);
+
+            let update_app = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                let _ = update_app
+                    .state::<software_update::SoftwareUpdateManager>()
+                    .trigger_check(update_app.clone(), false);
+            });
 
             let window = WindowBuilder::new(app, "main")
                 .title("YeGuo P")

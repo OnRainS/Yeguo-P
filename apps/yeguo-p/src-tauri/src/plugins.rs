@@ -3,7 +3,7 @@
 use crate::resource_sync;
 #[cfg(feature = "themes")]
 use crate::themes;
-use crate::{colors, commands, plugin_store::PluginStore};
+use crate::{colors, commands, plugin_store::PluginStore, software_update};
 #[cfg(feature = "game")]
 use crate::{light_bridge, light_embed, private_bridge};
 use std::{
@@ -231,7 +231,10 @@ pub fn dispatch(invoke: Invoke<tauri::Wry>) -> bool {
                 commands::redo_outfit,
                 commands::apply_share_code,
                 commands::refresh_catalog,
-                commands::open_folder
+                commands::open_folder,
+                software_update::get_software_update_state,
+                software_update::check_software_update,
+                software_update::apply_software_update
             ],
             invoke,
         ))

@@ -4698,13 +4698,14 @@ dependencies = [
 
 [[package]]
 name = "yeguo-p-tauri"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "url",
@@ -4738,6 +4739,7 @@ dependencies = [
  "yeguo-studio-format",
  "yeguo-text",
  "yeguo-text-icu",
+ "yeguo-update-core",
  "yeguo-wardrobe",
  "yeguo-wardrobe-json",
 ]
@@ -4942,6 +4944,10 @@ version = "0.1.0"
 dependencies = [
  "yeguo-text",
 ]
+
+[[package]]
+name = "yeguo-update-core"
+version = "0.1.0"
 
 [[package]]
 name = "yeguo-wardrobe"

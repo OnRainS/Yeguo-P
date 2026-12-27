@@ -271,6 +271,24 @@ export interface LightBridgeSnapshotDto {
   lastError: BridgeErrorDto | null;
 }
 
+export interface SoftwareUpdateSnapshotDto {
+  currentVersion: string;
+  installed: boolean;
+  stage:
+    | "idle"
+    | "checking"
+    | "downloading"
+    | "ready"
+    | "current"
+    | "failed"
+    | "unmanaged";
+  latest: string | null;
+  progress: number;
+  error: string | null;
+  canApply: boolean;
+  downloadUrl: string | null;
+}
+
 export type NavTab =
   | "catalog"
   | "sets"
